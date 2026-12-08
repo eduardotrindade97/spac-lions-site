@@ -124,7 +124,7 @@ document.getElementById('btnAddTeam').onclick = async ()=>{
 };
 
 // Lista final de inscritos (08/12): 39 times. Grupos (Masculino Adulto e Vets) entram depois do sorteio, pelo campo "grupo" de cada time.
-const LOGO_BY_TEAM = {'masculino adulto|spac rugby':'spac','masculino adulto|golden caps':'golden','masculino adulto|cruzeirinho':'cruzeirinho','masculino adulto|lasanha rugby':'lasanha','masculino adulto|marlene rfc':'marlene','masculino adulto|wellington':'wellington','masculino adulto|brainrot rugby':'brainrot','masculino adulto|niteroi rugby':'niteroi','masculino adulto|tigres de bengala':'tigres','masculino adulto|cansaders':'cansaders','masculino adulto|mauá allstars':'maua','masculino adulto|parrilla':'parrilla','masculino adulto|xavantes':'xavantes','masculino adulto|spac guests':'spac'};
+const LOGO_BY_TEAM = {'masculino adulto|spac rugby':'spac','masculino adulto|golden caps':'golden','masculino adulto|cruzeirinho':'cruzeirinho','masculino adulto|lasanha rugby':'lasanha','masculino adulto|marlene rfc':'marlene','masculino adulto|wellington':'wellington','masculino adulto|brainrot rugby':'brainrot','masculino adulto|niteroi rugby':'niteroi','masculino adulto|tigres de bengala':'tigres','masculino adulto|cansaders':'cansaders','masculino adulto|mauá allstars':'maua','masculino adulto|parrilla':'parrilla','masculino adulto|xavantes':'xavantes','masculino adulto|spac baa-baas':'spac'};
 const logoFor = (n,c)=>{ const k = LOGO_BY_TEAM[(c+'|'+n).toLowerCase()]; return k ? 'assets/logos/'+k+'.png' : null; };
 const SEED_TEAMS = [
   ['Masculino Adulto','Spac Rugby',1],
@@ -141,7 +141,7 @@ const SEED_TEAMS = [
   ['Masculino Adulto','Mauá AllStars',1],
   ['Masculino Adulto','Parrilla',1],
   ['Masculino Adulto','Xavantes',1],
-  ['Masculino Adulto','SPAC Guests',1],
+  ['Masculino Adulto','SPAC Baa-Baas',1],
   ['Feminino Adulto','União Feminino',1],
   ['Feminino Adulto','Spac Rugby',1],
   ['Feminino Adulto','Rio Branco',1],
