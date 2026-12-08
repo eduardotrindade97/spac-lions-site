@@ -124,6 +124,8 @@ document.getElementById('btnAddTeam').onclick = async ()=>{
 };
 
 // Lista final de inscritos (08/12): 38 times. Grupos (Masculino Adulto e Vets) entram depois do sorteio, pelo campo "grupo" de cada time.
+const LOGO_BY_TEAM = {'masculino adulto|spac rugby':'spac','masculino adulto|golden caps':'golden','masculino adulto|cruzeirinho':'cruzeirinho','masculino adulto|lasanha rugby':'lasanha','masculino adulto|marlene rfc':'marlene','masculino adulto|wellington ratos':'wellington','masculino adulto|brainrot rugby':'brainrot','masculino adulto|niteroi rugby':'niteroi','masculino adulto|tigres de bengala':'tigres','masculino adulto|cansaders':'cansaders','masculino adulto|mauá allstars':'maua','masculino adulto|parrilla':'parrilla','masculino adulto|xavantes':'xavantes','masculino adulto|spac b':'spac'};
+const logoFor = (n,c)=>{ const k = LOGO_BY_TEAM[(c+'|'+n).toLowerCase()]; return k ? 'assets/logos/'+k+'.png' : null; };
 const SEED_TEAMS = [
   ['Masculino Adulto','Spac Rugby',1],
   ['Masculino Adulto','Golden Caps',1],
@@ -173,7 +175,7 @@ document.getElementById('btnImportTeams').onclick = async ()=>{
   try{
     for(const [categoria,name,ok] of SEED_TEAMS){
       if(have.has(key(name,categoria))) continue;
-      await addDoc(collection(db,'teams'), { name, categoria, grupo:null, confirmado: !!ok, logoUrl:null });
+      await addDoc(collection(db,'teams'), { name, categoria, grupo:null, confirmado: !!ok, logoUrl: logoFor(name,categoria) });
       added++;
     }
     msg.textContent = added ? `${added} times adicionados.` : 'Todos já estavam cadastrados.';

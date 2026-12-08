@@ -5,7 +5,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/spac.png"
  },
  {
   "id": "r02",
@@ -13,7 +13,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/golden.png"
  },
  {
   "id": "r03",
@@ -21,7 +21,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/cruzeirinho.png"
  },
  {
   "id": "r04",
@@ -29,7 +29,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/lasanha.png"
  },
  {
   "id": "r05",
@@ -37,7 +37,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/marlene.png"
  },
  {
   "id": "r06",
@@ -45,7 +45,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/wellington.png"
  },
  {
   "id": "r07",
@@ -53,7 +53,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/brainrot.png"
  },
  {
   "id": "r08",
@@ -69,7 +69,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/niteroi.png"
  },
  {
   "id": "r10",
@@ -77,7 +77,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/tigres.png"
  },
  {
   "id": "r11",
@@ -85,7 +85,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/cansaders.png"
  },
  {
   "id": "r12",
@@ -93,7 +93,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/maua.png"
  },
  {
   "id": "r13",
@@ -101,7 +101,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/parrilla.png"
  },
  {
   "id": "r14",
@@ -109,7 +109,7 @@
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/xavantes.png"
  },
  {
   "id": "r15",
@@ -117,7 +117,7 @@
   "categoria": "Feminino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/uniao.png"
  },
  {
   "id": "r16",
@@ -125,7 +125,7 @@
   "categoria": "Feminino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/spac.png"
  },
  {
   "id": "r17",
@@ -133,7 +133,7 @@
   "categoria": "Feminino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/riobranco.png"
  },
  {
   "id": "r18",
@@ -141,7 +141,7 @@
   "categoria": "Feminino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/pasteur.png"
  },
  {
   "id": "r19",
@@ -149,7 +149,7 @@
   "categoria": "Feminino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/curitiba.png"
  },
  {
   "id": "r20",
@@ -157,7 +157,7 @@
   "categoria": "Feminino Adulto",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/poli.png"
  },
  {
   "id": "r21",
@@ -165,7 +165,7 @@
   "categoria": "Vets",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/spac.png"
  },
  {
   "id": "r22",
@@ -173,7 +173,7 @@
   "categoria": "Vets",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/psp.png"
  },
  {
   "id": "r23",
@@ -181,7 +181,7 @@
   "categoria": "Vets",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/velhooeste.png"
  },
  {
   "id": "r24",
@@ -189,7 +189,7 @@
   "categoria": "Vets",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/saobacon.png"
  },
  {
   "id": "r25",
@@ -197,7 +197,7 @@
   "categoria": "Vets",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/comdores.png"
  },
  {
   "id": "r26",
@@ -205,7 +205,7 @@
   "categoria": "Vets",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/band.png"
  },
  {
   "id": "r27",
@@ -213,7 +213,7 @@
   "categoria": "Universitário Masculino",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/fgv.png"
  },
  {
   "id": "r28",
@@ -221,7 +221,7 @@
   "categoria": "Universitário Masculino",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/espm.png"
  },
  {
   "id": "r29",
@@ -229,7 +229,7 @@
   "categoria": "Universitário Masculino",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/leprechauns.png"
  },
  {
   "id": "r30",
@@ -237,7 +237,7 @@
   "categoria": "Universitário Masculino",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/sanfran.png"
  },
  {
   "id": "r31",
@@ -253,7 +253,7 @@
   "categoria": "Juvenil M17",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/spac.png"
  },
  {
   "id": "r33",
@@ -269,7 +269,7 @@
   "categoria": "Juvenil F15",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/spac.png"
  },
  {
   "id": "r35",
@@ -277,7 +277,7 @@
   "categoria": "Juvenil F15",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/pasteur.png"
  },
  {
   "id": "r36",
@@ -285,7 +285,7 @@
   "categoria": "Juvenil M13",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/spac.png"
  },
  {
   "id": "r37",
@@ -301,6 +301,6 @@
   "categoria": "Juvenil M13",
   "grupo": null,
   "confirmado": true,
-  "logoUrl": null
+  "logoUrl": "assets/logos/pasteur.png"
  }
 ]
