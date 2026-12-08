@@ -10,7 +10,7 @@ real é um domínio próprio, se e quando você quiser um (R$40–90/ano).
   login próprio. Só quem você cadastrar como usuário no Firebase consegue
   entrar e editar qualquer coisa.
 - **Importação dos times:** `admin/migrate.html` — roda uma vez só, carrega
-  os 38 times da lista final.
+  os 39 times da lista final.
 
 Nenhum dos dois (`index.html` e `admin/index.html`) precisa de build, npm ou
 compilador — é HTML/CSS/JS puro, os únicos lugares que dão trabalho são os
@@ -77,12 +77,12 @@ Quando quiser um domínio próprio (ex: `spaclions.com.br`), é só comprar em
 qualquer registrador e, na Vercel, ir em **Project → Settings → Domains** e
 seguir o passo a passo de lá (leva uns minutos, é só apontar o DNS).
 
-## Passo 5 — Importar os 38 times
+## Passo 5 — Importar os 39 times
 
 1. Depois do site publicado, acesse
    `https://SEU-SITE.vercel.app/admin/migrate.html`.
 2. Faça login com um dos e-mails de admin que você cadastrou no Passo 1.
-3. Clique em **"Importar times agora"**. Isso cria os 38 times de uma vez
+3. Clique em **"Importar times agora"**. Isso cria os 39 times de uma vez
    (mesmos nomes e categorias que já estavam no Claude). Rodar de novo não
    duplica nada — só atualiza.
 

@@ -318,7 +318,7 @@ function buildPillRow(el, options, key, allLabel){
 }
 
 function faseLabel(f){
-  return {grupo:'Fase de grupos', quartas:'Quartas de final', semi:'Semifinal', final:'Final'}[f] || f;
+  return {grupo:'Fase de grupos', oitavas:'Oitavas de final', quartas:'Quartas de final', semi:'Semifinal', terceiro:'3º lugar', final:'Final', prata:'Taça Prata', bronze:'Taça Bronze', shield:'Taça Shield'}[f] || f;
 }
 
 // ---------- CRONOGRAMA ----------
@@ -398,7 +398,7 @@ function renderGrupos(){
       </table>`).join('');
   }
   const bracket = MATCHES.filter(m=>m.categoria===cat && m.fase!=='grupo').sort((a,b)=>
-    ['quartas','semi','final'].indexOf(a.fase)-['quartas','semi','final'].indexOf(b.fase));
+    ['oitavas','quartas','semi','terceiro','final','prata','bronze','shield'].indexOf(a.fase)-['oitavas','quartas','semi','terceiro','final','prata','bronze','shield'].indexOf(b.fase));
   const bEl = document.getElementById('bracketArea');
   if(bracket.length===0){ bEl.innerHTML = '<p class="empty">Mata-mata ainda não definido.</p>'; return; }
   bEl.innerHTML = `<div class="rowlist">${bracket.map(m=>{

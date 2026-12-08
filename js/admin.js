@@ -65,7 +65,7 @@ function fmtHM(ts){
   return new Date(ts).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
 }
 function faseLabel(f){
-  return {grupo:'Fase de grupos', quartas:'Quartas de final', semi:'Semifinal', final:'Final'}[f] || f;
+  return {grupo:'Fase de grupos', oitavas:'Oitavas de final', quartas:'Quartas de final', semi:'Semifinal', terceiro:'3º lugar', final:'Final', prata:'Taça Prata', bronze:'Taça Bronze', shield:'Taça Shield'}[f] || f;
 }
 // Nome de exibição do campo (o valor salvo no banco continua "Grand Stand"/"Campo 2" pra não quebrar jogos já cadastrados).
 const CAMPO_NAMES = { 'Grand Stand':{name:'Main Ground', sub:'Campo 1'}, 'Campo 2':{name:'Lions Field', sub:'Campo 2'} };
@@ -123,7 +123,7 @@ document.getElementById('btnAddTeam').onclick = async ()=>{
   document.getElementById('fTeamGrupo').value = '';
 };
 
-// Lista final de inscritos (08/12): 38 times. Grupos (Masculino Adulto e Vets) entram depois do sorteio, pelo campo "grupo" de cada time.
+// Lista final de inscritos (08/12): 39 times. Grupos (Masculino Adulto e Vets) entram depois do sorteio, pelo campo "grupo" de cada time.
 const LOGO_BY_TEAM = {'masculino adulto|spac rugby':'spac','masculino adulto|golden caps':'golden','masculino adulto|cruzeirinho':'cruzeirinho','masculino adulto|lasanha rugby':'lasanha','masculino adulto|marlene rfc':'marlene','masculino adulto|wellington':'wellington','masculino adulto|brainrot rugby':'brainrot','masculino adulto|niteroi rugby':'niteroi','masculino adulto|tigres de bengala':'tigres','masculino adulto|cansaders':'cansaders','masculino adulto|mauá allstars':'maua','masculino adulto|parrilla':'parrilla','masculino adulto|xavantes':'xavantes','masculino adulto|spac b':'spac'};
 const logoFor = (n,c)=>{ const k = LOGO_BY_TEAM[(c+'|'+n).toLowerCase()]; return k ? 'assets/logos/'+k+'.png' : null; };
 const SEED_TEAMS = [
@@ -141,6 +141,7 @@ const SEED_TEAMS = [
   ['Masculino Adulto','Mauá AllStars',1],
   ['Masculino Adulto','Parrilla',1],
   ['Masculino Adulto','Xavantes',1],
+  ['Masculino Adulto','SPAC B',1],
   ['Feminino Adulto','União Feminino',1],
   ['Feminino Adulto','Spac Rugby',1],
   ['Feminino Adulto','Rio Branco',1],

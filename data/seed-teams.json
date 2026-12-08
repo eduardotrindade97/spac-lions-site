@@ -302,5 +302,13 @@
   "grupo": null,
   "confirmado": true,
   "logoUrl": "assets/logos/pasteur.png"
+ },
+ {
+  "id": "r39",
+  "name": "SPAC B",
+  "categoria": "Masculino Adulto",
+  "grupo": null,
+  "confirmado": true,
+  "logoUrl": "assets/logos/spac.png"
  }
 ]
