@@ -55,42 +55,39 @@
       </div>
     </div>
     <div id="lagBox"></div>
-    <div class="sec" id="liveSec" style="display:none">
-      <div class="sechead"><h2>Ao vivo</h2><span class="sub">agora nos campos</span></div>
+    <div id="annTop"></div>
+    <div class="sec first" id="liveSec" style="display:none">
+      <div class="sechead sm"><h2>Ao vivo</h2><span class="sub">agora nos campos</span></div>
       <div class="liveBox" id="liveBox"></div>
     </div>
-    <div class="sec" id="mine"></div>
+    <div class="sec first" id="mine"></div>
     <div class="sec">
-      <div class="sechead"><h2>Próximos jogos</h2><button class="linkbtn" data-go="#/agenda">Agenda completa →</button></div>
-      <div id="spot"></div>
+      <div class="sechead sm"><h2>Próximos jogos</h2><button class="linkbtn" data-go="#/agenda">Agenda completa →</button></div>
       <div class="fields" id="nextFields"></div>
     </div>
-    <div class="sec">
-      <div class="sechead"><h2>Últimos resultados</h2></div>
+    <div class="sec" id="resSec" style="display:none">
+      <div class="sechead sm"><h2>Últimos resultados</h2></div>
       <div class="mlist" id="lastResults"></div>
     </div>
     <div class="sec">
-      <div class="sechead"><h2>Categorias</h2><span class="sub">grupos · jogos · regulamento</span></div>
+      <div class="sechead sm"><h2>Categorias</h2><span class="sub">grupos · jogos · regulamento</span></div>
       <div class="catgrid" id="catGrid"></div>
-    </div>
-    <div class="sec">
-      <div class="sechead"><h2>Avisos</h2><button class="linkbtn" data-go="#/avisos">Ver todos →</button></div>
-      <div id="homeAnn"></div>
     </div>
   </section>
 
   <!-- ===== AGENDA COMPLETA ===== -->
   <section class="screen" id="screen-agenda">
-    <div class="sechead"><h2>Agenda completa</h2><div class="noprint dlbar"><button class="dlbtn" id="agendaJpg" type="button">Salvar imagem</button></div></div>
-    <div class="filters noprint" id="agendaFilters"></div>
+    <div class="sechead sm"><h2>Agenda completa</h2><div class="noprint dlbar"><button class="dlbtn" id="agendaJpg" type="button">Salvar imagem</button></div></div>
+    <div class="filters2 noprint" id="agendaFilters"></div>
+    <div class="fsum noprint" id="agendaSum"></div>
     <table class="agenda"><thead><tr><th>Hora</th><th>Campo</th><th>Categoria</th><th>Jogo</th></tr></thead><tbody id="agendaBody"></tbody></table>
     <div id="agendaRules" class="noprint"></div>
   </section>
 
   <!-- ===== JOGOS POR CAMPO ===== -->
   <section class="screen" id="screen-campo">
-    <div class="sechead"><h2 id="campoTitle">Jogos</h2></div>
-    <div class="filters" id="campoFilters"></div>
+    <div class="sechead sm"><h2 id="campoTitle">Jogos</h2><span class="sub" id="campoTv"></span></div>
+    <div class="filters2" id="campoFilters"></div>
     <div id="campoBody"></div>
   </section>
 
@@ -117,7 +114,7 @@
 
   <!-- ===== ARTILHARIA ===== -->
   <section class="screen" id="screen-artilharia">
-    <div class="sechead"><h2>Maiores pontuadores</h2></div>
+    <div class="sechead sm"><h2>Maiores pontuadores</h2></div>
     <div class="filters" id="artCatFilter"></div>
     <div id="artList"></div>
   </section>
@@ -126,7 +123,7 @@
   <section class="screen" id="screen-team"><div id="teamView"></div></section>
 
   <section class="screen" id="screen-times">
-    <div class="sechead"><h2>Times</h2><span class="sub">toque em "enviar escudo" para colocar o escudo do seu clube</span></div>
+    <div class="sechead sm"><h2>Times</h2><span class="sub">toque em "enviar escudo" para colocar o escudo do seu clube</span></div>
     <div class="filters" id="muralCatFilter"></div>
     <div class="mural-grid" id="muralGrid"></div>
   </section>
@@ -134,7 +131,7 @@
   <!-- ===== SÚMULA ===== -->
   <!-- ===== AVISOS ===== -->
   <section class="screen" id="screen-avisos">
-    <div class="sechead"><h2>Avisos</h2></div>
+    <div class="sechead sm"><h2>Avisos</h2></div>
     <div id="annList"></div>
   </section>
 

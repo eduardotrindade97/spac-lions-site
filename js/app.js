@@ -137,9 +137,15 @@ function scoreHtml(m){
   if(m.status === 'agendado') return '<div class="sc x">vs</div>';
   return `<div class="sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>`;
 }
+const catSlug = cat => { const c = CATS_UI.find(x => x.cat === cat); return c ? c.slug : 'x'; };
+// uma linha de time: escudo, nome e (se já começou) o placar. Quem ganhou fica em destaque; quem perdeu, apagado.
+function teamLine(s, score, win){
+  const go = s.team ? ` data-team="${esc(s.team.categoria + '|' + s.team.name)}" role="link" tabindex="0"` : '';
+  return `<div class="tl${s.team ? ' lk' : ' pend'}${win === true ? ' win' : win === false ? ' lose' : ''}"${go}>${crest(s.team)}<span>${esc(s.label)}</span>${score != null ? `<b class="pt">${score}</b>` : ''}</div>`;
+}
 function matchRow(m, o = {}){
   const s = ENG.sides(m);
-  const live = m.status === 'ao_vivo', done = m.status === 'encerrado';
+  const live = m.status === 'ao_vivo', done = m.status === 'encerrado', started = live || done;
   const d = DELAYS[m.id];
   let when = esc(m.horario || '--:--');
   let small = o.day ? (DAY_NAME[m.data] || '') : '';
@@ -148,22 +154,14 @@ function matchRow(m, o = {}){
   } else if(live && m.startedAt){
     small = `início ${fmtHM(m.startedAt)}`;
   }
-  const meta = [];
-  if(live) meta.push('<span class="dot live"></span><b>Ao vivo</b>');
-  else if(done) meta.push('<span class="dot done"></span>Encerrado');
-  if(o.cat) meta.push(`<b>${esc(catShort(m.categoria))}</b>`);
-  meta.push(esc(m.rotulo || ''));
-  if(o.field !== false && m.campo) meta.push(fieldHtml(m.campo));
-  if(isStream(m)) meta.push(tvTag(m));
-  const chips = [];
-  if(live) chips.push('<span class="tag live"><span class="dot live"></span>Ao vivo</span>');
-  else if(done) chips.push('<span class="tag">Encerrado</span>');
-  if(o.cat) chips.push(`<span class="tag gold">${esc(catShort(m.categoria))}</span>`);
-  const info = [m.rotulo ? esc(m.rotulo) : '', (o.field !== false && m.campo) ? fieldHtml(m.campo) : ''].filter(Boolean).join(' · ');
-  return `<div class="m${live ? ' live' : ''}${done ? ' done' : ''}" data-mid="${esc(m.id)}">
-    <div class="mh"><div class="when">${when}${small ? `<small>${small}</small>` : ''}</div><div class="chips">${chips.join('')}</div></div>
-    <div class="vs">${sideHtml(s.A)}${scoreHtml(m)}${sideHtml(s.B, true)}</div>
-    ${info ? `<div class="meta">${info}</div>` : ''}</div>`;
+  const decided = done && m.scoreA != null && m.scoreB != null && m.scoreA !== m.scoreB;
+  const wa = decided ? m.scoreA > m.scoreB : null, wb = decided ? m.scoreB > m.scoreA : null;
+  const fk = normalizeCampo(m.campo);
+  const info = [m.rotulo ? esc(m.rotulo) : '', (o.field !== false && m.campo) ? `<span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>` : ''].filter(Boolean).join('') + (isStream(m) ? tvTag(m) : '');
+  return `<div class="m k-${catSlug(m.categoria)}${live ? ' live' : ''}${done ? ' done' : ''}${o.lead ? ' lead' : ''}" data-mid="${esc(m.id)}">
+    <div class="when">${when}${small ? `<small>${small}</small>` : ''}</div>
+    <div class="teams">${teamLine(s.A, started ? (m.scoreA ?? 0) : null, wa)}${teamLine(s.B, started ? (m.scoreB ?? 0) : null, wb)}</div>
+    ${(live || o.cat || info) ? `<div class="meta">${live ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}${o.cat ? `<span class="ctag">${esc(catShort(m.categoria))}</span>` : ''}${info}</div>` : ''}</div>`;
 }
 function catShort(cat){ const c = CATS_UI.find(c => c.cat === cat); return c ? c.tab : cat; }
 
@@ -230,6 +228,16 @@ function lagBanner(){
   const rows = Object.entries(FIELD_LAG || {}).filter(([f, v]) => v.shiftMin > 0).map(([f, v]) => `<div class="lagnote"><b>${fieldHtml(f)}: horários +${v.shiftMin} min</b><span>Os próximos jogos deste campo começam um pouco depois do previsto.</span></div>`);
   el.innerHTML = rows.join('');
 }
+// "em 35 min" / "em 1h20" quando o jogo é hoje e está perto
+function etaText(m){
+  if(!m || m.status !== 'agendado' || !m.data || !m.horario) return '';
+  const d = DELAYS[m.id], hm = (d && d.delayMin > 0 && d.estimatedTs) ? null : m.horario;
+  const t = new Date(m.data + 'T' + (hm || fmtHM(d.estimatedTs)) + ':00');
+  const min = Math.round((t - new Date()) / 60000);
+  if(isNaN(min) || min < 0 || min > 240) return '';
+  if(min < 2) return 'começando';
+  return min < 60 ? `em ${min} min` : `em ${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}`;
+}
 function renderInicio(){
   renderCountdown();
   lagBanner();
@@ -245,43 +253,65 @@ function renderInicio(){
 
   const mine = document.getElementById('mine');
   if(mine){
-    const cur = getMyTeam();
-    let list = '';
-    if(cur){
+    const cur = getMyTeam(), t = cur ? TEAMS.find(x => x.categoria + '|' + x.name === cur) : null;
+    if(!t){
+      mine.innerHTML = `<div class="sechead sm"><h2>Meu time</h2></div>
+        <button class="mycta" id="mineSel" type="button"><span class="tb-ico">★</span><span class="tb-t"><b>Escolha seu time</b><small>seus jogos e horários em um toque</small></span><i>Escolher</i></button>`;
+    } else {
       const ms = myMatches(cur), up = ms.filter(m => m.status !== 'encerrado'), dn = ms.filter(m => m.status === 'encerrado');
-      list = `<div class="mlist">${(up.concat(dn.slice(-2))).map(m => matchRow(m, { day:true })).join('') || '<p class="empty">Ainda não há jogos para esse time.</p>'}</div>`;
+      const nx = up[0];
+      let spot = '<p class="empty small">Sem jogos pela frente por enquanto.</p>';
+      if(nx){
+        const s = ENG.sides(nx), eta = etaText(nx), liveNow = nx.status === 'ao_vivo';
+        spot = `<div class="mine-spot k-${catSlug(nx.categoria)}" data-mid="${esc(nx.id)}">
+          <div class="ms-top"><span class="eyebrow">${liveNow ? 'Jogando agora' : 'Seu próximo jogo'}</span>${eta ? `<span class="eta">${eta}</span>` : ''}</div>
+          <div class="ms-when"><b>${esc(nx.horario || '')}</b><span>${esc(DAY_LONG[nx.data] || '')}</span></div>
+          <div class="ms-vs">${sideHtml(s.A)}<div class="sc x">vs</div>${sideHtml(s.B, true)}</div>
+          <div class="ms-foot"><span class="fl"><i class="fdot ${normalizeCampo(nx.campo) === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(nx.campo)}</span>${nx.rotulo ? `<span class="sep">·</span><span>${esc(nx.rotulo)}</span>` : ''}</div></div>`;
+      }
+      const rest = up.slice(1, 4), last = dn.slice(-1);
+      mine.innerHTML = `<div class="sechead sm"><h2>Meu time</h2><button class="linkbtn" id="mineSel" type="button">Trocar</button></div>
+        <div class="mine-id" data-team="${esc(cur)}" role="link" tabindex="0">${crest(t)}<div><b>${esc(t.name)}</b><small>${esc(catShort(t.categoria))}${t.grupo ? ' · Grupo ' + esc(t.grupo) : ''}</small></div><i>Ver time →</i></div>
+        ${spot}
+        ${rest.length || last.length ? `<div class="mlist mine-more">${rest.map(m => matchRow(m, { day:true })).join('')}${last.map(m => matchRow(m, { day:true })).join('')}</div>` : ''}
+        ${up.length > 4 ? `<button class="linkbtn more" data-team="${esc(cur)}">Todos os jogos do ${esc(t.name)} →</button>` : ''}`;
     }
-    mine.innerHTML = `<div class="sechead"><h2>Meu time</h2><span class="sub">seus jogos em um toque</span></div>
-      ${teamBtnHtml(cur, 'mineSel', 'Escolha seu time…', 'big')}${list}`;
-    document.getElementById('mineSel').onclick = () => openTeamSheet({ cur, allLabel: cur ? 'Limpar meu time' : '', onPick: v => { setMyTeam(v); filters.agTeam = null; renderInicio(); } });
-  }
-  const nxt = MATCHES.filter(m => m.status === 'agendado').sort(byTime)[0];
-  const sp = document.getElementById('spot');
-  if(sp){
-    if(nxt){
-      const s = ENG.sides(nxt);
-      sp.innerHTML = `<div class="spot"><div class="spot-top"><span class="eyebrow">Próximo jogo</span><span>${esc(DAY_NAME[nxt.data] || '')} · ${esc(nxt.horario || '')} · ${fieldHtml(nxt.campo)}</span></div>
-        <div class="vs big">${sideHtml(s.A)}<div class="sc x">vs</div>${sideHtml(s.B, true)}</div>
-        <div class="spot-foot">${esc(catShort(nxt.categoria))}${nxt.rotulo ? ' · ' + esc(nxt.rotulo) : ''}</div></div>`;
-    } else sp.innerHTML = '';
+    document.getElementById('mineSel').onclick = () => openTeamSheet({ cur: cur, allLabel: cur ? 'Limpar meu time' : '', onPick: v => { setMyTeam(v); filters.agTeam = null; renderInicio(); } });
   }
   document.getElementById('nextFields').innerHTML = FIELDS.map(f => {
-    const list = MATCHES.filter(m => normalizeCampo(m.campo) === f && m.status === 'agendado').sort(byTime).slice(0, 5);
-    return `<div><div class="fhead"><h3>${esc(FIELD_NAME[f])} <small class="cn">(${FIELD_NUM[f]})</small></h3><span>${f === 'Grand Stand' ? 'transmissão no domingo' : ''}</span></div>
-      <div class="mlist">${list.map(m => matchRow(m, { cat:true, day:true, field:false })).join('') || '<p class="empty">Nenhum jogo agendado.</p>'}</div></div>`;
+    const all = MATCHES.filter(m => normalizeCampo(m.campo) === f && m.status === 'agendado').sort(byTime), list = all.slice(0, 4);
+    return `<div class="fcol"><div class="fhead"><h3><i class="fdot ${f === 'Grand Stand' ? 'f1' : 'f2'}"></i>${esc(FIELD_NAME[f])} <small class="cn">(${FIELD_NUM[f]})</small></h3><span>${f === 'Grand Stand' ? 'transmissão no domingo' : ''}</span></div>
+      <div class="mlist">${list.map((m, i) => matchRow(m, { cat:true, day:true, field:false, lead:i === 0 })).join('') || '<p class="empty small">Nenhum jogo agendado.</p>'}</div>
+      ${all.length > 4 ? `<button class="linkbtn more" data-go="#/campo/${f === 'Grand Stand' ? 'main' : 'lions'}">Todos os jogos do ${esc(FIELD_NAME[f])} →</button>` : ''}</div>`;
   }).join('');
 
   const done = MATCHES.filter(m => m.status === 'encerrado').sort((a, b) => byTime(b, a)).slice(0, 6);
-  document.getElementById('lastResults').innerHTML = done.map(m => matchRow(m, { cat:true, day:true })).join('') || '<p class="empty">Os resultados aparecem aqui assim que os jogos terminarem.</p>';
+  document.getElementById('resSec').style.display = done.length ? '' : 'none';
+  document.getElementById('lastResults').innerHTML = done.map(m => matchRow(m, { cat:true, day:true })).join('');
 
   document.getElementById('catGrid').innerHTML = CATS_UI.map(c => {
     const n = TEAMS.filter(t => t.categoria === c.cat).length;
     const days = [...new Set(MATCHES.filter(m => m.categoria === c.cat).map(m => DAY_NAME[m.data]))];
     const dias = days.length === 2 ? 'sáb e dom' : (days[0] ? (days[0] === 'Sáb' ? 'sábado' : 'domingo') : '');
-    const cr = TEAMS.filter(t => t.categoria === c.cat && t.logoUrl).slice(0, 6).map(t => crest(t)).join('');
+    const cr = TEAMS.filter(t => t.categoria === c.cat && t.logoUrl).slice(0, 5).map(t => crest(t)).join('');
     return `<button class="catcard cc-${c.slug}" data-go="#/c/${c.slug}/grupos"><div class="cc-top"><h3>${c.l1}<span>${c.l2}</span></h3><i class="cc-arrow">→</i></div><div class="cc-crests">${cr}</div><p>${n} times${dias ? ' · ' + dias : ''}</p></button>`;
   }).join('');
 }
+
+// ---------- filtros: dia em controle segmentado + pílulas (time, categoria, campo) ----------
+const CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
+function daySeg(cur, attr){
+  return `<div class="seg2" role="group" aria-label="Dia">${[['2026-12-12', 'Sáb 12/12'], ['2026-12-13', 'Dom 13/12'], ['all', 'Os dois dias']].map(([v, l]) => `<button type="button" class="${cur === v ? 'on' : ''}" ${attr}="${v}">${l}</button>`).join('')}</div>`;
+}
+function pillSel(allLabel, cur, opts, attr, short){
+  const on = cur !== 'all', hit = opts.find(o => o[0] === cur);
+  return `<label class="pill${on ? ' on' : ''}"><span>${esc(on && hit ? hit[1] : short)}</span>${CHEV}<select ${attr} aria-label="${esc(allLabel)}"><option value="all">${esc(allLabel)}</option>${opts.map(o => `<option value="${esc(o[0])}"${o[0] === cur ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+}
+function teamPill(cur, id){
+  const t = cur ? TEAMS.find(x => x.categoria + '|' + x.name === cur) : null;
+  return `<button class="pill team${t ? ' on' : ''}" id="${id}" type="button">${t ? crest(t) : '<i class="pi">★</i>'}<span>${t ? esc(t.name) : 'Time'}</span>${CHEV}</button>`;
+}
+const LEGEND = () => `<div class="legend noprint" aria-label="Cores das categorias">${CATS_UI.filter(c => !['f15', 'm13'].includes(c.slug)).map(c => `<span class="k-${c.slug}"><i></i>${esc(c.slug === 'm17' ? 'Juvenis' : c.tab)}</span>`).join('')}</div>`;
 
 // ---------- AGENDA ----------
 function dayEnd(day){
@@ -393,12 +423,10 @@ function renderAgenda(){
   const sv = document.getElementById('agendaJpg'); if(sv) sv.onclick = saveAgendaJpeg;
   const dl = document.getElementById('agendaDl'); if(dl) dl.onclick = downloadAgenda;
   const f = document.getElementById('agendaFilters');
-  const chip = (key, val, label) => `<button class="chip${filters[key] === val ? ' on' : ''}" data-f="${key}" data-v="${esc(val)}">${label}</button>`;
-  f.innerHTML = chip('agDay', 'all', 'Os dois dias') + chip('agDay', '2026-12-12', 'Sábado 12/12') + chip('agDay', '2026-12-13', 'Domingo 13/12') +
-    `<select class="sel" data-fs="agCat"><option value="all">Todas as categorias</option>${CATS_UI.map(c => `<option value="${esc(c.cat)}"${filters.agCat === c.cat ? ' selected' : ''}>${esc(c.tab)}</option>`).join('')}</select>` +
-    teamBtnHtml(agTeamVal(), 'agTeamBtn', 'Todos os times', 'sm') +
-    `<select class="sel" data-fs="agCampo"><option value="all">Os dois campos</option>${FIELDS.map(x => `<option value="${x}"${filters.agCampo === x ? ' selected' : ''}>${FIELD_NAME[x]}</option>`).join('')}</select>`;
-  f.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filters[b.dataset.f] = b.dataset.v; renderAgenda(); });
+  const catOpts = CATS_UI.map(c => [c.cat, c.tab]), campoOpts = FIELDS.map(x => [x, FIELD_NAME[x]]);
+  f.innerHTML = daySeg(filters.agDay, 'data-day') +
+    `<div class="pills">${teamPill(agTeamVal(), 'agTeamBtn')}${pillSel('Todas as categorias', filters.agCat, catOpts, 'data-fs="agCat"', 'Categoria')}${pillSel('Os dois campos', filters.agCampo, campoOpts, 'data-fs="agCampo"', 'Campo')}</div>`;
+  f.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { filters.agDay = b.dataset.day; renderAgenda(); });
   f.querySelectorAll('[data-fs]').forEach(s => s.onchange = () => { filters[s.dataset.fs] = s.value; renderAgenda(); });
   document.getElementById('agTeamBtn').onclick = () => openTeamSheet({ title:'Filtrar por time', cur:agTeamVal(), allLabel:'Todos os times', onPick: v => { filters.agTeam = v; renderAgenda(); } });
 
@@ -408,17 +436,24 @@ function renderAgenda(){
   if(filters.agCampo !== 'all') list = list.filter(m => normalizeCampo(m.campo) === filters.agCampo);
   if(agTeamVal()){ const ids = new Set(myMatches(agTeamVal()).map(m => m.id)); list = list.filter(m => ids.has(m.id)); }
   list.sort(byTime);
+  const active = filters.agDay !== 'all' || filters.agCat !== 'all' || filters.agCampo !== 'all' || !!agTeamVal();
+  document.getElementById('agendaSum').innerHTML = `<span><b>${list.length}</b> ${list.length === 1 ? 'jogo' : 'jogos'}${active ? ' com os filtros' : ''}</span>${active ? '<button class="linkbtn" id="agClear" type="button">Limpar filtros</button>' : LEGEND()}`;
+  const clr = document.getElementById('agClear');
+  if(clr) clr.onclick = () => { filters.agDay = 'all'; filters.agCat = 'all'; filters.agCampo = 'all'; filters.agTeam = ''; renderAgenda(); };
   let last = null, html = '';
   list.forEach(m => {
-    if(m.data !== last){ last = m.data; html += `<tr class="dh"><td colspan="4">${DAY_LONG[m.data] || m.data}</td></tr>`; }
-    const s = ENG.sides(m);
-    const d = DELAYS[m.id];
-    const h = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `${esc(m.horario)} → ${fmtHM(d.estimatedTs)}` : esc(m.horario || '--:--');
-    const placar = m.status === 'agendado' ? '' : ` &nbsp;<b>${m.scoreA ?? 0} – ${m.scoreB ?? 0}</b>`;
-    html += `<tr data-mid="${esc(m.id)}"><td class="h">${h}</td><td class="f">${fieldHtml(m.campo)}${tvTag(m)}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g"><span class="ag-t">${crest(s.A.team)}${esc(s.A.label)}</span><span class="ag-x">x</span><span class="ag-t">${crest(s.B.team)}${esc(s.B.label)}</span>${placar}</td></tr>`;
+    if(m.data !== last){ last = m.data; html += `<tr class="dh"><td colspan="5">${DAY_LONG[m.data] || m.data}</td></tr>`; }
+    const s = ENG.sides(m), d = DELAYS[m.id];
+    const started = m.status !== 'agendado', decided = m.status === 'encerrado' && m.scoreA != null && m.scoreB != null && m.scoreA !== m.scoreB;
+    const h = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `${esc(m.horario)}<small class="late">prev. ${fmtHM(d.estimatedTs)}</small>` : esc(m.horario || '--:--');
+    const fk = normalizeCampo(m.campo), fl = `<span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>`;
+    html += `<tr class="k-${catSlug(m.categoria)}${m.status === 'ao_vivo' ? ' live' : ''}" data-mid="${esc(m.id)}"><td class="h">${h}${m.status === 'ao_vivo' ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}</td>
+      <td class="f">${fl}${tvTag(m)}</td><td class="c"><span class="ctag">${esc(catShort(m.categoria))}</span>${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td>
+      <td class="g"><div class="teams">${teamLine(s.A, started ? (m.scoreA ?? 0) : null, decided ? m.scoreA > m.scoreB : null)}${teamLine(s.B, started ? (m.scoreB ?? 0) : null, decided ? m.scoreB > m.scoreA : null)}</div></td>
+      <td class="x">${m.status === 'ao_vivo' ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}<span class="ctag">${esc(catShort(m.categoria))}</span>${m.rotulo ? `<span>${esc(m.rotulo)}</span>` : ''}${fl}${tvTag(m)}</td></tr>`;
   });
   NOW_LIST = list;
-  document.getElementById('agendaBody').innerHTML = html || '<tr><td colspan="4" class="empty">Nenhum jogo encontrado.</td></tr>';
+  document.getElementById('agendaBody').innerHTML = html || '<tr><td colspan="5" class="empty">Nenhum jogo com esses filtros.</td></tr>';
 }
 
 // ---------- CATEGORIA ----------
@@ -457,13 +492,13 @@ function renderGroups(c){
 
   if(keys.length === 0 || keys.every(k => !t.groups[k].length)) return html + '<p class="empty">Nenhum time cadastrado nessa categoria ainda.</p>';
   const multi = keys.length > 1;
-  html += `<div class="sec"><div class="sechead"><h2>${multi ? 'Grupos' : 'Classificação'}</h2><span class="sub">vitória 3 · empate 2 · derrota 1</span></div>
+  html += `<div class="sec"><p class="gcap">Vitória 3 · Empate 2 · Derrota 1</p>
     <div class="groups">${keys.map(k => groupCard(multi ? `<small>GRUPO</small><em>${k}</em>` : 'Tabela', t.groups[k], t.done > 0)).join('')}</div></div>`;
 
   if(c.slug === 'masculino'){
     const r = ENG.ranking(cat);
     const played = t.done > 0;
-    html += `<div class="sec"><div class="sechead"><h2>Ranking único</h2><span class="sub">${t.complete ? 'definido' : 'parcial'}</span></div>`;
+    html += `<div class="sec"><div class="sechead sm"><h2>Ranking único</h2><span class="sub">${t.complete ? 'definido' : 'parcial'}</span></div>`;
     if(!played) html += '<p class="empty">O ranking dos 15 times aparece assim que os primeiros jogos de grupo terminarem. Os 3 primeiros vão direto às quartas do Ouro; do 4º ao 13º jogam as oitavas; 14º e 15º vão ao Shield.</p>';
     else html += `<div class="rank"><table class="tbl"><tr><th>Time</th><th>Pts</th><th>Sld</th><th>PM</th><th style="text-align:left">Destino</th></tr>
       ${r.list.map(x => { const z = x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['sh', 'Shield']; return `<tr><td class="n"><div class="lk" data-team="${esc(x.team.categoria + '|' + x.team.name)}"><span class="pos">${x.pos}</span>${crest(x.team)}<span>${esc(x.team.name)}</span></div></td><td class="p">${x.pts}</td><td>${x.saldo > 0 ? '+' : ''}${x.saldo}</td><td>${x.pf}</td><td style="text-align:left"><span class="chipz ${z[0]}">${z[1]}</span></td></tr>`; }).join('')}</table></div>
@@ -482,7 +517,7 @@ function renderGroups(c){
     } else {
       stages = stageBlock('ouro', '', nonGroup);
     }
-    html += `<div class="sec"><div class="sechead"><h2>Fase final</h2><span class="sub">os times entram sozinhos conforme os resultados</span></div><div class="stages">${stages}</div></div>`;
+    html += `<div class="sec"><div class="sechead sm"><h2>Fase final</h2><span class="sub">os times entram sozinhos conforme os resultados</span></div><div class="stages">${stages}</div></div>`;
   }
   return html;
 }
@@ -503,8 +538,8 @@ function renderCat(slug, tab){
   const dias = days.length === 2 ? 'Sáb e Dom' : (days[0] === 'Sáb' ? 'Sábado' : days[0] ? 'Domingo' : '');
   const tabs = [['grupos', c.slug === 'm17' || c.slug === 'f15' ? 'Série' : 'Grupos'], ['jogos', 'Cronograma'], ['regras', 'Regulamento']];
   const body = tab === 'jogos' ? renderCronoCat(c) : tab === 'regras' ? `<div class="reg">${REGS[slug]()}</div>` : renderGroups(c);
-  v.innerHTML = `<div class="cathead"><div class="eyebrow">Categoria</div><h1 class="big">${c.l1}<span>${c.l2}</span></h1>
-    <div class="facts"><span><b>${teams.length}</b>times</span><span><b>${ms.length}</b>jogos</span>${dias ? `<span><b>${dias}</b></span>` : ''}</div></div>
+  v.innerHTML = `<div class="cathead k-${slug}"><h1 class="big"><i class="kbar"></i>${c.l1}<span>${c.l2}</span></h1>
+    <p class="facts2">${teams.length} times<i>·</i>${ms.length} jogos${dias ? `<i>·</i>${dias}` : ''}</p></div>
     <div class="seg">${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-go="#/c/${slug}/${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
 }
 
@@ -537,13 +572,13 @@ function renderTeam(cat, name){
   const nxt = up[0];
   v.innerHTML = `<button class="back" data-go="#/c/${c.slug || 'masculino'}/grupos">← ${esc(c.l1 || '')} ${esc(c.l2 || '')}</button>
     <div class="thero"><div class="tcrest">${crest(t)}</div><div><div class="eyebrow">${esc(cat)}${gk && Object.keys(tb.groups).length > 1 ? ' · Grupo ' + esc(gk.k) : ''}</div><h1 class="big">${esc(t.name)}</h1></div></div>
-    ${row ? `<div class="tstats"><div><b>${row.j}</b><span>jogos</span></div><div><b>${row.v}</b><span>vitórias</span></div><div><b>${row.e}</b><span>empates</span></div><div><b>${row.d}</b><span>derrotas</span></div><div><b>${row.saldo > 0 ? '+' : ''}${row.saldo}</b><span>saldo</span></div><div class="gold"><b>${row.pts}</b><span>pontos</span></div></div>` : ''}
-    ${live.length ? `<div class="sec"><div class="sechead"><h2>Ao vivo</h2></div><div class="mlist">${live.map(card).join('')}</div></div>` : ''}
-    <div class="sec"><div class="sechead"><h2>Próximos jogos</h2><span class="sub">${up.length ? up.length + (up.length > 1 ? ' jogos' : ' jogo') : ''}</span></div>
+    ${row && row.j > 0 ? `<div class="tstats"><div><b>${row.j}</b><span>jogos</span></div><div><b>${row.v}</b><span>vitórias</span></div><div><b>${row.e}</b><span>empates</span></div><div><b>${row.d}</b><span>derrotas</span></div><div><b>${row.saldo > 0 ? '+' : ''}${row.saldo}</b><span>saldo</span></div><div class="gold"><b>${row.pts}</b><span>pontos</span></div></div>` : ''}
+    ${live.length ? `<div class="sec"><div class="sechead sm"><h2>Ao vivo</h2></div><div class="mlist">${live.map(card).join('')}</div></div>` : ''}
+    <div class="sec"><div class="sechead sm"><h2>Próximos jogos</h2><span class="sub">${up.length ? up.length + (up.length > 1 ? ' jogos' : ' jogo') : ''}</span></div>
       <div class="mlist">${up.map(card).join('') || '<p class="empty">Nenhum jogo pela frente por enquanto. Os próximos confrontos aparecem aqui assim que as fases forem definidas.</p>'}</div></div>
-    <div class="sec"><div class="sechead"><h2>Resultados</h2></div>
+    <div class="sec"><div class="sechead sm"><h2>Resultados</h2></div>
       <div class="mlist">${done.slice().reverse().map(card).join('') || '<p class="empty">Os resultados aparecem aqui assim que os jogos terminarem.</p>'}</div></div>
-    <div class="sec"><div class="sechead"><h2>Pontuadores</h2><span class="sub">pontos no torneio</span></div>
+    <div class="sec"><div class="sechead sm"><h2>Pontuadores</h2><span class="sub">pontos no torneio</span></div>
       ${sc.map((s, i) => `<div class="art-row"><span class="r">${i + 1}</span><div>${esc(s.name)}</div><span class="p">${s.points || 0}</span></div>`).join('') || '<p class="empty">Os pontuadores aparecem aqui assim que a súmula começar a ser lançada.</p>'}</div>`;
 }
 
@@ -572,7 +607,11 @@ function renderAvisos(){
   const sorted = ANNOUNCEMENTS.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const item = a => `<div class="ann"><div class="t">${fmtTime(a.createdAt)} · LIONS BOARD</div><div class="x">${esc(a.text)}</div></div>`;
   document.getElementById('annList').innerHTML = sorted.map(item).join('') || '<p class="empty">Nenhum aviso publicado ainda.</p>';
-  document.getElementById('homeAnn').innerHTML = sorted.slice(0, 2).map(item).join('') || '<p class="empty">Nenhum aviso por enquanto.</p>';
+  const top = document.getElementById('annTop');
+  if(top){
+    const n = sorted[0], fresh = n && (Date.now() - (n.createdAt || 0) < 24 * 3600000);
+    top.innerHTML = fresh ? `<div class="annbar"><div class="ab-h"><span>Aviso · LIONS BOARD</span><time>${fmtTime(n.createdAt)}</time></div><div class="ab-x">${esc(n.text)}</div>${sorted.length > 1 ? '<button class="linkbtn" data-go="#/avisos">Ver todos os avisos →</button>' : ''}</div>` : '';
+  }
 }
 
 // ---------- navegação (hash) ----------
@@ -589,13 +628,11 @@ function buildSubnav(active){
 }
 function renderCampo(slug){
   const campo = CAMPO_SLUG[slug] || CAMPO_SLUG.main;
-  document.getElementById('campoTitle').innerHTML = esc(FIELD_NAME[campo]) + ' <small class="cn">(' + FIELD_NUM[campo] + ')</small>';
-  const day = filters.campoDay || 'all';
-  const chip = (v, l) => `<button class="chip${day === v ? ' on' : ''}" data-cd="${v}">${l}</button>`;
+  document.getElementById('campoTitle').innerHTML = `<i class="fdot ${campo === 'Grand Stand' ? 'f1' : 'f2'}"></i>${esc(FIELD_NAME[campo])} <small class="cn">(${FIELD_NUM[campo]})</small>`;
+  const tvEl = document.getElementById('campoTv'); if(tvEl) tvEl.textContent = campo === 'Grand Stand' ? 'transmissão no domingo' : '';
+  const day = filters.campoDay || 'all', cat = filters.campoCat || 'all';
   const f = document.getElementById('campoFilters');
-  const cat = filters.campoCat || 'all';
-  f.innerHTML = chip('all', 'Os dois dias') + chip('2026-12-12', 'Sábado 12/12') + chip('2026-12-13', 'Domingo 13/12') +
-    `<select class="sel" data-cc><option value="all">Todas as categorias</option>${CATS_UI.map(c => `<option value="${esc(c.cat)}"${cat === c.cat ? ' selected' : ''}>${esc(c.tab)}</option>`).join('')}</select>`;
+  f.innerHTML = daySeg(day, 'data-cd') + `<div class="pills one">${pillSel('Todas as categorias', cat, CATS_UI.map(c => [c.cat, c.tab]), 'data-cc', 'Categoria')}</div>`;
   f.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { filters.campoDay = b.dataset.cd; renderCampo(slug); });
   f.querySelector('[data-cc]').onchange = e => { filters.campoCat = e.target.value; renderCampo(slug); };
   let list = MATCHES.filter(m => normalizeCampo(m.campo) === campo);
