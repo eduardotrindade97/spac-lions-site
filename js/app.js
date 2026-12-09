@@ -586,7 +586,7 @@ function route(){
   if(screen === 'c'){ screen = 'cat'; active = p[1]; }
   else if(screen === 't'){ screen = 'team'; const tc = CATS_UI.find(x => x.cat === decodeURIComponent(p[1] || '')); active = tc ? tc.slug : ''; }
   else if(screen === 'campo'){ active = ''; }
-  else if(['agenda', 'mapa', 'times', 'artilharia', 'sumula', 'avisos'].includes(screen)) active = '';
+  else if(['agenda', 'mapa', 'times', 'artilharia', 'avisos'].includes(screen)) active = '';
   else screen = 'inicio';
   if(screen === 'agenda' && params.get('campo')) filters.agCampo = params.get('campo');
   buildTabs(active);
@@ -601,7 +601,6 @@ function route(){
   else if(screen === 'artilharia') renderArtilharia();
   else if(screen === 'times') renderMural();
   else if(screen === 'avisos') renderAvisos();
-  else if(screen === 'sumula'){ location.replace('elenco/'); }
   if(screen === 'inicio' || screen === 'avisos') renderAvisos();
   document.body.classList.toggle('on-map', screen === 'mapa');
   // animação de entrada só quando a rota muda (não a cada atualização ao vivo)
