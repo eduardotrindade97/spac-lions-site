@@ -21,7 +21,7 @@ const TIPO_LABEL = { try:'Try', conversao:'Conversão', penal:'Penal', drop:'Dro
 
 let TEAMS = [], MATCHES = [], RAWM = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
 let ENG = null;
-const ui = { tab:'jogos', day:null, cat:'all', open:null, side:'A', sumFilter:'pendente', picker:null, confirm:null };
+const ui = { tab:'jogos', day:null, cat:'all', open:null, side:'A', sumFilter:'esc', picker:null, confirm:null };
 
 // ---------- utilidades ----------
 function normCampo(c){
@@ -109,7 +109,7 @@ function draw(){
   document.querySelectorAll('#nav [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === ui.tab));
   const live = MATCHES.filter(m => m.status === 'ao_vivo').length;
   $('topLive').innerHTML = live ? `<i class="dot live"></i>${live} ao vivo` : '';
-  const pend = SUMS.filter(s => (s.status || 'pendente') === 'pendente').length;
+  const pend = SUMS.filter(s => !s.tipo && (s.status || 'pendente') === 'pendente').length;
   $('nbSum').hidden = !pend; $('nbSum').textContent = pend;
   $('topTitle').textContent = { jogos:'Jogos', avisos:'Avisos', sumulas:'Súmulas', ajustes:'Ajustes' }[ui.tab];
   $('view').innerHTML = ui.tab === 'jogos' ? vJogos() : ui.tab === 'avisos' ? vAvisos() : ui.tab === 'sumulas' ? vSumulas() : vAjustes();
@@ -124,7 +124,7 @@ function matchCard(m){
   return `<button class="mc${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}">
     <div class="mc-top"><b>${esc(m.horario || '--:--')}</b><span>${esc(DAY[m.data] || '')} · ${esc(FIELD[normCampo(m.campo)] || '')}</span><em class="chip-s">${esc(CAT_SHORT[m.categoria] || m.categoria)}</em>${live ? '<em class="chip-s lv"><i class="dot live"></i>Ao vivo</em>' : ''}${done ? '<em class="chip-s">Encerrado</em>' : ''}</div>
     <div class="mc-vs"><div class="mc-t">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div>${sc}<div class="mc-t">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div></div>
-    <div class="mc-foot">${esc(m.rotulo || '')}</div></button>`;
+    <div class="mc-foot">${esc(m.rotulo || '')}<span class="lus">${lineChips(m)}</span></div></button>`;
 }
 function vJogos(){
   if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
@@ -140,12 +140,22 @@ function vJogos(){
 }
 
 // ---------- jogo aberto ----------
-function rosterOf(teamId, data){
-  const subs = SUMS.filter(s => s.teamId === teamId && s.status === 'aprovada');
-  let names = [];
-  if(subs.length){ const pick = subs.find(s => s.data === data) || subs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; names = (pick.atletas || []).map(parseAtleta); }
-  SCORERS.filter(s => s.teamId === teamId).forEach(s => { if(!names.some(n => n.name === s.name)) names.push({ name:s.name, number:'' }); });
-  return names;
+const sameTeamDoc = (s, t) => s.teamId === t.id || (s.categoria === t.categoria && norm(s.teamName || '') === norm(t.name));
+const normAtl = a => typeof a === 'string' ? parseAtleta(a) : { name:a.name || '', number:String(a.number || '') };
+function elencoDe(t){
+  const l = SUMS.filter(s => sameTeamDoc(s, t) && (s.tipo === 'elenco' || (!s.tipo && s.status === 'aprovada'))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return l[0] ? { ...l[0], atletas:(l[0].atletas || []).map(normAtl) } : null;
+}
+function lineupDe(t, m){
+  const key = m.key || m.id;
+  const l = SUMS.filter(s => s.tipo === 'jogo' && sameTeamDoc(s, t) && s.matchKey === key).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return l[0] ? { ...l[0], atletas:(l[0].atletas || []).map(normAtl) } : null;
+}
+function rosterOf(t, m){
+  const lu = lineupDe(t, m), el = elencoDe(t);
+  const names = (lu ? lu.atletas : el ? el.atletas : []).map(a => ({ ...a }));
+  if(!lu) SCORERS.filter(s => s.teamId === t.id).forEach(s => { if(!names.some(n => n.name === s.name)) names.push({ name:s.name, number:'' }); });
+  return { names, kind: lu ? 'jogo' : el ? 'elenco' : 'nenhum' };
 }
 function parseAtleta(raw){
   const s = String(raw || '').trim(); const m = s.match(/^(.*?)\s*(?:[—–-]|#)\s*(\d{1,3})\s*$/);
@@ -226,10 +236,11 @@ function drawOverlay(){
 }
 function pickerHtml(m, s){
   const { side, tipo } = ui.picker; const t = s[side].team; const tp = SCORE_TYPES.find(x => x.id === tipo);
-  const roster = t ? rosterOf(t.id, m.data) : [];
-  const pend = t ? SUMS.find(x => x.teamId === t.id && (x.status || 'pendente') === 'pendente') : null;
+  const r = t ? rosterOf(t, m) : { names:[], kind:'nenhum' };
+  const note = r.kind === 'jogo' ? `Escalação do jogo · ${r.names.length} atletas` : r.kind === 'elenco' ? 'Elenco completo (o time ainda não enviou a escalação deste jogo)' : '';
   return `<div class="pk"><div class="pkbox"><div class="pkh"><div><b>+${tp.pts} ${tp.label}</b><span>${esc(s[side].label)}</span></div><button data-pkclose>Fechar</button></div>
-    <div class="pkl">${roster.map(a => `<button data-pick="${esc(a.name)}"><i>${esc(a.number || '·')}</i>${esc(a.name)}</button>`).join('') || `<p class="mut">${pend ? 'A súmula deste time ainda não foi aprovada. Aprove em Súmulas ou digite o nome abaixo.' : 'Nenhuma súmula aprovada deste time. Digite o nome abaixo ou lance sem identificar.'}</p>`}</div>
+    ${note ? `<p class="mut pknote">${esc(note)}</p>` : ''}
+    <div class="pkl">${r.names.map(a => `<button data-pick="${esc(a.name)}"><i>${esc(a.number || '·')}</i>${esc(a.name)}</button>`).join('') || '<p class="mut">Este time ainda não enviou o elenco. Digite o nome abaixo ou lance sem identificar.</p>'}</div>
     <div class="pkadd"><input id="pkName" placeholder="Outro jogador (nome)"><button data-pickname>Lançar</button></div>
     <button class="skip" data-pick="">Lançar sem identificar o jogador</button></div></div>`;
 }
@@ -271,15 +282,29 @@ function vAvisos(){
 }
 
 // ---------- SÚMULAS ----------
+function lineChips(m){
+  const s = sides(m);
+  return [s.A, s.B].map(x => x.team ? `<span class="lu ${lineupDe(x.team, m) ? 'ok' : 'no'}">${lineupDe(x.team, m) ? '✓' : '○'} ${esc(x.label)}</span>` : '').join('');
+}
 function vSumulas(){
   const f = ui.sumFilter;
-  const list = SUMS.filter(s => f === 'all' || (s.status || 'pendente') === f).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const tn = id => { const t = TEAMS.find(x => x.id === id); return t ? `${t.name} · ${CAT_SHORT[t.categoria] || ''}` : 'Time'; };
-  return `<div class="chips">${[['pendente', 'Pendentes'], ['aprovada', 'Aprovadas'], ['all', 'Todas']].map(([v, l]) => `<button class="chip${f === v ? ' on' : ''}" data-sf="${v}">${l}</button>`).join('')}</div>
-    ${list.map(s => `<div class="card"><div class="ch"><b>${esc(tn(s.teamId))}</b><em class="chip-s${s.status === 'aprovada' ? ' ok' : ''}">${s.status === 'aprovada' ? 'Aprovada' : 'Pendente'}</em></div>
-      <p class="mut">${DAY[s.data] || ''} · responsável: ${esc(s.responsavel || '')}${s.telefone ? ' · ' + esc(s.telefone) : ''}</p>
-      <ol class="ats">${(s.atletas || []).map(a => `<li>${esc(a)}</li>`).join('')}</ol>
-      <div class="cf">${s.status === 'aprovada' ? `<button class="lnk" data-sreopen="${s.id}">Voltar para pendente</button>` : `<button class="big-btn go sm" data-sok="${s.id}">Aprovar</button>`}<button class="lnk danger" data-sdel="${s.id}">Excluir</button></div></div>`).join('') || '<p class="mut">Nenhuma súmula neste filtro.</p>'}`;
+  const docs = SUMS.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const list = docs.filter(s => f === 'all' ? true : f === 'esc' ? s.tipo === 'jogo' : f === 'elenco' ? s.tipo === 'elenco' : !s.tipo);
+  const nextGames = MATCHES.filter(m => m.status === 'agendado' && (sides(m).A.team || sides(m).B.team)).sort(byTime).filter(m => m.data >= '2026-12-12').slice(0, 8);
+  const lis = (arr) => `<ol class="ats">${arr.map(a => { const x = normAtl(a); return `<li>${x.number ? `<b>${esc(x.number)}</b> ` : ''}${esc(x.name)}</li>`; }).join('')}</ol>`;
+  const card = s => {
+    const del = `<button class="lnk danger" data-sdel="${s.id}">Excluir</button>`;
+    if(s.tipo === 'jogo') return `<div class="card"><div class="ch"><b>${esc(s.teamName || tn(s.teamId))}</b><em class="chip-s ok">Escalação</em></div><p class="mut">${esc(s.matchLabel || '')} · ${(s.atletas || []).length} atletas · enviada ${new Date(s.createdAt || 0).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</p>${lis(s.atletas || [])}<div class="cf">${del}</div></div>`;
+    if(s.tipo === 'elenco') return `<div class="card"><div class="ch"><b>${esc(s.teamName || tn(s.teamId))}</b><em class="chip-s">Elenco</em></div><p class="mut">${(s.atletas || []).length} atletas · responsável: ${esc(s.responsavel || '')}${s.telefone ? ' · ' + esc(s.telefone) : ''}</p>${lis(s.atletas || [])}<div class="cf">${del}</div></div>`;
+    return `<div class="card"><div class="ch"><b>${esc(tn(s.teamId))}</b><em class="chip-s${s.status === 'aprovada' ? ' ok' : ''}">${s.status === 'aprovada' ? 'Aprovada' : 'Pendente'} · antiga</em></div>
+      <p class="mut">${DAY[s.data] || ''} · responsável: ${esc(s.responsavel || '')}${s.telefone ? ' · ' + esc(s.telefone) : ''}</p>${lis(s.atletas || [])}
+      <div class="cf">${s.status === 'aprovada' ? `<button class="lnk" data-sreopen="${s.id}">Voltar para pendente</button>` : `<button class="big-btn go sm" data-sok="${s.id}">Aprovar</button>`}${del}</div></div>`;
+  };
+  return `<h2 class="sh">Próximos jogos <small>escalações</small></h2>
+    <div class="card">${nextGames.map(m => `<div class="lurow"><b>${esc(DAY[m.data] || '')} ${esc(m.horario || '')}</b><span>${lineChips(m)}</span></div>`).join('') || '<p class="mut">Sem jogos com times definidos.</p>'}</div>
+    <div class="chips">${[['esc', 'Escalações'], ['elenco', 'Elencos'], ['antigas', 'Antigas'], ['all', 'Todas']].map(([v, l]) => `<button class="chip${f === v ? ' on' : ''}" data-sf="${v}">${l}</button>`).join('')}</div>
+    ${list.map(card).join('') || '<p class="mut">Nada por aqui ainda.</p>'}`;
 }
 
 // ---------- TIMES (corrigir categoria ou remover) ----------

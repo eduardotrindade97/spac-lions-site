@@ -565,7 +565,7 @@ function route(){
   else if(screen === 'artilharia') renderArtilharia();
   else if(screen === 'times') renderMural();
   else if(screen === 'avisos') renderAvisos();
-  else if(screen === 'sumula'){ fillSumTeamSelect(); renderMySumulas(); }
+  else if(screen === 'sumula'){ renderSumula(h !== lastRouteKey); }
   if(screen === 'inicio' || screen === 'avisos') renderAvisos();
   document.body.classList.toggle('on-map', screen === 'mapa');
   // animação de entrada só quando a rota muda (não a cada atualização ao vivo)
@@ -809,51 +809,121 @@ document.getElementById('crestSubmit').onclick = async ()=>{
   }
 };
 // ---------- SÚMULA ----------
-function fillSumTeamSelect(){
-  const sel = document.getElementById('fSumTeam');
-  if(!sel) return;
-  const cur = sel.value;
-  sel.innerHTML = TEAMS.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${t.id}">${t.name} (${t.categoria})</option>`).join('');
-  if(cur) sel.value = cur;
+const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Elenco (14) cadastrado uma vez + escalação (12) enviada antes de cada jogo.
+// Vets (10 a side) usa 16 no elenco e 15 por jogo; ajuste aqui se a organização definir outro número.
+const SUM_CFG = { def:{ squad:14, game:12 }, 'Vets':{ squad:16, game:15 } };
+const sumCfg = cat => SUM_CFG[cat] || SUM_CFG.def;
+const sumUI = { cat:null, teamId:null, tab:'elenco', gameKey:null, sel:null, msg:'' };
+try{ const r = JSON.parse(localStorage.getItem('spacSumUI') || 'null'); if(r){ sumUI.cat = r.cat || null; sumUI.teamId = r.teamId || null; } }catch(e){}
+const saveSumUI = () => { try{ localStorage.setItem('spacSumUI', JSON.stringify({ cat:sumUI.cat, teamId:sumUI.teamId })); }catch(e){} };
+function parseAtl(raw){ const m = String(raw || '').trim().match(/^(.*?)\s*(?:[—–-]|#)\s*(\d{1,3})\s*$/); return m ? { name:m[1].trim(), number:m[2] } : { name:String(raw || '').trim(), number:'' }; }
+const normAtl = a => typeof a === 'string' ? parseAtl(a) : { name:a.name || '', number:String(a.number || '') };
+const sameTeamDoc = (s, t) => s.teamId === t.id || (s.categoria === t.categoria && nrm(s.teamName || '') === nrm(t.name));
+function elencoOf(t){
+  const l = SUMULAS.filter(s => sameTeamDoc(s, t) && (s.tipo === 'elenco' || (!s.tipo && s.status === 'aprovada'))).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
+  return l[0] ? { ...l[0], atletas:(l[0].atletas || []).map(normAtl) } : null;
 }
-function renderMySumulas(){
-  const el = document.getElementById('mySumulasList');
-  let myKeys;
-  try{ myKeys = JSON.parse(localStorage.getItem('spacMySumulas')||'[]'); }catch(e){ myKeys = []; }
-  const mine = SUMULAS.filter(s=>myKeys.includes(s.id));
-  if(mine.length===0){ el.innerHTML = '<p class="empty">Depois de enviar, suas súmulas aparecem aqui.</p>'; return; }
-  mine.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  el.innerHTML = mine.map(s=>{
-    const badge = s.status==='aprovada' ? '<span class="badge badge-good">APROVADA</span>' : '<span class="badge badge-warn">PENDENTE</span>';
-    return `<div class="match-row"><div class="mmid"><div class="mteams">${teamName(s.teamId)}</div><div class="mmeta">${s.data==='2026-12-13'?'Dom 13/12':'Sáb 12/12'} · ${fmtTime(s.createdAt)}</div></div><div>${badge}</div></div>`;
-  }).join('');
+function lineupOf(t, key){
+  const l = SUMULAS.filter(s => s.tipo === 'jogo' && sameTeamDoc(s, t) && s.matchKey === key).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
+  return l[0] ? { ...l[0], atletas:(l[0].atletas || []).map(normAtl) } : null;
 }
-document.getElementById('btnSendSumula').onclick = async ()=>{
-  const teamId = document.getElementById('fSumTeam').value;
-  const data = document.getElementById('fSumData').value;
-  const responsavel = document.getElementById('fSumResp').value.trim();
-  const telefone = document.getElementById('fSumTel').value.trim();
-  const atletas = document.getElementById('fSumAtletas').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  const msg = document.getElementById('sumulaMsg');
-  if(!teamId || !responsavel || atletas.length===0){ msg.textContent = 'Preencha time, responsável e ao menos um atleta.'; return; }
-  try{
-    const docRef = await addDoc(collection(db,'sumulas'), {
-      teamId, data, responsavel, telefone, atletas, status:'pendente', createdAt: Date.now()
-    });
-    try{
-      const keys = JSON.parse(localStorage.getItem('spacMySumulas')||'[]');
-      keys.push(docRef.id);
-      localStorage.setItem('spacMySumulas', JSON.stringify(keys));
-    }catch(e){}
-    msg.textContent = 'Súmula enviada! A organização já recebeu.';
-    document.getElementById('fSumResp').value = '';
-    document.getElementById('fSumTel').value = '';
-    document.getElementById('fSumAtletas').value = '';
-  }catch(e){
-    msg.textContent = 'Erro ao enviar. Tenta de novo em alguns segundos.';
-    console.error(e);
+function teamGames(t){ return MATCHES.filter(m => { const s = ENG.sides(m); return (s.A.team && s.A.team.id === t.id) || (s.B.team && s.B.team.id === t.id); }).sort(byTime); }
+let sumSig = '';
+function renderSumula(force){
+  const body = document.getElementById('sumBody'); if(!body) return;
+  let team = sumUI.teamId ? TEAMS.find(t => t.id === sumUI.teamId) : null;
+  if(sumUI.teamId && !team){ sumUI.teamId = null; }
+  const stateSig = JSON.stringify([sumUI.cat, sumUI.teamId, sumUI.tab, sumUI.gameKey, sumUI.msg]);
+  const sig = stateSig + '|' + SUMULAS.length + '|' + TEAMS.length + '|' + (team ? teamGames(team).map(m => (m.key || m.id) + m.status).join(',') : '');
+  if(!force && sig === sumSig && body.innerHTML) return;
+  if(!force && body.innerHTML && sumSig.split('|')[0] === stateSig && body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // não apaga o que está sendo digitado
+  sumSig = sig;
+  const go = (k, v) => { Object.assign(sumUI, k); saveSumUI(); renderSumula(true); window.scrollTo({ top:0 }); };
+  // 1) categoria
+  if(!sumUI.cat){
+    body.innerHTML = `<p class="sum-lead">Qual é a sua categoria?</p><div class="sum-cats">${CATS_UI.map(c => `<button class="sum-cat" data-sc="${esc(c.cat)}"><b>${esc(c.l1)}</b><span>${esc(c.l2)}</span></button>`).join('')}</div>`;
+    body.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => go({ cat:b.dataset.sc, teamId:null, tab:'elenco', gameKey:null, msg:'' }));
+    return;
   }
-};
+  const cinfo = CATS_UI.find(c => c.cat === sumUI.cat) || { l1:sumUI.cat, l2:'' };
+  const cfg = sumCfg(sumUI.cat);
+  // 2) time
+  if(!team){
+    const ts = TEAMS.filter(t => t.categoria === sumUI.cat).sort((x, y) => x.name.localeCompare(y.name));
+    body.innerHTML = `<button class="sum-back" data-back>← Categorias</button><p class="sum-lead">${esc(cinfo.l1)} ${esc(cinfo.l2)} · qual é o seu time?</p>
+      <div class="sum-teams">${ts.map(t => `<button class="sum-team" data-st="${esc(t.id)}">${crest(t)}<span>${esc(t.name)}</span>${elencoOf(t) ? '<em>elenco enviado</em>' : ''}</button>`).join('') || '<p class="empty">Nenhum time cadastrado nesta categoria.</p>'}</div>`;
+    body.querySelector('[data-back]').onclick = () => go({ cat:null, msg:'' });
+    body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => go({ teamId:b.dataset.st, tab:'elenco', gameKey:null, msg:'' }));
+    return;
+  }
+  // 3) time escolhido
+  const el = elencoOf(team);
+  const head = `<button class="sum-back" data-back>← Trocar time</button>
+    <div class="sum-hero">${crest(team)}<div><b>${esc(team.name)}</b><span>${esc(cinfo.l1)} ${esc(cinfo.l2)}</span></div></div>
+    <div class="sum-tabs"><button class="${sumUI.tab === 'elenco' ? 'on' : ''}" data-tab="elenco"><i>1</i>Elenco <small>${cfg.squad}</small>${el ? '<em>✓</em>' : ''}</button><button class="${sumUI.tab === 'jogo' ? 'on' : ''}" data-tab="jogo"><i>2</i>Escalar o jogo <small>${cfg.game}</small></button></div>`;
+  const msg = sumUI.msg ? `<div class="sum-msg">${esc(sumUI.msg)}</div>` : '';
+  let main = '';
+  if(sumUI.tab === 'elenco'){
+    const rows = Array.from({ length:cfg.squad }, (_, i) => (el && el.atletas[i]) || { name:'', number:'' });
+    main = `<p class="sum-help">Cadastre os ${cfg.squad} atletas do time. Isso é feito uma vez só. Antes de cada jogo você escolhe quem entra.</p>
+      <div class="sum-rows">${rows.map((r, i) => `<div class="sum-row"><span class="sum-i">${i + 1}</span><input class="sn" placeholder="Nome do jogador" value="${esc(r.name)}" autocomplete="off" autocapitalize="words"><input class="sj" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="Nº" value="${esc(r.number)}"></div>`).join('')}</div>
+      <div class="sum-two"><div class="field"><label>Responsável</label><input id="sumResp" placeholder="Nome de quem envia" value="${esc((el && el.responsavel) || '')}"></div>
+      <div class="field"><label>WhatsApp</label><input id="sumTel" inputmode="tel" placeholder="(11) 90000-0000" value="${esc((el && el.telefone) || '')}"></div></div>
+      <button class="btn btn-block" id="sumSendEl">${el ? 'Atualizar elenco' : 'Enviar elenco'}</button>`;
+  } else if(!el){
+    main = `<div class="sum-empty"><p>Primeiro cadastre o elenco do time.</p><button class="btn" data-tab="elenco">Cadastrar elenco</button></div>`;
+  } else {
+    const games = teamGames(team).filter(m => m.status !== 'encerrado');
+    if(!games.length){ main = '<p class="empty">Nenhum jogo definido para este time por enquanto. Os jogos do mata-mata aparecem aqui assim que o time estiver classificado.</p>'; }
+    else {
+      const gk = m => m.key || m.id;
+      main = `<p class="sum-help">Escolha o jogo e marque os ${cfg.game} que entram.</p><div class="sum-games">${games.map(m => {
+        const s = ENG.sides(m), opp = s.A.team && s.A.team.id === team.id ? s.B : s.A, sent = lineupOf(team, gk(m));
+        return `<button class="sum-game${sumUI.gameKey === gk(m) ? ' on' : ''}" data-sg="${esc(gk(m))}"><b>${esc(DAY_NAME[m.data] || '')} ${esc(m.horario || '')}</b><span>vs ${esc(opp.label)}</span><small>${esc(fieldName(m.campo))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</small>${sent ? '<em>escalação enviada ✓</em>' : ''}</button>`;
+      }).join('')}</div>`;
+      const g = games.find(m => gk(m) === sumUI.gameKey);
+      if(g){
+        const need = Math.min(cfg.game, el.atletas.length);
+        if(!sumUI.sel){ const prev = lineupOf(team, gk(g)); sumUI.sel = new Set(prev ? el.atletas.map((a, i) => prev.atletas.some(p => p.name === a.name && p.number === a.number) ? i : -1).filter(i => i >= 0) : el.atletas.map((_, i) => i).slice(0, need)); }
+        main += `<div class="sum-pick"><div class="sum-count" id="sumCount"></div><div class="sum-chk">${el.atletas.map((a, i) => `<label class="sum-ck${sumUI.sel.has(i) ? ' on' : ''}"><input type="checkbox" data-ck="${i}"${sumUI.sel.has(i) ? ' checked' : ''}><i>${esc(a.number || '·')}</i><span>${esc(a.name)}</span></label>`).join('')}</div>
+          <button class="btn btn-block" id="sumSendJ">Enviar escalação</button></div>`;
+      }
+    }
+  }
+  body.innerHTML = head + msg + main;
+  body.querySelector('[data-back]').onclick = () => go({ teamId:null, msg:'', gameKey:null });
+  body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go({ tab:b.dataset.tab, msg:'', gameKey:null, sel:null }));
+  const send = async (data, okMsg, next) => {
+    try{ await addDoc(collection(db, 'sumulas'), { ...data, teamId:team.id, teamName:team.name, categoria:team.categoria, createdAt:Date.now() }); Object.assign(sumUI, next, { msg:okMsg }); renderSumula(true); window.scrollTo({ top:0 }); }
+    catch(e){ console.error(e); sumUI.msg = 'Não foi possível enviar agora. Tente de novo em instantes.'; renderSumula(true); }
+  };
+  const bEl = document.getElementById('sumSendEl');
+  if(bEl) bEl.onclick = () => {
+    const names = [...body.querySelectorAll('.sn')], nums = [...body.querySelectorAll('.sj')];
+    const atletas = names.map((n, i) => ({ name:n.value.trim(), number:nums[i].value.trim() })).filter(a => a.name || a.number);
+    const resp = document.getElementById('sumResp').value.trim(), tel = document.getElementById('sumTel').value.trim();
+    const err = m => { sumUI.msg = m; renderSumula(true); window.scrollTo({ top:0 }); };
+    if(atletas.some(a => !a.name || !a.number)) return err('Todo atleta precisa de nome e número da camisa.');
+    if(new Set(atletas.map(a => a.number)).size !== atletas.length) return err('Há dois atletas com o mesmo número de camisa.');
+    if(atletas.length < cfg.game) return err(`Cadastre pelo menos ${cfg.game} atletas.`);
+    if(!resp) return err('Informe o nome do responsável.');
+    send({ tipo:'elenco', atletas, responsavel:resp, telefone:tel, status:'ativa' }, `Elenco enviado (${atletas.length} atletas). Agora escale o jogo.`, { tab:'jogo', sel:null, gameKey:null });
+  };
+  body.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { sumUI.gameKey = b.dataset.sg; sumUI.sel = null; sumUI.msg = ''; renderSumula(true); });
+  const cnt = document.getElementById('sumCount');
+  if(cnt && el){
+    const need = Math.min(cfg.game, el.atletas.length), upd = () => { const n = sumUI.sel.size; cnt.innerHTML = `<b>${n}</b> de ${need} selecionados${n === need ? ' ✓' : n > need ? ' · tire ' + (n - need) : ' · faltam ' + (need - n)}`; cnt.classList.toggle('ok', n === need); document.getElementById('sumSendJ').disabled = n !== need; };
+    body.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { const i = +c.dataset.ck; c.checked ? sumUI.sel.add(i) : sumUI.sel.delete(i); c.closest('.sum-ck').classList.toggle('on', c.checked); upd(); });
+    upd();
+    document.getElementById('sumSendJ').onclick = () => {
+      const g = teamGames(team).find(m => (m.key || m.id) === sumUI.gameKey); if(!g) return;
+      const s = ENG.sides(g), opp = s.A.team && s.A.team.id === team.id ? s.B.label : s.A.label;
+      send({ tipo:'jogo', matchKey:g.key || g.id, matchLabel:`${DAY_NAME[g.data] || ''} ${g.horario || ''} · vs ${opp}`, data:g.data, horario:g.horario || '', opp, atletas:[...sumUI.sel].sort((x, y) => x - y).map(i => el.atletas[i]) },
+        `Escalação enviada para ${DAY_NAME[g.data] || ''} ${g.horario || ''} vs ${opp}.`, { gameKey:null, sel:null });
+    };
+  }
+}
 
 // ---------- boot ----------
 function renderAll(){ rebuild(); route(); }
