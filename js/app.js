@@ -81,7 +81,17 @@ function groupOf(cat, name){
   return null;
 }
 function rebuild(){
-  const base = TEAMS_DB.length ? TEAMS_DB : SEED.map(t => ({ ...t, id:'seed|' + t.categoria + '|' + t.name }));
+  // nomes antigos que ainda podem existir no Firebase
+  const ALIAS = { 'SPAC B':'SPAC Baa-Baas', 'SPAC Convidados':'SPAC Baa-Baas', 'SPAC Guests':'SPAC Baa-Baas', 'Wellington Ratos':'Wellington' };
+  const seedBy = {}; SEED.forEach(t => { seedBy[t.categoria + '|' + t.name] = t; });
+  let base;
+  if(TEAMS_DB.length){
+    base = TEAMS_DB.map(t => { const name = ALIAS[t.name] || t.name; const sd = seedBy[t.categoria + '|' + name];
+      return { ...t, name, logoUrl: t.logoUrl || (sd && sd.logoUrl) || null }; });
+    // times do cadastro oficial que ainda não existem no Firebase aparecem mesmo assim
+    const have = new Set(base.map(t => t.categoria + '|' + t.name));
+    SEED.forEach(t => { if(!have.has(t.categoria + '|' + t.name)) base.push({ ...t, id:'seed|' + t.categoria + '|' + t.name }); });
+  } else base = SEED.map(t => ({ ...t, id:'seed|' + t.categoria + '|' + t.name }));
   TEAMS = base.map(t => ({ ...t, grupo: t.grupo || groupOf(t.categoria, t.name) }));
   if(MATCHES_DB.length){
     MATCHES = MATCHES_DB.map(m => ({ ...m, refA:m.refA || null, refB:m.refB || null }));
