@@ -279,6 +279,19 @@ function vSumulas(){
       <div class="cf">${s.status === 'aprovada' ? `<button class="lnk" data-sreopen="${s.id}">Voltar para pendente</button>` : `<button class="big-btn go sm" data-sok="${s.id}">Aprovar</button>`}<button class="lnk danger" data-sdel="${s.id}">Excluir</button></div></div>`).join('') || '<p class="mut">Nenhuma súmula neste filtro.</p>'}`;
 }
 
+// ---------- TIMES (corrigir categoria ou remover) ----------
+function vTimes(){
+  const official = t => SEED && SEED.some(s => s.categoria === t.categoria && s.name === t.name);
+  const odd = SEED ? TEAMS.filter(t => !official(t)) : [];
+  const row = t => `<div class="trow"><div class="tn">${crest(t)}<div><b>${esc(t.name)}</b>${SEED && !official(t) ? '<em class="chip-s lv">fora da lista oficial</em>' : ''}</div></div>
+    <select data-tcat="${t.id}">${CATS.map(c => `<option value="${esc(c)}"${c === t.categoria ? ' selected' : ''}>${esc(CAT_SHORT[c])}</option>`).join('')}</select>
+    <button class="lnk danger" data-tdel="${t.id}">Remover</button></div>`;
+  return `<details class="card tms"${odd.length ? ' open' : ''}><summary><b>Times cadastrados</b><span class="mut">${TEAMS.length}${odd.length ? ' · ' + odd.length + ' fora da lista' : ''}</span></summary>
+    <p class="mut">Mude a categoria de um time ou remova quem não joga. A mudança vale na hora para o site.</p>
+    ${(odd.length ? odd : []).length ? `<h3 class="sh sm">Fora da lista oficial</h3>${odd.map(row).join('')}<h3 class="sh sm">Todos</h3>` : ''}
+    ${TEAMS.slice().sort((a, b) => a.categoria.localeCompare(b.categoria) || a.name.localeCompare(b.name, 'pt-BR')).map(row).join('') || '<p class="mut">Nenhum time ainda.</p>'}</details>`;
+}
+
 // ---------- AJUSTES ----------
 let SEED = null, SCHED = null;
 async function loadStatic(){
@@ -296,6 +309,7 @@ function vAjustes(){
     <div class="step"><div class="sn">1</div><div class="sb"><b>Times</b><span>${haveT} de ${nTeams} cadastrados</span></div><button class="big-btn sm${haveT >= nTeams ? '' : ' go'}" id="impTeams">${haveT >= nTeams ? 'Atualizar' : 'Importar'}</button></div>
     <div class="step"><div class="sn">2</div><div class="sb"><b>Cronograma</b><span>${haveM} de ${nMatches} jogos criados</span></div><button class="big-btn sm${haveM >= nMatches ? '' : ' go'}" id="impSched"${haveT < nTeams ? ' disabled' : ''}>${haveM >= nMatches ? 'Atualizar' : 'Importar'}</button></div>
     <div class="login-msg" id="setupMsg"></div></div>
+    ${vTimes()}
     <div class="card"><b>Atalhos</b><div class="links"><a class="lnk" href="../" target="_blank" rel="noopener">Abrir o site →</a><a class="lnk" href="avancado.html">Painel avançado (editar tudo) →</a></div></div>
     <div class="card"><div class="ch"><b>Conta</b><span class="mut">${esc(WHO)}</span></div><button class="big-btn" id="logout">Sair</button></div>`;
 }
@@ -352,6 +366,8 @@ function bind(){
   v.querySelectorAll('[data-sdel]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'sumulas', b.dataset.sdel)), 'Súmula excluída')));
   const it = $('impTeams'); if(it) it.onclick = async () => { it.disabled = true; await act(importTeams); it.disabled = false; };
   const is = $('impSched'); if(is) is.onclick = async () => { is.disabled = true; await act(importSched); is.disabled = false; };
+  v.querySelectorAll('[data-tcat]').forEach(s => s.onchange = () => act(() => updateDoc(doc(db, 'teams', s.dataset.tcat), { categoria:s.value, grupo:null }), 'Categoria alterada'));
+  v.querySelectorAll('[data-tdel]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'teams', b.dataset.tdel)), 'Time removido')));
   const lo = $('logout'); if(lo) lo.onclick = () => signOut(auth);
 }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && ui.open){ if(ui.picker){ ui.picker = null; renderOverlay(); } else { ui.open = null; render(); } } });
