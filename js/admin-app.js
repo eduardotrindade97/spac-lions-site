@@ -113,6 +113,7 @@ $('whoGo').onclick = () => {
   try{ localStorage.setItem(OPK, JSON.stringify({ name:OP, field:OPFIELD })); }catch(e){}
   enter();
 };
+$('whoOut').onclick = () => signOut(auth);
 $('whoName').addEventListener('keydown', e => { if(e.key === 'Enter') $('whoGo').click(); });
 function enter(){
   $('login').hidden = true; $('who').hidden = true; $('app').hidden = false;
