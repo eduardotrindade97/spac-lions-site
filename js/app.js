@@ -285,7 +285,7 @@ function downloadAgenda(){
   document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 function saveAgendaJpeg(){
-  const rows = agendaRowsFlat(), S = 2, W = 1400, PAD = 48, RH = 34;
+  const rows = agendaRowsFlat(), S = 2, W = 980, PAD = 48, RH = 34;
   const days = ['Sábado 12/12', 'Domingo 13/12'];
   let H = PAD + 70;
   days.forEach(d => { H += 64 + rows.filter(r => r[0] === d).length * RH + 28; });
@@ -297,7 +297,7 @@ function saveAgendaJpeg(){
   x.fillStyle = '#111'; x.font = '700 28px ' + F; x.fillText('SPAC Lions SVNS 2026 · Agenda completa', PAD, PAD + 14);
   x.fillStyle = '#777'; x.font = '400 14px ' + F; x.fillText('Horários previstos. Atualizações em tempo real no site.', PAD, PAD + 46);
   let y = PAD + 70;
-  const col = [PAD, PAD + 90, PAD + 210, PAD + 350, PAD + 640];
+  const col = [PAD, PAD + 90, PAD + 210, PAD + 360];
   days.forEach(d => {
     const list = rows.filter(r => r[0] === d);
     y += 30; x.fillStyle = '#111'; x.font = '700 20px ' + F; x.fillText(d.toUpperCase(), PAD, y);
@@ -306,10 +306,10 @@ function saveAgendaJpeg(){
       if(i % 2 === 0){ x.fillStyle = '#f4f4f4'; x.fillRect(PAD - 8, y - RH / 2 + 2, W - PAD * 2 + 16, RH - 2); }
       x.fillStyle = '#111'; x.font = '700 16px ' + F; x.fillText(r[1], col[0], y);
       x.fillStyle = '#555'; x.font = '400 14px ' + F; x.fillText(r[2], col[1], y);
-      x.fillText(r[3], col[2], y); x.fillText(r[4], col[3], y);
+      x.fillText(r[3], col[2], y);
       x.fillStyle = '#111'; x.font = '400 15px ' + F;
       const placar = r[7] ? '   ' + r[7] : '';
-      x.fillText(r[5] + '  x  ' + r[6] + placar, col[4], y);
+      x.fillText(r[5] + '  x  ' + r[6] + placar, col[3], y);
       y += RH;
     });
     y += 10;
