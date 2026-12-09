@@ -752,8 +752,8 @@ document.getElementById('btnSendSumula').onclick = async ()=>{
 
 // ---------- boot ----------
 function renderAll(){ rebuild(); route(); }
-fetch('data/tournament.json').then(r => r.json()).then(j => { STATIC = j; renderAll(); }).catch(() => {});
-fetch('data/seed-teams.json').then(r => r.json()).then(j => { SEED = j; renderAll(); }).catch(() => {});
+fetch('data/tournament.json?v=' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { STATIC = j; renderAll(); }).catch(() => {});
+fetch('data/seed-teams.json?v=' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { SEED = j; renderAll(); }).catch(() => {});
 onSnapshot(collection(db,'teams'), snap=>{ TEAMS_DB = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 onSnapshot(collection(db,'matches'), snap=>{ MATCHES_DB = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 onSnapshot(collection(db,'announcements'), snap=>{ ANNOUNCEMENTS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });

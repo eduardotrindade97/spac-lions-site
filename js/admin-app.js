@@ -336,7 +336,7 @@ function vAjustes(){
   return `<div class="card setup"><div class="ch"><b>Preparar o torneio</b><em class="chip-s${ready ? ' ok' : ''}">${ready ? 'Pronto' : 'Falta fazer'}</em></div>
     <p class="mut">Você só faz isso uma vez. Pode tocar de novo sem medo: nada é duplicado.</p>
     <div class="step"><div class="sn">1</div><div class="sb"><b>Times</b><span>${haveT} de ${nTeams} cadastrados${TEAMS.length > nTeams ? ` · ${TEAMS.length} no banco` : ''}</span></div><button class="big-btn sm${haveT >= nTeams ? '' : ' go'}" id="impTeams">${haveT >= nTeams ? 'Corrigir' : 'Importar'}</button></div>
-    <div class="step"><div class="sn">2</div><div class="sb"><b>Cronograma</b><span>${haveM} de ${nMatches} jogos criados</span></div><button class="big-btn sm${haveM >= nMatches ? '' : ' go'}" id="impSched"${haveT < nTeams ? ' disabled' : ''}>${haveM >= nMatches ? 'Atualizar' : 'Importar'}</button></div>
+    <div class="step"><div class="sn">2</div><div class="sb"><b>Cronograma</b><span>${haveM} de ${nMatches} jogos criados</span></div><button class="big-btn sm${haveM >= nMatches ? '' : ' go'}" id="impSched"${haveT < nTeams ? ' disabled' : ''}>${haveM >= nMatches ? 'Atualizar horários' : 'Importar'}</button></div>
     <div class="login-msg" id="setupMsg">${esc(ui.setupMsg || '')}</div></div>
     ${vTimes()}
     <div class="card"><b>Atalhos</b><div class="links"><a class="lnk" href="../" target="_blank" rel="noopener">Abrir o site →</a><a class="lnk" href="avancado.html">Painel avançado (editar tudo) →</a></div></div>
@@ -369,14 +369,21 @@ async function importSched(){
   const missing = [];
   Object.entries(SCHED.groups).forEach(([cat, gs]) => Object.values(gs).forEach(l => l.forEach(n => { if(!find(n, cat)) missing.push(n + ' (' + (CAT_SHORT[cat] || cat) + ')'); })));
   if(missing.length){ setSetup('Importe os times primeiro. Faltam: ' + [...new Set(missing)].join(', ')); return; }
-  let g = 0, added = 0;
+  let g = 0, added = 0, upd = 0;
   for(const [cat, gs] of Object.entries(SCHED.groups)) for(const [grupo, list] of Object.entries(gs)) for(const n of list){
     const t = find(n, cat); if(t && t.grupo !== grupo){ await updateDoc(doc(db, 'teams', t.id), { grupo }); g++; }
   }
   const byKey = {}; SCHED.matches.forEach(m => { byKey[m.key] = m; });
   const have = new Set(MATCHES.map(m => m.key).filter(Boolean));
   for(const m of SCHED.matches){
-    if(have.has(m.key)) continue;
+    if(have.has(m.key)){
+      // já existe: atualiza horário e campo se o jogo ainda não começou
+      const ex = MATCHES.find(x => x.key === m.key);
+      if(ex && ex.status === 'agendado' && !ex.startedAt && (ex.horario !== m.horario || normCampo(ex.campo) !== m.campo || ex.data !== m.data)){
+        await updateDoc(doc(db, 'matches', ex.id), { horario:m.horario, campo:m.campo, data:m.data }); upd++;
+      }
+      continue;
+    }
     const isRef = x => x.startsWith('@');
     const tA = isRef(m.a) ? null : find(m.a, m.categoria), tB = isRef(m.b) ? null : find(m.b, m.categoria);
     await addDoc(collection(db, 'matches'), { key:m.key, categoria:m.categoria, fase:m.fase, rotulo:m.rotulo, data:m.data, horario:m.horario, campo:m.campo,
@@ -385,7 +392,7 @@ async function importSched(){
       cond:!!m.cond, status:'agendado', scoreA:null, scoreB:null });
     added++;
   }
-  setSetup(`Cronograma: ${added} jogos criados, ${g} times com grupo definido.`);
+  setSetup(`Cronograma: ${added} jogo(s) criado(s), ${upd} horário(s) atualizado(s), ${g} time(s) com grupo definido.`);
 }
 
 // ---------- ligações das telas ----------
