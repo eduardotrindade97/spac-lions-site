@@ -30,6 +30,8 @@ function normCampo(c){
   if(['campo2', 'lionsfield'].includes(k)) return 'Campo 2';
   return c || '';
 }
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const ALIAS = { 'spac b':'SPAC Baa-Baas', 'spac convidados':'SPAC Baa-Baas', 'spac guests':'SPAC Baa-Baas', 'wellington ratos':'Wellington' };
 const byTime = (a, b) => (a.data || '').localeCompare(b.data || '') || (a.horario || '').localeCompare(b.horario || '');
 const hm = ts => ts ? new Date(ts).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }) : '--:--';
 function toTs(data, horario){
@@ -281,10 +283,10 @@ function vSumulas(){
 
 // ---------- TIMES (corrigir categoria ou remover) ----------
 function dupGroups(){
-  const g = {}; TEAMS.forEach(t => { (g[t.categoria + '|' + t.name] = g[t.categoria + '|' + t.name] || []).push(t); });
+  const g = {}; TEAMS.forEach(t => { const k = t.categoria + '|' + norm(ALIAS[norm(t.name)] || t.name); (g[k] = g[k] || []).push(t); });
   return Object.values(g).filter(l => l.length > 1);
 }
-async function mergeDupes(){
+async function mergeDupes(quiet){
   let n = 0;
   for(const list of dupGroups()){
     const uses = t => MATCHES.filter(m => m.teamAId === t.id || m.teamBId === t.id).length + EVENTS.filter(e => e.teamId === t.id).length;
@@ -300,13 +302,13 @@ async function mergeDupes(){
       for(const s of SCORERS) if(s.teamId === t.id) await updateDoc(doc(db, 'scorers', s.id), { teamId:keep.id });
       for(const e of EVENTS) if(e.teamId === t.id) await updateDoc(doc(db, 'matchEvents', e.id), { teamId:keep.id });
       for(const s of SUMS) if(s.teamId === t.id) await updateDoc(doc(db, 'sumulas', s.id), { teamId:keep.id });
-      await deleteDoc(doc(db, 'teams', t.id)); n++;
+      await deleteDoc(doc(db, 'teams', t.id)); t.__gone = true; n++;
     }
   }
-  toast(n ? `${n} time(s) repetido(s) unificado(s).` : 'Nenhum time repetido.');
+  if(!quiet) toast(n ? `${n} time(s) repetido(s) unificado(s).` : 'Nenhum time repetido.');
 }
 function vTimes(){
-  const official = t => SEED && SEED.some(s => s.categoria === t.categoria && s.name === t.name);
+  const official = t => SEED && SEED.some(s => s.categoria === t.categoria && norm(s.name) === norm(ALIAS[norm(t.name)] || t.name));
   const odd = SEED ? TEAMS.filter(t => !official(t)) : [];
   const row = t => `<div class="trow"><div class="tn">${crest(t)}<div><b>${esc(t.name)}</b>${SEED && !official(t) ? '<em class="chip-s lv">fora da lista oficial</em>' : ''}</div></div>
     <select data-tcat="${t.id}">${CATS.map(c => `<option value="${esc(c)}"${c === t.categoria ? ' selected' : ''}>${esc(CAT_SHORT[c])}</option>`).join('')}</select>
@@ -318,6 +320,7 @@ function vTimes(){
     ${TEAMS.slice().sort((a, b) => a.categoria.localeCompare(b.categoria) || a.name.localeCompare(b.name, 'pt-BR')).map(row).join('') || '<p class="mut">Nenhum time ainda.</p>'}</details>`;
 }
 
+function setSetup(t){ ui.setupMsg = t; const el = $('setupMsg'); if(el) el.textContent = t; }
 // ---------- AJUSTES ----------
 let SEED = null, SCHED = null;
 async function loadStatic(){
@@ -327,36 +330,45 @@ async function loadStatic(){
 function vAjustes(){
   loadStatic().then(() => { if(ui.tab === 'ajustes' && !ui.setupShown){ ui.setupShown = true; render(); } });
   const nTeams = SEED ? SEED.length : 39, nMatches = SCHED ? SCHED.matches.length : 86;
-  const haveT = SEED ? SEED.filter(t => TEAMS.some(x => x.categoria === t.categoria && x.name === t.name)).length : TEAMS.length;
+  const haveT = SEED ? SEED.filter(t => TEAMS.some(x => x.categoria === t.categoria && norm(ALIAS[norm(x.name)] || x.name) === norm(t.name))).length : TEAMS.length;
   const haveM = SCHED ? SCHED.matches.filter(m => MATCHES.some(x => x.key === m.key)).length : MATCHES.length;
   const ready = haveT >= nTeams && haveM >= nMatches;
   return `<div class="card setup"><div class="ch"><b>Preparar o torneio</b><em class="chip-s${ready ? ' ok' : ''}">${ready ? 'Pronto' : 'Falta fazer'}</em></div>
     <p class="mut">Você só faz isso uma vez. Pode tocar de novo sem medo: nada é duplicado.</p>
-    <div class="step"><div class="sn">1</div><div class="sb"><b>Times</b><span>${haveT} de ${nTeams} cadastrados</span></div><button class="big-btn sm${haveT >= nTeams ? '' : ' go'}" id="impTeams">${haveT >= nTeams ? 'Atualizar' : 'Importar'}</button></div>
+    <div class="step"><div class="sn">1</div><div class="sb"><b>Times</b><span>${haveT} de ${nTeams} cadastrados${TEAMS.length > nTeams ? ` · ${TEAMS.length} no banco` : ''}</span></div><button class="big-btn sm${haveT >= nTeams ? '' : ' go'}" id="impTeams">${haveT >= nTeams ? 'Corrigir' : 'Importar'}</button></div>
     <div class="step"><div class="sn">2</div><div class="sb"><b>Cronograma</b><span>${haveM} de ${nMatches} jogos criados</span></div><button class="big-btn sm${haveM >= nMatches ? '' : ' go'}" id="impSched"${haveT < nTeams ? ' disabled' : ''}>${haveM >= nMatches ? 'Atualizar' : 'Importar'}</button></div>
-    <div class="login-msg" id="setupMsg"></div></div>
+    <div class="login-msg" id="setupMsg">${esc(ui.setupMsg || '')}</div></div>
     ${vTimes()}
     <div class="card"><b>Atalhos</b><div class="links"><a class="lnk" href="../" target="_blank" rel="noopener">Abrir o site →</a><a class="lnk" href="avancado.html">Painel avançado (editar tudo) →</a></div></div>
     <div class="card"><div class="ch"><b>Conta</b><span class="mut">${esc(WHO)}</span></div><button class="big-btn" id="logout">Sair</button></div>`;
 }
 async function importTeams(){
-  const msg = $('setupMsg'); msg.textContent = 'Importando times…';
-  const key = (n, c) => (c + '|' + n).toLowerCase();
-  const have = new Map(TEAMS.map(t => [key(t.name, t.categoria), t]));
-  let add = 0, upd = 0;
-  for(const t of SEED){
-    const ex = have.get(key(t.name, t.categoria));
-    if(!ex){ await addDoc(collection(db, 'teams'), { name:t.name, categoria:t.categoria, grupo:null, confirmado:true, logoUrl:t.logoUrl || null }); add++; }
-    else if(!ex.logoUrl && t.logoUrl){ await updateDoc(doc(db, 'teams', ex.id), { logoUrl:t.logoUrl }); upd++; }
+  setSetup('Corrigindo a lista de times…');
+  let ren = 0, add = 0, fill = 0;
+  // 1) nomes antigos ou com pequenas diferenças viram o nome oficial
+  for(const t of TEAMS){
+    const target = SEED.find(s => s.categoria === t.categoria && norm(s.name) === norm(ALIAS[norm(t.name)] || t.name));
+    if(target && target.name !== t.name){ await updateDoc(doc(db, 'teams', t.id), { name:target.name }); t.name = target.name; ren++; }
   }
-  msg.textContent = `Times: ${add} novos${upd ? `, ${upd} escudos completados` : ''}.`;
+  // 2) repetidos viram um só (jogos, pontos e escudo ficam juntos)
+  const before = TEAMS.length; await mergeDupes(true);
+  const merged = before - TEAMS.filter(t => !t.__gone).length;
+  // 3) o que falta entra; escudo que falta é completado
+  const live = TEAMS.filter(t => !t.__gone);
+  for(const s of SEED){
+    const ex = live.find(t => t.categoria === s.categoria && norm(t.name) === norm(s.name));
+    if(!ex){ await addDoc(collection(db, 'teams'), { name:s.name, categoria:s.categoria, grupo:null, confirmado:true, logoUrl:s.logoUrl || null }); add++; }
+    else if(!ex.logoUrl && s.logoUrl){ await updateDoc(doc(db, 'teams', ex.id), { logoUrl:s.logoUrl }); fill++; }
+  }
+  const extra = live.filter(t => !SEED.some(s => s.categoria === t.categoria && norm(s.name) === norm(t.name)));
+  setSetup(`Lista corrigida: ${ren} renomeado(s), ${merged} repetido(s) unificado(s), ${add} novo(s)${fill ? `, ${fill} escudo(s) completado(s)` : ''}.${extra.length ? ` Atenção: ${extra.map(t => t.name).join(', ')} não está na lista oficial. Veja em Times cadastrados.` : ''}`);
 }
 async function importSched(){
-  const msg = $('setupMsg'); msg.textContent = 'Importando cronograma…';
+  setSetup('Importando cronograma…');
   const find = (n, cat) => TEAMS.find(t => t.categoria === cat && t.name === n);
   const missing = [];
   Object.entries(SCHED.groups).forEach(([cat, gs]) => Object.values(gs).forEach(l => l.forEach(n => { if(!find(n, cat)) missing.push(n + ' (' + (CAT_SHORT[cat] || cat) + ')'); })));
-  if(missing.length){ msg.textContent = 'Importe os times primeiro. Faltam: ' + [...new Set(missing)].join(', '); return; }
+  if(missing.length){ setSetup('Importe os times primeiro. Faltam: ' + [...new Set(missing)].join(', ')); return; }
   let g = 0, added = 0;
   for(const [cat, gs] of Object.entries(SCHED.groups)) for(const [grupo, list] of Object.entries(gs)) for(const n of list){
     const t = find(n, cat); if(t && t.grupo !== grupo){ await updateDoc(doc(db, 'teams', t.id), { grupo }); g++; }
@@ -373,7 +385,7 @@ async function importSched(){
       cond:!!m.cond, status:'agendado', scoreA:null, scoreB:null });
     added++;
   }
-  msg.textContent = `Cronograma: ${added} jogos criados, ${g} times com grupo definido.`;
+  setSetup(`Cronograma: ${added} jogos criados, ${g} times com grupo definido.`);
 }
 
 // ---------- ligações das telas ----------

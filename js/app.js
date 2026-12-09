@@ -82,15 +82,16 @@ function groupOf(cat, name){
 }
 function rebuild(){
   // nomes antigos que ainda podem existir no Firebase
+  const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const ALIAS = { 'SPAC B':'SPAC Baa-Baas', 'SPAC Convidados':'SPAC Baa-Baas', 'SPAC Guests':'SPAC Baa-Baas', 'Wellington Ratos':'Wellington' };
-  const seedBy = {}; SEED.forEach(t => { seedBy[t.categoria + '|' + t.name] = t; });
+  const seedBy = {}; SEED.forEach(t => { seedBy[t.categoria + '|' + nrm(t.name)] = t; });
   let base;
   // times repetidos no Firebase (mesmo nome e categoria) viram um só; jogos e pontuadores apontam para o que ficou
   const IDMAP = {};
   const dbTeams = (() => {
     const seen = {}, out = [];
     TEAMS_DB.forEach(t => {
-      const n = ALIAS[t.name] || t.name, k = t.categoria + '|' + n;
+      const n = ALIAS[t.name] || t.name, k = t.categoria + '|' + nrm(n);
       if(!seen[k]){ seen[k] = t; out.push(t); return; }
       const keep = seen[k];
       IDMAP[t.id] = keep.id;
@@ -101,11 +102,11 @@ function rebuild(){
   })();
   const fix = id => IDMAP[id] || id;
   if(dbTeams.length){
-    base = dbTeams.map(t => { const name = ALIAS[t.name] || t.name; const sd = seedBy[t.categoria + '|' + name];
+    base = dbTeams.map(t => { const raw = ALIAS[t.name] || t.name; const sd = seedBy[t.categoria + '|' + nrm(raw)]; const name = sd ? sd.name : raw;
       return { ...t, name, logoUrl: t.logoUrl || (sd && sd.logoUrl) || null }; });
     // times do cadastro oficial que ainda não existem no Firebase aparecem mesmo assim
-    const have = new Set(base.map(t => t.categoria + '|' + t.name));
-    SEED.forEach(t => { if(!have.has(t.categoria + '|' + t.name)) base.push({ ...t, id:'seed|' + t.categoria + '|' + t.name }); });
+    const have = new Set(base.map(t => t.categoria + '|' + nrm(t.name)));
+    SEED.forEach(t => { if(!have.has(t.categoria + '|' + nrm(t.name))) base.push({ ...t, id:'seed|' + t.categoria + '|' + t.name }); });
   } else base = SEED.map(t => ({ ...t, id:'seed|' + t.categoria + '|' + t.name }));
   TEAMS = base.map(t => ({ ...t, grupo: t.grupo || groupOf(t.categoria, t.name) }));
   if(MATCHES_DB.length){
