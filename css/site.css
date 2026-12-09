@@ -473,3 +473,56 @@ html,body{overflow-x:clip}
 .subnav{padding-bottom:10px}
 @media(max-width:480px){.sub-tab{padding:7px 4px;font-size:10.5px;letter-spacing:.05em}.subnav{gap:5px}}
 @media(min-width:761px){.subnav{max-width:420px}}
+
+/* ===== Rodada de refinamento: ritmo, movimento sutil, feedback ===== */
+:root{--ease:cubic-bezier(.22,.7,.2,1)}
+html{scroll-behavior:smooth}
+/* respiro entre as barras do topo */
+.cats{padding-bottom:2px}
+.subnav{margin-top:6px;padding:8px 0 14px;position:relative}
+.subnav::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+/* cabeçalho ganha sombra suave ao rolar */
+.top{transition:box-shadow .35s var(--ease),background .35s var(--ease)}
+.top.scrolled{box-shadow:0 14px 34px -22px rgba(0,0,0,.85);background:rgba(5,11,27,.94)}
+/* abas: cor e sublinhado deslizam */
+.cat-tab{transition:color .25s var(--ease),border-color .25s var(--ease)}
+.sub-tab{transition:background .25s var(--ease),color .25s var(--ease),border-color .25s var(--ease),transform .15s var(--ease)}
+.chip{transition:background .2s var(--ease),color .2s var(--ease),border-color .2s var(--ease),transform .15s var(--ease)}
+.chip:hover{border-color:rgba(255,255,255,.3);color:var(--ink)}
+/* feedback de toque */
+.sub-tab:active,.chip:active,.dlbtn:active,.tbtn:active,.bnav button:active{transform:scale(.96)}
+.m:active,.catcard:active,.gcard:active{transform:scale(.985)}
+.m,.catcard,.gcard{transition:transform .25s var(--ease),border-color .25s var(--ease),box-shadow .25s var(--ease),background .25s var(--ease)}
+.m:hover{box-shadow:0 18px 40px -26px rgba(91,143,230,.6)}
+.dlbtn{transition:background .2s var(--ease),color .2s var(--ease),transform .15s var(--ease)}
+.lk{transition:opacity .2s}.lk:hover{opacity:.82}
+/* foco acessível, discreto */
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:10px}
+button:focus:not(:focus-visible){outline:none}
+/* entrada de tela e cartões só ao navegar (não a cada atualização ao vivo) */
+@keyframes scrIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.route-anim .screen.active{animation:scrIn .42s var(--ease) both}
+.route-anim .screen.active .m,.route-anim .screen.active .gcard,.route-anim .screen.active .catcard,.route-anim .screen.active .stage,.route-anim .screen.active .roster,.route-anim .screen.active .tstats{animation:cardIn .55s var(--ease) both}
+.route-anim .screen.active :is(.m,.gcard,.catcard,.stage):nth-child(1){animation-delay:.04s}
+.route-anim .screen.active :is(.m,.gcard,.catcard,.stage):nth-child(2){animation-delay:.09s}
+.route-anim .screen.active :is(.m,.gcard,.catcard,.stage):nth-child(3){animation-delay:.14s}
+.route-anim .screen.active :is(.m,.gcard,.catcard,.stage):nth-child(4){animation-delay:.19s}
+.route-anim .screen.active :is(.m,.gcard,.catcard,.stage):nth-child(5){animation-delay:.24s}
+.route-anim .screen.active :is(.m,.gcard,.catcard,.stage):nth-child(n+6){animation-delay:.28s}
+.route-anim .agenda tbody tr:nth-child(-n+14){animation:fadeIn .5s var(--ease) both}
+.cover img{transition:transform 1.6s var(--ease)}
+.route-anim .cover img{animation:coverIn 1.4s var(--ease) both}
+@keyframes coverIn{from{transform:scale(1.045);opacity:.7}to{transform:none;opacity:1}}
+/* barra inferior some ao descer e volta ao subir */
+@media(max-width:760px){
+  .bnav{transition:transform .35s var(--ease),opacity .3s}
+  body.bnav-hide .bnav{transform:translateY(130%);opacity:0}
+  .bnav button.on .ico{animation:icoPop .4s var(--ease)}
+}
+@keyframes icoPop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+/* mensagens vazias com mais calma */
+.empty{padding:34px 8px;text-align:center;color:var(--muted)}
+.cats{padding-bottom:6px}
+.subnav{margin-top:10px;padding:10px 0 14px}

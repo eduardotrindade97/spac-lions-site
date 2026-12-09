@@ -567,6 +567,8 @@ function route(){
   else if(screen === 'sumula'){ fillSumTeamSelect(); renderMySumulas(); }
   if(screen === 'inicio' || screen === 'avisos') renderAvisos();
   document.body.classList.toggle('on-map', screen === 'mapa');
+  // animação de entrada só quando a rota muda (não a cada atualização ao vivo)
+  if(h !== lastRouteKey){ document.body.classList.add('route-anim'); clearTimeout(window.__ra); window.__ra = setTimeout(() => document.body.classList.remove('route-anim'), 1200); document.body.classList.remove('bnav-hide'); }
   const key = h;
   if(key !== lastRouteKey){ window.scrollTo({ top:0 }); lastRouteKey = key; }
 }
@@ -863,3 +865,20 @@ onSnapshot(collection(db,'scorers'), snap=>{ SCORERS = snap.docs.map(d=>({id:d.i
 onSnapshot(collection(db,'matchEvents'), snap=>{ EVENTS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 onSnapshot(collection(db,'sumulas'), snap=>{ SUMULAS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 renderAll();
+
+// cabeçalho com sombra ao rolar e barra inferior que recolhe ao descer
+(function(){
+  let lastY = window.scrollY, tick = false;
+  window.addEventListener('scroll', () => {
+    if(tick) return; tick = true;
+    requestAnimationFrame(() => {
+      const y = window.scrollY, top = document.querySelector('.top');
+      if(top) top.classList.toggle('scrolled', y > 8);
+      if(window.innerWidth <= 760){
+        if(y > lastY + 6 && y > 120) document.body.classList.add('bnav-hide');
+        else if(y < lastY - 6 || y < 120) document.body.classList.remove('bnav-hide');
+      }
+      lastY = y; tick = false;
+    });
+  }, { passive:true });
+})();
