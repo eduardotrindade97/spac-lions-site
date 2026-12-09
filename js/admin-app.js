@@ -119,7 +119,17 @@ async function doLogin(email, pass){
   try{ await signInWithEmailAndPassword(auth, email, pass); }
   catch(e){ $('loginMsg').textContent = 'Senha incorreta.'; }
 }
-$('loginBtn').onclick = () => doLogin(BOARD_EMAIL, $('loginPass').value);
+// senha da organização: se a conta ainda não existe, o primeiro acesso a cria com a senha digitada
+async function boardLogin(){
+  const p = $('loginPass').value;
+  if(!p){ $('loginMsg').textContent = 'Digite a senha.'; return; }
+  $('loginMsg').textContent = 'Entrando…';
+  try{ await signInWithEmailAndPassword(auth, BOARD_EMAIL, p); return; }catch(e){}
+  if(p.length < 6){ $('loginMsg').textContent = 'Senha incorreta.'; return; }
+  try{ await createUserWithEmailAndPassword(auth, BOARD_EMAIL, p); }   // 1º acesso: cria a conta e já entra
+  catch(e){ $('loginMsg').textContent = e && e.code === 'auth/email-already-in-use' ? 'Senha incorreta.' : 'Não consegui entrar: ' + ((e && e.code) || 'erro'); }
+}
+$('loginBtn').onclick = boardLogin;
 $('loginEmailBtn').onclick = () => { const u = $('loginEmail').value.trim(); if(!u){ $('loginMsg').textContent = 'Digite o e-mail.'; return; } doLogin(u, $('loginPass').value); };
 $('firstBtn').onclick = async () => {
   const p = $('loginPass').value;
