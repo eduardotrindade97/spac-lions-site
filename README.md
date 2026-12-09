@@ -8,7 +8,7 @@ real é um domínio próprio, se e quando você quiser um (R$40–90/ano).
   Agenda completa em tabela simples) e uma aba por categoria (Masculino,
   Feminino, Vets, Universitário, M17, F15, M13). Dentro de cada categoria:
   **Grupos**, **Cronograma** e **Regulamento** (one page visual). Em "Mais":
-  Mapa, Times, Artilharia, Enviar elenco, Avisos.
+  Mapa, Times, Artilharia, Enviar elenco (página própria em `/elenco/`), Avisos.
 - **Dados do torneio:** `data/tournament.json` (86 jogos, grupos e horários)
   e `js/engine.js`, que monta tabelas, ranking e preenche as chaves
   (oitavas, Ouro, Prata, Bronze, Shield) sozinho conforme os placares.

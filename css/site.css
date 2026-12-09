@@ -301,7 +301,7 @@ main{padding-block:clamp(28px,5vw,60px) 80px}
 .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .sheet-head h3{font:600 1.6rem var(--display);text-transform:uppercase;letter-spacing:.05em}
 .sheet-close{background:none;border:0;color:var(--muted);font-size:26px;line-height:1}
-.sheet-item{width:100%;display:flex;align-items:center;gap:14px;background:none;border:0;border-bottom:1px solid var(--line2);padding:15px 2px;font:500 15px var(--body);text-align:left}
+.sheet-item{width:100%;text-decoration:none;color:inherit;display:flex;align-items:center;gap:14px;background:none;border:0;border-bottom:1px solid var(--line2);padding:15px 2px;font:500 15px var(--body);text-align:left}
 .sheet-item .ico{color:var(--gold)}
 @media(min-width:760px){.sheet{align-items:center}.sheet-box{border-radius:22px}}
 footer.site{margin-top:90px;padding-block:30px;border-top:1px solid var(--line2);color:var(--muted);font:400 12px var(--body);letter-spacing:.1em;text-align:center;line-height:1.8}
