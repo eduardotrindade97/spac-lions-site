@@ -26,6 +26,7 @@
   <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 4 4 7l2.2 3.2L8 9v11h8V9l1.8 1.2L20 7l-4-3-2 2h-4L8 4Z"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
   <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><rect x="9" y="2.5" width="6" height="3" rx="1"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9L12 3.5Z"/></symbol>
   <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 10v4h3l5 4V6l-5 4H3Z"/><path d="M14 9a4 4 0 0 1 0 6"/><path d="M17 7a7.5 7.5 0 0 1 0 10"/></symbol>
 </svg>
 
@@ -72,6 +73,7 @@
     <div class="sec">
       <div class="sechead sm"><h2>Categorias</h2><span class="sub">grupos · jogos · regulamento</span></div>
       <div class="catgrid" id="catGrid"></div>
+      <button class="kidsbar" data-go="#/kids/jogos"><span class="kb-t"><b>SPAC Lions Kids</b><small>Domingo 13/12 · M7 · M9 · M11 · inscrição gratuita</small></span><span class="kb-a" aria-hidden="true">→</span></button>
     </div>
   </section>
 
@@ -93,6 +95,7 @@
 
   <!-- ===== CATEGORIA ===== -->
   <section class="screen" id="screen-cat"><div id="catView"></div></section>
+  <section class="screen" id="screen-kids"><div id="kidsView"></div></section>
 
   <!-- ===== MAPA ===== -->
   <section class="screen" id="screen-mapa">
@@ -161,6 +164,7 @@
     <div class="sheet-head"><h3>Mais</h3><button class="sheet-close" id="moreClose" aria-label="Fechar">&times;</button></div>
     <button class="sheet-item" data-go="#/agenda"><svg class="ico"><use href="#i-calendar"/></svg>Agenda completa</button>
     <button class="sheet-item" data-go="#/mapa"><svg class="ico"><use href="#i-pin"/></svg>Mapa do clube</button>
+    <button class="sheet-item" data-go="#/kids/jogos"><svg class="ico"><use href="#i-star"/></svg>SPAC Lions Kids <small class="cn">(domingo)</small></button>
     <button class="sheet-item" data-go="#/times"><svg class="ico"><use href="#i-shirt"/></svg>Times e escudos</button>
     <button class="sheet-item" data-go="#/artilharia"><svg class="ico"><use href="#i-target"/></svg>Artilharia</button>
     <button class="sheet-item" data-go="#/avisos"><svg class="ico"><use href="#i-megaphone"/></svg>Avisos</button>

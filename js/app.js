@@ -4,6 +4,7 @@ import {
 import { db, EVENT_DATE } from "./firebase-init.js";
 import { syncSchedule, createEngine, saldoMax, fieldDelays } from "./engine.js";
 import { REGS } from "./regs.js";
+import { renderKids } from "./kids.js";
 
 // ---------- categorias e campos ----------
 const CATS_UI = [
@@ -620,7 +621,8 @@ function renderAvisos(){
 // ---------- navegação (hash) ----------
 function buildTabs(active){
   const tabs = [{ h:'#/', l:'Início', k:'inicio' }].concat(CATS_UI.map(c => ({ h:`#/c/${c.slug}/grupos`, l:c.tab, k:c.slug })));
-  document.getElementById('cats').innerHTML = tabs.map(t => `<button class="cat-tab${t.k === active ? ' on' : ''}" data-go="${t.h}">${t.l}</button>`).join('');
+  tabs.push({ h:'#/kids/jogos', l:'Kids', k:'kids', x:' ktab' });
+  document.getElementById('cats').innerHTML = tabs.map(t => `<button class="cat-tab${t.x || ''}${t.k === active ? ' on' : ''}" data-go="${t.h}">${t.l}</button>`).join('');
   { const cs = document.getElementById('cats'), on = cs.querySelector('.on'); if(on) cs.scrollTo({ left: on.offsetLeft - (cs.clientWidth - on.offsetWidth) / 2, behavior:'smooth' }); }
   const on = document.querySelector('#cats .on'); if(on && on.scrollIntoView) on.scrollIntoView({ block:'nearest', inline:'center' });
 }
@@ -680,10 +682,12 @@ function route(){
   if(screen === 'c'){ screen = 'cat'; active = p[1]; }
   else if(screen === 't'){ screen = 'team'; const tc = CATS_UI.find(x => x.cat === decodeURIComponent(p[1] || '')); active = tc ? tc.slug : ''; }
   else if(screen === 'campo'){ active = ''; }
+  else if(screen === 'kids'){ active = 'kids'; }
   else if(['agenda', 'mapa', 'times', 'artilharia', 'avisos'].includes(screen)) active = '';
   else screen = 'inicio';
   if(screen === 'agenda' && params.get('campo')) filters.agCampo = params.get('campo');
   buildTabs(active);
+  document.getElementById('subnav').hidden = screen === 'kids'; document.body.classList.toggle('on-kids', screen === 'kids');
   buildSubnav(screen === 'agenda' ? 'agenda' : (screen === 'campo' ? (p[1] === 'lions' ? 'lions' : 'main') : ''));
   document.querySelectorAll('.bnav [data-b]').forEach(b => b.classList.toggle('on', b.dataset.b === (screen === 'inicio' || screen === 'cat' ? 'inicio' : screen)));
   show(screen);
@@ -691,6 +695,7 @@ function route(){
   else if(screen === 'agenda') renderAgenda();
   else if(screen === 'campo') renderCampo(p[1]);
   else if(screen === 'cat') renderCat(p[1], p[2] || 'grupos');
+  else if(screen === 'kids') renderKids(document.getElementById('kidsView'), p[1] || 'jogos');
   else if(screen === 'team') renderTeam(decodeURIComponent(p[1] || ''), decodeURIComponent(p[2] || ''));
   else if(screen === 'artilharia') renderArtilharia();
   else if(screen === 'times') renderMural();
