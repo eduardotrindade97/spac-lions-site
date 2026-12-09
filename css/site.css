@@ -452,3 +452,11 @@ html,body{overflow-x:clip}
 .rules-box summary{cursor:pointer;padding:14px 0;font:500 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
 .rules-box ul{margin:0;padding:0 0 14px 18px;color:var(--soft);font-size:14px;line-height:1.65;display:flex;flex-direction:column;gap:8px}
 .rules-box b{color:var(--ink);font-weight:500}
+
+.dlbar{display:flex;gap:14px;align-items:center}
+.dlbtn{border:1px solid var(--gold);color:var(--gold);background:transparent;border-radius:999px;padding:9px 16px;font:500 12px var(--body);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.dlbtn:hover{background:var(--gold);color:#0a1020}
+.ag-t{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.ag-t .crest{width:26px;height:26px;flex:none}
+.ag-x{margin:0 10px;color:var(--muted)}
+@media(max-width:760px){.ag-t{display:flex;margin:2px 0}.ag-x{display:none}.dlbar{gap:10px}.dlbtn{padding:8px 12px}}

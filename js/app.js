@@ -267,8 +267,25 @@ function renderAgendaRules(){
     <li><b>Atrasos:</b> se um jogo atrasar, os horários previstos dos seguintes no mesmo campo são atualizados aqui, e a organização pode encurtar a pausa.</li>
     <li><b>Fim:</b> sábado até cerca de ${dayEnd('2026-12-12')} e domingo até cerca de ${dayEnd('2026-12-13')}.</li></ul></details>`;
 }
+function agendaRowsFlat(){
+  return MATCHES.slice().sort(byTime).map(m => {
+    const s = ENG.sides(m);
+    const placar = m.status === 'agendado' ? '' : (m.scoreA ?? 0) + ' x ' + (m.scoreB ?? 0);
+    const st = { agendado:'', ao_vivo:'Ao vivo', encerrado:'Encerrado' }[m.status] ?? '';
+    return [DAY_LONG[m.data] || m.data, m.horario || '', fieldName(m.campo), catShort(m.categoria), m.rotulo || '', s.A.label, s.B.label, placar, st];
+  });
+}
+function downloadAgenda(){
+  const head = ['Dia','Horário','Campo','Categoria','Fase','Time A','Time B','Placar','Situação'];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = '\ufeffsep=;\r\n' + [head, ...agendaRowsFlat()].map(r => r.map(q).join(';')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+  const l = document.createElement('a'); l.href = url; l.download = 'SPAC-Lions-SVNS-2026-agenda-completa.csv';
+  document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
 function renderAgenda(){
   renderAgendaRules();
+  const dl = document.getElementById('agendaDl'); if(dl) dl.onclick = downloadAgenda;
   const f = document.getElementById('agendaFilters');
   const chip = (key, val, label) => `<button class="chip${filters[key] === val ? ' on' : ''}" data-f="${key}" data-v="${esc(val)}">${label}</button>`;
   f.innerHTML = chip('agDay', 'all', 'Os dois dias') + chip('agDay', '2026-12-12', 'Sábado 12/12') + chip('agDay', '2026-12-13', 'Domingo 13/12') +
@@ -291,7 +308,7 @@ function renderAgenda(){
     const d = DELAYS[m.id];
     const h = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `${esc(m.horario)} → ${fmtHM(d.estimatedTs)}` : esc(m.horario || '--:--');
     const placar = m.status === 'agendado' ? '' : ` &nbsp;<b>${m.scoreA ?? 0} – ${m.scoreB ?? 0}</b>`;
-    html += `<tr><td class="h">${h}</td><td class="f">${esc(fieldName(m.campo))}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g">${esc(s.A.label)} x ${esc(s.B.label)}${placar}</td></tr>`;
+    html += `<tr><td class="h">${h}</td><td class="f">${esc(fieldName(m.campo))}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g"><span class="ag-t">${crest(s.A.team)}${esc(s.A.label)}</span><span class="ag-x">x</span><span class="ag-t">${crest(s.B.team)}${esc(s.B.label)}</span>${placar}</td></tr>`;
   });
   document.getElementById('agendaBody').innerHTML = html || '<tr><td colspan="4" class="empty">Nenhum jogo encontrado.</td></tr>';
 }
