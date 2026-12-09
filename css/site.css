@@ -548,7 +548,7 @@ button:focus:not(:focus-visible){outline:none}
 .sum-teams{display:flex;flex-direction:column;gap:10px}
 .sum-team{display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--line);border-radius:18px;padding:12px 16px;background:var(--card);color:var(--ink);font:500 1rem var(--body);cursor:pointer;transition:border-color .2s var(--ease),transform .2s var(--ease)}
 .sum-team:hover{border-color:var(--gold)}.sum-team:active{transform:scale(.985)}
-.sum-team span{flex:1}.sum-team em{font:500 10px var(--body);letter-spacing:.12em;text-transform:uppercase;color:#5fbf8a;font-style:normal}
+.sum-team>span:not(.crest){flex:1}.sum-team .crest{flex:none;width:48px;height:48px}.sum-team em{font:500 10px var(--body);letter-spacing:.12em;text-transform:uppercase;color:#5fbf8a;font-style:normal}
 .sum-hero{display:flex;align-items:center;gap:14px;margin-bottom:18px}
 .sum-hero .crest{width:56px;height:56px}
 .sum-hero b{display:block;font:600 1.7rem/1 var(--display);text-transform:uppercase}
