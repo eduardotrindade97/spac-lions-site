@@ -18,7 +18,7 @@ export const EVENT_DATE = new Date('2026-12-12T08:00:00-03:00');
 
 // Tempos padrão de uma partida de rugby sevens, usados pra sugerir horários
 // no cronograma e pra calcular atraso em tempo real quando um jogo começa.
-export const GAME_MIN = 14;      // duração do jogo (2x7min)
+export const GAME_MIN = 14;      // sevens (2x7min); Vets 10-a-side usam slot de 25min no cronograma
 export const BREAK_MIN = 3;      // intervalo entre jogos
 export const ENTRY_MIN = 3;      // entrada em campo + kick off
 export const SLOT_MIN = GAME_MIN + BREAK_MIN + ENTRY_MIN; // 20min por partida, de kickoff a kickoff
