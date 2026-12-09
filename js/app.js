@@ -511,6 +511,29 @@ function buildTabs(active){
   document.getElementById('cats').innerHTML = tabs.map(t => `<button class="cat-tab${t.k === active ? ' on' : ''}" data-go="${t.h}">${t.l}</button>`).join('');
   const on = document.querySelector('#cats .on'); if(on && on.scrollIntoView) on.scrollIntoView({ block:'nearest', inline:'center' });
 }
+const CAMPO_SLUG = { main:'Grand Stand', lions:'Campo 2' };
+function buildSubnav(active){
+  const items = [{ h:'#/agenda', l:'Agenda', k:'agenda' }, { h:'#/campo/main', l:'Main Ground', k:'main' }, { h:'#/campo/lions', l:'Lions Field', k:'lions' }];
+  document.getElementById('subnav').innerHTML = items.map(t => `<button class="sub-tab${t.k === active ? ' on' : ''}" data-go="${t.h}">${t.l}</button>`).join('');
+}
+function renderCampo(slug){
+  const campo = CAMPO_SLUG[slug] || CAMPO_SLUG.main;
+  document.getElementById('campoTitle').textContent = FIELD_NAME[campo];
+  const day = filters.campoDay || 'all';
+  const chip = (v, l) => `<button class="chip${day === v ? ' on' : ''}" data-cd="${v}">${l}</button>`;
+  const f = document.getElementById('campoFilters');
+  f.innerHTML = chip('all', 'Os dois dias') + chip('2026-12-12', 'Sábado 12/12') + chip('2026-12-13', 'Domingo 13/12');
+  f.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { filters.campoDay = b.dataset.cd; renderCampo(slug); });
+  let list = MATCHES.filter(m => normalizeCampo(m.campo) === campo);
+  if(day !== 'all') list = list.filter(m => m.data === day);
+  list.sort(byTime);
+  let html = '', last = null;
+  list.forEach(m => {
+    if(m.data !== last){ last = m.data; html += `<div class="dayhead">${DAY_LONG[m.data] || m.data}</div>`; }
+    html += matchRow(m, { cat:true, field:false });
+  });
+  document.getElementById('campoBody').innerHTML = html ? `<div class="mlist">${html}</div>` : '<p class="empty">Nenhum jogo neste campo.</p>';
+}
 function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + id)); }
 let lastRouteKey = '';
 function route(){
@@ -521,14 +544,17 @@ function route(){
   let screen = p[0] || 'inicio', active = 'inicio';
   if(screen === 'c'){ screen = 'cat'; active = p[1]; }
   else if(screen === 't'){ screen = 'team'; const tc = CATS_UI.find(x => x.cat === decodeURIComponent(p[1] || '')); active = tc ? tc.slug : ''; }
+  else if(screen === 'campo'){ active = ''; }
   else if(['agenda', 'mapa', 'times', 'artilharia', 'sumula', 'avisos'].includes(screen)) active = '';
   else screen = 'inicio';
   if(screen === 'agenda' && params.get('campo')) filters.agCampo = params.get('campo');
   buildTabs(active);
+  buildSubnav(screen === 'agenda' ? 'agenda' : (screen === 'campo' ? (p[1] === 'lions' ? 'lions' : 'main') : ''));
   document.querySelectorAll('.bnav [data-b]').forEach(b => b.classList.toggle('on', b.dataset.b === (screen === 'inicio' || screen === 'cat' ? 'inicio' : screen)));
   show(screen);
   if(screen === 'inicio') renderInicio();
   else if(screen === 'agenda') renderAgenda();
+  else if(screen === 'campo') renderCampo(p[1]);
   else if(screen === 'cat') renderCat(p[1], p[2] || 'grupos');
   else if(screen === 'team') renderTeam(decodeURIComponent(p[1] || ''), decodeURIComponent(p[2] || ''));
   else if(screen === 'artilharia') renderArtilharia();

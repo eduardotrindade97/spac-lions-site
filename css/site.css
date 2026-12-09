@@ -460,3 +460,12 @@ html,body{overflow-x:clip}
 .ag-t .crest{width:26px;height:26px;flex:none}
 .ag-x{margin:0 10px;color:var(--muted)}
 @media(max-width:760px){.ag-t{display:flex;margin:2px 0}.ag-x{display:none}.dlbar{gap:10px}.dlbtn{padding:8px 12px}}
+
+.subnav{display:flex;gap:8px;padding:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.subnav::-webkit-scrollbar{display:none}
+.sub-tab{flex:1 1 0;min-width:0;white-space:nowrap;border:1px solid var(--line);background:transparent;color:var(--soft);border-radius:999px;padding:10px 14px;font:500 12px var(--body);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:.2s}
+.sub-tab:hover{border-color:var(--gold);color:var(--ink)}
+.sub-tab.on{background:var(--gold);border-color:var(--gold);color:#0a1020}
+.dayhead{margin:26px 0 12px;font:500 11px var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--gold);padding-bottom:8px;border-bottom:1px solid var(--line)}
+@media(min-width:761px){.subnav{max-width:520px}.sub-tab{flex:none}}
+@media(max-width:480px){.sub-tab{padding:10px 6px;font-size:11px;letter-spacing:.06em}.subnav{gap:6px}}
