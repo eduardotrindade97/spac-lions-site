@@ -447,3 +447,8 @@ html,body{overflow-x:clip}
 .sps .sp b{font-weight:500;color:var(--ink)}
 .mwrap:not(:has(.sps)) .m{border-radius:20px}
 @media(max-width:520px){.tstats{grid-template-columns:repeat(3,1fr)}.tstats div:nth-child(4){border-left:0}.tstats div:nth-child(n+4){border-top:1px solid var(--line2)}.thero{flex-direction:column;align-items:flex-start}}
+
+.rules-box{border:1px solid var(--line);border-radius:18px;padding:4px 16px;margin-bottom:18px;background:var(--panel)}
+.rules-box summary{cursor:pointer;padding:14px 0;font:500 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.rules-box ul{margin:0;padding:0 0 14px 18px;color:var(--soft);font-size:14px;line-height:1.65;display:flex;flex-direction:column;gap:8px}
+.rules-box b{color:var(--ink);font-weight:500}

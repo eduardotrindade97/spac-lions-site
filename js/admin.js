@@ -603,8 +603,8 @@ function renderAdminLists(){
   ).join('') || '<p class="empty">Nenhum jogo ainda. Cadastre times com grupo em "Times" e use "Gerar confrontos" acima, ou adicione um por um.</p>';
   mEl.querySelectorAll('[data-del-match]').forEach(b=> b.onclick = ()=> deleteDoc(doc(db,'matches',b.dataset.delMatch)));
   mEl.querySelectorAll('[data-dia]').forEach(sel=> sel.onchange = ()=> updateDoc(doc(db,'matches',sel.dataset.dia), {data: sel.value}));
-  mEl.querySelectorAll('[data-horario]').forEach(inp=> inp.onchange = ()=> updateDoc(doc(db,'matches',inp.dataset.horario), {horario: inp.value.trim()}));
-  mEl.querySelectorAll('[data-campo]').forEach(sel=> sel.onchange = ()=> updateDoc(doc(db,'matches',sel.dataset.campo), {campo: sel.value}));
+  mEl.querySelectorAll('[data-horario]').forEach(inp=> inp.onchange = ()=> updateDoc(doc(db,'matches',inp.dataset.horario), {horario: inp.value.trim(), horarioEditado:true}));
+  mEl.querySelectorAll('[data-campo]').forEach(sel=> sel.onchange = ()=> updateDoc(doc(db,'matches',sel.dataset.campo), {campo: sel.value, horarioEditado:true}));
   mEl.querySelectorAll('[data-status]').forEach(sel=> sel.onchange = ()=>{
     const match = MATCHES.find(x=>x.id===sel.dataset.status);
     const patch = { status: sel.value };

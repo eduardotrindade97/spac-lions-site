@@ -178,3 +178,13 @@ export function createEngine(teams, matches){
 
   return { tables, ranking, side, sides, series, resolve, direct, byKey };
 }
+
+// Horários do cronograma oficial valem para jogos que ainda não começaram e não foram editados à mão.
+export function syncSchedule(dbMatches, staticMatches){
+  const by = {}; (staticMatches || []).forEach(s => { by[s.key] = s; });
+  return dbMatches.map(m => {
+    const s = m.key && by[m.key];
+    if(!s || m.status !== 'agendado' || m.startedAt || m.horarioEditado) return m;
+    return { ...m, horario:s.horario, campo:s.campo, data:s.data };
+  });
+}

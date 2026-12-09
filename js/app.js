@@ -2,7 +2,7 @@ import {
   collection, doc, addDoc, updateDoc, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db, EVENT_DATE } from "./firebase-init.js";
-import { createEngine } from "./engine.js";
+import { syncSchedule, createEngine } from "./engine.js";
 import { REGS } from "./regs.js";
 
 // ---------- categorias e campos ----------
@@ -110,7 +110,7 @@ function rebuild(){
   } else base = SEED.map(t => ({ ...t, id:'seed|' + t.categoria + '|' + t.name }));
   TEAMS = base.map(t => ({ ...t, grupo: t.grupo || groupOf(t.categoria, t.name) }));
   if(MATCHES_DB.length){
-    MATCHES = MATCHES_DB.map(m => ({ ...m, teamAId:fix(m.teamAId), teamBId:fix(m.teamBId), refA:m.refA || null, refB:m.refB || null }));
+    MATCHES = syncSchedule(MATCHES_DB.map(m => ({ ...m, teamAId:fix(m.teamAId), teamBId:fix(m.teamBId), refA:m.refA || null, refB:m.refB || null })), STATIC && STATIC.matches);
   } else {
     MATCHES = ((STATIC && STATIC.matches) || []).map(m => ({
       id:'static|' + m.key, key:m.key, categoria:m.categoria, fase:m.fase, rotulo:m.rotulo, data:m.data,
@@ -250,7 +250,25 @@ function renderInicio(){
 }
 
 // ---------- AGENDA ----------
+function dayEnd(day){
+  const ms = MATCHES.filter(m => m.data === day && m.horario); if(!ms.length) return '';
+  const mx = Math.max(...ms.map(m => { const [h, mi] = m.horario.split(':').map(Number); return h * 60 + mi + (m.categoria === 'Vets' ? 25 : 20); }));
+  return String(Math.floor(mx / 60)).padStart(2, '0') + ':' + String(mx % 60).padStart(2, '0');
+}
+function renderAgendaRules(){
+  const el = document.getElementById('agendaRules'); if(!el) return;
+  el.innerHTML = `<details class="rules-box"><summary>Como montamos o cronograma</summary><ul>
+    <li><b>Duração:</b> 20 minutos por jogo de sevens e 25 minutos por jogo do Vets (10 a side), do início de um jogo ao início do próximo no mesmo campo.</li>
+    <li><b>Descanso:</b> nenhum time entra em campo com menos de 60 minutos de descanso entre o fim de um jogo e o começo do seguinte.</li>
+    <li><b>Sem choque:</b> nenhum time joga duas partidas ao mesmo tempo, nem em campos diferentes.</li>
+    <li><b>Pausa:</b> das 12:00 às 12:30, nos dois campos, nos dois dias. Nenhum jogo atravessa a pausa.</li>
+    <li><b>Campos:</b> as finais são no Main Ground e, na categoria Masculino, todos os times jogam pelo menos uma vez no Main Ground em cada dia de jogos.</li>
+    <li><b>Primeiro jogo:</b> os campos abrem às 08:00 e a ordem das rodadas é equilibrada entre as categorias, para ninguém esperar muito pelo primeiro jogo.</li>
+    <li><b>Atrasos:</b> se um jogo atrasar, os horários previstos dos seguintes no mesmo campo são atualizados aqui, e a organização pode encurtar a pausa.</li>
+    <li><b>Fim:</b> sábado até cerca de ${dayEnd('2026-12-12')} e domingo até cerca de ${dayEnd('2026-12-13')}.</li></ul></details>`;
+}
 function renderAgenda(){
+  renderAgendaRules();
   const f = document.getElementById('agendaFilters');
   const chip = (key, val, label) => `<button class="chip${filters[key] === val ? ' on' : ''}" data-f="${key}" data-v="${esc(val)}">${label}</button>`;
   f.innerHTML = chip('agDay', 'all', 'Os dois dias') + chip('agDay', '2026-12-12', 'Sábado 12/12') + chip('agDay', '2026-12-13', 'Domingo 13/12') +

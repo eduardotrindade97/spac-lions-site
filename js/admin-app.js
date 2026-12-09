@@ -1,6 +1,6 @@
 // Central do Organizador — painel simples para o dia do torneio.
 // Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Súmulas e Ajustes.
-import { createEngine, refLabel } from "./engine.js";
+import { createEngine, refLabel, syncSchedule } from "./engine.js";
 import { collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { db, auth, CATS } from "./firebase-init.js";
@@ -19,7 +19,7 @@ const SCORE_TYPES = [
 ];
 const TIPO_LABEL = { try:'Try', conversao:'Conversão', penal:'Penal', drop:'Drop', penal_try:'Penal try' };
 
-let TEAMS = [], MATCHES = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
+let TEAMS = [], MATCHES = [], RAWM = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
 let ENG = null;
 const ui = { tab:'jogos', day:null, cat:'all', open:null, side:'A', sumFilter:'pendente', picker:null, confirm:null };
 
@@ -82,7 +82,8 @@ onAuthStateChanged(auth, user => {
 });
 function boot(){
   const sub = (n, set) => onSnapshot(collection(db, n), snap => { set(snap.docs.map(d => ({ id:d.id, ...d.data() }))); rebuild(); render(); }, err => console.error(n, err));
-  sub('teams', v => TEAMS = v); sub('matches', v => MATCHES = v); sub('announcements', v => ANN = v);
+  sub('teams', v => TEAMS = v); sub('matches', v => { RAWM = v; MATCHES = syncSchedule(v, SCHED && SCHED.matches); }); sub('announcements', v => ANN = v);
+  loadStatic().then(() => { MATCHES = syncSchedule(RAWM, SCHED && SCHED.matches); render(); });
   sub('scorers', v => SCORERS = v); sub('sumulas', v => SUMS = v); sub('matchEvents', v => EVENTS = v);
 }
 
@@ -246,7 +247,7 @@ function bindOverlay(m, s){
   qa('[data-undo]').forEach(b => b.onclick = () => act(() => undoEvent(b.dataset.undo), 'Ponto desfeito'));
   qa('[data-setteam]').forEach(sel => sel.onchange = () => { if(sel.value) act(() => updateDoc(doc(db, 'matches', m.id), { [sel.dataset.setteam === 'A' ? 'teamAId' : 'teamBId']:sel.value }), 'Time definido'); });
   const fs = q('[data-fixscore]'); if(fs) fs.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { scoreA:parseInt(q('#fixA').value) || 0, scoreB:parseInt(q('#fixB').value) || 0 }), 'Placar corrigido');
-  const fh = q('[data-fixsched]'); if(fh) fh.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { horario:q('#fixH').value.trim(), campo:q('#fixC').value }), 'Horário salvo');
+  const fh = q('[data-fixsched]'); if(fh) fh.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { horario:q('#fixH').value.trim(), campo:q('#fixC').value, horarioEditado:true }), 'Horário salvo');
   const fst = q('[data-fixstart]'); if(fst) fst.onclick = () => { const ts = toTs(m.data, q('#fixStart').value); if(ts == null){ toast('Use o formato HH:MM, por exemplo 09:35'); return; } act(() => updateDoc(doc(db, 'matches', m.id), { startedAt:ts }), 'Início corrigido'); };
   const pc = q('[data-pkclose]'); if(pc) pc.onclick = () => { ui.picker = null; renderOverlay(); };
   const doPick = async name => {
@@ -325,7 +326,7 @@ function setSetup(t){ ui.setupMsg = t; const el = $('setupMsg'); if(el) el.textC
 let SEED = null, SCHED = null;
 async function loadStatic(){
   if(!SEED){ try{ SEED = await (await fetch('../data/seed-teams.json', { cache:'no-store' })).json(); } catch(e){ SEED = []; } }
-  if(!SCHED){ try{ SCHED = await (await fetch('../data/tournament.json', { cache:'no-store' })).json(); } catch(e){ SCHED = { groups:{}, matches:[] }; } }
+  if(!SCHED){ try{ SCHED = await (await fetch('../data/tournament.json?v=' + Date.now(), { cache:'no-store' })).json(); } catch(e){ SCHED = { groups:{}, matches:[] }; } }
 }
 function vAjustes(){
   loadStatic().then(() => { if(ui.tab === 'ajustes' && !ui.setupShown){ ui.setupShown = true; render(); } });
@@ -374,12 +375,12 @@ async function importSched(){
     const t = find(n, cat); if(t && t.grupo !== grupo){ await updateDoc(doc(db, 'teams', t.id), { grupo }); g++; }
   }
   const byKey = {}; SCHED.matches.forEach(m => { byKey[m.key] = m; });
-  const have = new Set(MATCHES.map(m => m.key).filter(Boolean));
+  const have = new Set(RAWM.map(m => m.key).filter(Boolean));
   for(const m of SCHED.matches){
     if(have.has(m.key)){
       // já existe: atualiza horário e campo se o jogo ainda não começou
-      const ex = MATCHES.find(x => x.key === m.key);
-      if(ex && ex.status === 'agendado' && !ex.startedAt && (ex.horario !== m.horario || normCampo(ex.campo) !== m.campo || ex.data !== m.data)){
+      const ex = RAWM.find(x => x.key === m.key);
+      if(ex && ex.status === 'agendado' && !ex.startedAt && !ex.horarioEditado && (ex.horario !== m.horario || normCampo(ex.campo) !== m.campo || ex.data !== m.data)){
         await updateDoc(doc(db, 'matches', ex.id), { horario:m.horario, campo:m.campo, data:m.data }); upd++;
       }
       continue;

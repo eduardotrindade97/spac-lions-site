@@ -76,8 +76,8 @@ placar e avisos.
    acabou de criar → em "Framework Preset" deixe **Other** → não precisa
    configurar build command nem output directory → **Deploy**.
 4. Em 1-2 minutos a Vercel te dá um link tipo
-   `https://spac-lions-2026.vercel.app`. Esse é o link do site público. O
-   painel fica em `https://spac-lions-2026.vercel.app/admin/`.
+   `https://spac-lions-site.vercel.app`. Esse é o link do site público. O
+   painel fica em `https://spac-lions-site.vercel.app/admin/`.
 
 Quando quiser um domínio próprio (ex: `spaclions.com.br`), é só comprar em
 qualquer registrador e, na Vercel, ir em **Project → Settings → Domains** e
