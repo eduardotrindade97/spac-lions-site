@@ -197,7 +197,7 @@ function m13(){
 
 export const REGS = {
   masculino, feminino, vets, universitario,
-  m17: () => melhorde3('Juvenil', 'M17', 'Spac e URA'),
-  f15: () => melhorde3('Juvenil', 'F15', 'Spac e Pasteur'),
+  m17: () => melhorde3('Juvenil', 'M17', 'SPAC e URA'),
+  f15: () => melhorde3('Juvenil', 'F15', 'SPAC e Pasteur'),
   m13
 };

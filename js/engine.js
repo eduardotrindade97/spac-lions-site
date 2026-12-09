@@ -35,7 +35,7 @@ export function createEngine(teams, matches, opts){
   // opts.draw: { 'Categoria|Time': n } ordem do sorteio (menor = melhor); último critério de desempate
   // chaves normalizadas (sem acento, maiúscula ou espaço extra) e com os nomes antigos, para o sorteio nunca cair em ordem alfabética
   const nk = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const AL = { 'spac b':'spac baa baas', 'spac convidados':'spac baa baas', 'spac guests':'spac baa baas', 'wellington ratos':'wellington', 'spac baa-baas':'spac baa baas' };
+  const AL = { 'spac b':'spac baa baas', 'spac convidados':'spac baa baas', 'spac guests':'spac baa baas', 'wellington ratos':'wellington', 'spac rugby':'spac', 'spac baa-baas':'spac baa baas' };
   const dk = (c, n) => { const k = nk(n); return nk(c) + '|' + (AL[k] || k); };
   const draw = {};
   Object.entries((opts && opts.draw) || {}).forEach(([k, v]) => { const i = k.indexOf('|'); draw[dk(k.slice(0, i), k.slice(i + 1))] = v; });

@@ -1,7 +1,7 @@
 [
  {
   "id": "r01",
-  "name": "Spac Rugby",
+  "name": "SPAC",
   "categoria": "Masculino Adulto",
   "grupo": null,
   "confirmado": true,
@@ -121,7 +121,7 @@
  },
  {
   "id": "r16",
-  "name": "Spac Rugby",
+  "name": "SPAC",
   "categoria": "Feminino Adulto",
   "grupo": null,
   "confirmado": true,
@@ -161,7 +161,7 @@
  },
  {
   "id": "r21",
-  "name": "Spac Rugby",
+  "name": "SPAC",
   "categoria": "Vets",
   "grupo": null,
   "confirmado": true,
@@ -249,7 +249,7 @@
  },
  {
   "id": "r32",
-  "name": "Spac",
+  "name": "SPAC",
   "categoria": "Juvenil M17",
   "grupo": null,
   "confirmado": true,
@@ -265,7 +265,7 @@
  },
  {
   "id": "r34",
-  "name": "Spac",
+  "name": "SPAC",
   "categoria": "Juvenil F15",
   "grupo": null,
   "confirmado": true,
@@ -281,7 +281,7 @@
  },
  {
   "id": "r36",
-  "name": "Spac",
+  "name": "SPAC",
   "categoria": "Juvenil M13",
   "grupo": null,
   "confirmado": true,

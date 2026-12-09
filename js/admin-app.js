@@ -33,7 +33,7 @@ function normCampo(c){
   return c || '';
 }
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-const ALIAS = { 'spac b':'SPAC Baa-Baas', 'spac convidados':'SPAC Baa-Baas', 'spac guests':'SPAC Baa-Baas', 'wellington ratos':'Wellington' };
+const ALIAS = { 'spac b':'SPAC Baa-Baas', 'spac convidados':'SPAC Baa-Baas', 'spac guests':'SPAC Baa-Baas', 'wellington ratos':'Wellington', 'spac rugby':'SPAC', 'spac':'SPAC' };
 const byTime = (a, b) => (a.data || '').localeCompare(b.data || '') || (a.horario || '').localeCompare(b.horario || '');
 const hm = ts => ts ? new Date(ts).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }) : '--:--';
 function toTs(data, horario){

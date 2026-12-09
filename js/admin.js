@@ -128,7 +128,7 @@ document.getElementById('btnAddTeam').onclick = async ()=>{
 const LOGO_BY_TEAM = {'masculino adulto|spac rugby':'spac','masculino adulto|golden caps':'golden','masculino adulto|cruzeirinho':'cruzeirinho','masculino adulto|lasanha rugby':'lasanha','masculino adulto|marlene rfc':'marlene','masculino adulto|wellington':'wellington','masculino adulto|brainrot rugby':'brainrot','masculino adulto|niteroi rugby':'niteroi','masculino adulto|tigres de bengala':'tigres','masculino adulto|cansaders':'cansaders','masculino adulto|mauá allstars':'maua','masculino adulto|parrilla':'parrilla','masculino adulto|xavantes':'xavantes','masculino adulto|spac baa-baas':'spac'};
 const logoFor = (n,c)=>{ const k = LOGO_BY_TEAM[(c+'|'+n).toLowerCase()]; return k ? 'assets/logos/'+k+'.png' : null; };
 const SEED_TEAMS = [
-  ['Masculino Adulto','Spac Rugby',1],
+  ['Masculino Adulto','SPAC',1],
   ['Masculino Adulto','Golden Caps',1],
   ['Masculino Adulto','Cruzeirinho',1],
   ['Masculino Adulto','Lasanha Rugby',1],
@@ -144,12 +144,12 @@ const SEED_TEAMS = [
   ['Masculino Adulto','Xavantes',1],
   ['Masculino Adulto','SPAC Baa-Baas',1],
   ['Feminino Adulto','União Feminino',1],
-  ['Feminino Adulto','Spac Rugby',1],
+  ['Feminino Adulto','SPAC',1],
   ['Feminino Adulto','Rio Branco',1],
   ['Feminino Adulto','Pasteur',1],
   ['Feminino Adulto','Curitiba',1],
   ['Feminino Adulto','Poli',1],
-  ['Vets','Spac Rugby',1],
+  ['Vets','SPAC',1],
   ['Vets','PSP Vets',1],
   ['Vets','Velho Oeste Rugby',1],
   ['Vets','Sao Bacon',1],
@@ -160,11 +160,11 @@ const SEED_TEAMS = [
   ['Universitário Masculino','Leprechaus Rugby',1],
   ['Universitário Masculino','San Fran',1],
   ['Universitário Masculino','PUC',1],
-  ['Juvenil M17','Spac',1],
+  ['Juvenil M17','SPAC',1],
   ['Juvenil M17','URA',1],
-  ['Juvenil F15','Spac',1],
+  ['Juvenil F15','SPAC',1],
   ['Juvenil F15','Pasteur',1],
-  ['Juvenil M13','Spac',1],
+  ['Juvenil M13','SPAC',1],
   ['Juvenil M13','URA',1],
   ['Juvenil M13','Pasteur',1]
 ];

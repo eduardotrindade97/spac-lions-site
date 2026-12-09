@@ -73,7 +73,7 @@ function groupOf(cat, name){
 function rebuild(){
   // nomes antigos que ainda podem existir no Firebase
   const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const ALIAS = { 'SPAC B':'SPAC Baa-Baas', 'SPAC Convidados':'SPAC Baa-Baas', 'SPAC Guests':'SPAC Baa-Baas', 'Wellington Ratos':'Wellington' };
+  const ALIAS = { 'SPAC B':'SPAC Baa-Baas', 'SPAC Convidados':'SPAC Baa-Baas', 'SPAC Guests':'SPAC Baa-Baas', 'Wellington Ratos':'Wellington', 'Spac Rugby':'SPAC', 'Spac':'SPAC', 'SPAC Rugby':'SPAC' };
   const seedBy = {}; SEED.forEach(t => { seedBy[t.categoria + '|' + nrm(t.name)] = t; });
   let base;
   // times repetidos no Firebase (mesmo nome e categoria) viram um só; jogos e pontuadores apontam para o que ficou
@@ -370,7 +370,7 @@ function renderAgenda(){
 // ---------- CATEGORIA ----------
 function groupCard(title, rows, played){
   return `<div class="gcard"><h3>${title}</h3><table class="tbl"><tr><th>Time</th><th>J</th><th>V</th><th>E</th><th>D</th><th>Sld</th><th>Pts</th></tr>
-    ${rows.map((r, i) => `<tr class="${r.team.name === 'Spac Rugby' ? 'home' : ''}"><td class="n"><div class="lk" data-team="${esc(r.team.categoria + '|' + r.team.name)}"><span class="pos">${played ? i + 1 : '·'}</span>${crest(r.team)}<span>${esc(r.team.name)}</span></div></td>
+    ${rows.map((r, i) => `<tr class="${r.team.name === 'SPAC' ? 'home' : ''}"><td class="n"><div class="lk" data-team="${esc(r.team.categoria + '|' + r.team.name)}"><span class="pos">${played ? i + 1 : '·'}</span>${crest(r.team)}<span>${esc(r.team.name)}</span></div></td>
     <td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.saldo > 0 ? '+' : ''}${r.saldo}</td><td class="p">${r.pts}</td></tr>`).join('')}</table></div>`;
 }
 function stageBlock(cls, title, ms){

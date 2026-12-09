@@ -2,7 +2,7 @@
  "groups": {
   "Masculino Adulto": {
    "A": [
-    "Spac Rugby",
+    "SPAC",
     "Xavantes",
     "Mauá AllStars"
    ],
@@ -29,7 +29,7 @@
   },
   "Vets": {
    "A": [
-    "Spac Rugby",
+    "SPAC",
     "ComDores Rugby - União",
     "Velho Oeste Rugby"
    ],
@@ -42,7 +42,7 @@
   "Feminino Adulto": {
    "Único": [
     "União Feminino",
-    "Spac Rugby",
+    "SPAC",
     "Rio Branco",
     "Pasteur",
     "Curitiba",
@@ -60,19 +60,19 @@
   },
   "Juvenil M17": {
    "Série": [
-    "Spac",
+    "SPAC",
     "URA"
    ]
   },
   "Juvenil F15": {
    "Série": [
-    "Spac",
+    "SPAC",
     "Pasteur"
    ]
   },
   "Juvenil M13": {
    "Único": [
-    "Spac",
+    "SPAC",
     "URA",
     "Pasteur"
    ]
@@ -181,7 +181,7 @@
   {
    "key": "FA-R12",
    "fase": "grupo",
-   "a": "Spac Rugby",
+   "a": "SPAC",
    "b": "Curitiba",
    "campo": "Campo 2",
    "horario": "09:30",
@@ -214,7 +214,7 @@
   {
    "key": "VE-GA3",
    "fase": "grupo",
-   "a": "Spac Rugby",
+   "a": "SPAC",
    "b": "ComDores Rugby - União",
    "campo": "Grand Stand",
    "horario": "10:00",
@@ -258,7 +258,7 @@
   {
    "key": "MA-GA2",
    "fase": "grupo",
-   "a": "Spac Rugby",
+   "a": "SPAC",
    "b": "Mauá AllStars",
    "campo": "Grand Stand",
    "horario": "10:50",
@@ -302,7 +302,7 @@
   {
    "key": "VE-GA2",
    "fase": "grupo",
-   "a": "Spac Rugby",
+   "a": "SPAC",
    "b": "Velho Oeste Rugby",
    "campo": "Grand Stand",
    "horario": "11:30",
@@ -313,7 +313,7 @@
   {
    "key": "FA-R23",
    "fase": "grupo",
-   "a": "Spac Rugby",
+   "a": "SPAC",
    "b": "Rio Branco",
    "campo": "Campo 2",
    "horario": "11:30",
@@ -346,7 +346,7 @@
   {
    "key": "MA-GA3",
    "fase": "grupo",
-   "a": "Spac Rugby",
+   "a": "SPAC",
    "b": "Xavantes",
    "campo": "Grand Stand",
    "horario": "12:45",
@@ -424,7 +424,7 @@
    "key": "FA-R33",
    "fase": "grupo",
    "a": "Poli",
-   "b": "Spac Rugby",
+   "b": "SPAC",
    "campo": "Campo 2",
    "horario": "13:50",
    "data": "2026-12-12",
@@ -547,7 +547,7 @@
    "data": "2026-12-13",
    "horario": "08:00",
    "campo": "Campo 2",
-   "a": "Spac",
+   "a": "SPAC",
    "b": "Pasteur",
    "categoria": "Juvenil F15",
    "rotulo": "Jogo 1"
@@ -558,7 +558,7 @@
    "data": "2026-12-13",
    "horario": "08:20",
    "campo": "Grand Stand",
-   "a": "Spac",
+   "a": "SPAC",
    "b": "URA",
    "categoria": "Juvenil M17",
    "rotulo": "Jogo 1"
@@ -603,7 +603,7 @@
    "horario": "09:00",
    "campo": "Grand Stand",
    "a": "União Feminino",
-   "b": "Spac Rugby",
+   "b": "SPAC",
    "categoria": "Feminino Adulto",
    "rotulo": "Jogo 12"
   },
@@ -657,7 +657,7 @@
    "data": "2026-12-13",
    "horario": "09:40",
    "campo": "Campo 2",
-   "a": "Spac",
+   "a": "SPAC",
    "b": "Pasteur",
    "categoria": "Juvenil M13",
    "rotulo": "Rodada 2"
@@ -735,7 +735,7 @@
    "horario": "11:00",
    "campo": "Grand Stand",
    "a": "Pasteur",
-   "b": "Spac Rugby",
+   "b": "SPAC",
    "categoria": "Feminino Adulto",
    "rotulo": "Jogo 14"
   },
@@ -745,7 +745,7 @@
    "data": "2026-12-13",
    "horario": "11:00",
    "campo": "Campo 2",
-   "a": "Spac",
+   "a": "SPAC",
    "b": "URA",
    "categoria": "Juvenil M13",
    "rotulo": "Rodada 3"
@@ -811,7 +811,7 @@
    "data": "2026-12-13",
    "horario": "12:00",
    "campo": "Campo 2",
-   "a": "Spac",
+   "a": "SPAC",
    "b": "URA",
    "categoria": "Juvenil M17",
    "rotulo": "Jogo 2"
@@ -833,7 +833,7 @@
    "data": "2026-12-13",
    "horario": "12:20",
    "campo": "Campo 2",
-   "a": "Spac",
+   "a": "SPAC",
    "b": "Pasteur",
    "categoria": "Juvenil F15",
    "rotulo": "Jogo 2"
@@ -921,7 +921,7 @@
    "data": "2026-12-13",
    "horario": "13:40",
    "campo": "Campo 2",
-   "a": "Spac",
+   "a": "SPAC",
    "b": "Pasteur",
    "categoria": "Juvenil F15",
    "rotulo": "Jogo 3"
@@ -943,7 +943,7 @@
    "data": "2026-12-13",
    "horario": "14:00",
    "campo": "Campo 2",
-   "a": "Spac",
+   "a": "SPAC",
    "b": "URA",
    "categoria": "Juvenil M17",
    "rotulo": "Jogo 3"
