@@ -5,6 +5,15 @@ const KIDS = {
   data: 'Domingo, 13 de dezembro de 2026',
   local: ['Club SPAC · Unidade Santo Amaro', 'Av. Atlântica, 1.448', 'Socorro · São Paulo/SP', 'CEP 04768-100'],
   mapa: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Av. Atlântica, 1448, Socorro, São Paulo - SP, 04768-100'),
+  // As 3 equipes que disputam todas as categorias (M7, M9 e M11).
+  equipes: [
+    { id: 'spac', nome: 'SPAC', logo: 'assets/logos/spac.png' },
+    { id: 'ura', nome: 'URA', logo: 'assets/logos/ura.png' },
+    { id: 'leoes', nome: 'Leões', logo: 'assets/logos/leoes.png' }
+  ],
+  // Sorteio de A, B e C por categoria. Enquanto estiver null, o jogo mostra "Equipe A × Equipe B".
+  // Depois do sorteio, preencha, por exemplo: m7: { A: 'spac', B: 'ura', C: 'leoes' }
+  sorteio: { m7: null, m9: null, m11: null },
   cats: [
     {
       id: 'm7', tag: 'M7', nome: 'Touch', modal: 'Sem contato', cor: '#7ddba3',
@@ -82,8 +91,26 @@ function hero() {
   </div>`;
 }
 
+const eq = id => KIDS.equipes.find(e => e.id === id);
+const crestK = e => `<span class="crest"><img src="${e.logo}" alt="" loading="lazy"></span>`;
+
+// Nome da equipe no jogo: com sorteio feito mostra escudo e nome; sem sorteio, "Equipe A".
+function side(c, letter) {
+  const s = KIDS.sorteio[c.id], e = s && eq(s[letter]);
+  return e ? `<span class="kt">${crestK(e)}${e.nome}</span>` : `Equipe\u00a0${letter}`;
+}
+
+function equipesRow() {
+  return `
+  <section class="keq" aria-label="As três equipes">
+    <p class="keq-h">As 3 equipes · todas as categorias</p>
+    <div class="keq-g">${KIDS.equipes.map(e => `<div class="keq-t">${crestK(e)}<b>${e.nome}</b></div>`).join('')}</div>
+  </section>`;
+}
+
 function tabJogos() {
   return `
+  ${equipesRow()}
   <p class="kcap">Campo único, jogos em sequência · horários previstos</p>
   ${KIDS.cats.map(c => `
   <section class="kcat" style="--kc:${c.cor}">
@@ -94,7 +121,7 @@ function tabJogos() {
     ${c.jogos.map((g, i) => `
     <div class="kg">
       <div class="kg-t"><b>${g[0]}</b><small>até ${g[1]}</small></div>
-      <div class="kg-m"><span class="kg-n">Jogo ${i + 1}</span><span class="kg-v">Equipe\u00a0${g[2]} <i>×</i> Equipe\u00a0${g[3]}</span><small class="kg-i">intervalo de ${g[4]} até o próximo</small></div>
+      <div class="kg-m"><span class="kg-n">Jogo ${i + 1}</span><span class="kg-v">${side(c, g[2])} <i>×</i> ${side(c, g[3])}</span><small class="kg-i">intervalo de ${g[4]} até o próximo</small></div>
     </div>`).join('')}
     <div class="kg kg-aw">
       <div class="kg-t"><b>${c.premio[0]}</b></div>

@@ -1013,3 +1013,14 @@ body.bnav-hide .totop{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .kbody .sechead h2{white-space:normal;overflow-wrap:anywhere;line-height:1.05}
 @media(max-width:560px){.kbody .sechead h2{font-size:1.55rem}}
 @media(max-width:380px){.sechead.sm{gap:10px}.sechead.sm h2{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:1.1rem}.sechead.sm .linkbtn{flex:none;font-size:10.5px;letter-spacing:.06em}}
+
+/* Kids: as 3 equipes */
+.keq{margin-top:16px;padding:14px 14px 16px;border:1px solid var(--line);border-radius:22px;background:var(--card)}
+.keq-h{margin:0 0 12px;text-align:center;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.keq-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.keq-t{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.keq-t .crest{width:64px;height:64px}
+.keq-t b{font:600 1.2rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;text-align:center}
+.kg-v .kt{display:inline-flex;align-items:center;gap:7px;vertical-align:middle;white-space:nowrap}
+.kg-v .kt .crest{width:26px;height:26px;border-width:1px;box-shadow:none}
+@media(max-width:360px){.keq-t .crest{width:54px;height:54px}.kg-v .kt .crest{width:22px;height:22px}}
