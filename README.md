@@ -8,11 +8,11 @@ real é um domínio próprio, se e quando você quiser um (R$40–90/ano).
   Agenda completa em tabela simples) e uma aba por categoria (Masculino,
   Feminino, Vets, Universitário, M17, F15, M13). Dentro de cada categoria:
   **Grupos**, **Cronograma** e **Regulamento** (one page visual). Em "Mais":
-  Mapa, Times, Artilharia, Enviar súmula, Avisos.
+  Mapa, Times, Artilharia, Enviar elenco, Avisos.
 - **Dados do torneio:** `data/tournament.json` (86 jogos, grupos e horários)
   e `js/engine.js`, que monta tabelas, ranking e preenche as chaves
   (oitavas, Ouro, Prata, Bronze, Shield) sozinho conforme os placares.
-- **Painel do organizador:** `admin/index.html` (Central do Organizador: Jogos, Avisos, Súmulas e Ajustes; o painel completo antigo continua em `admin/avancado.html`) — uma página separada, com
+- **Painel do organizador:** `admin/index.html` (Central do Organizador: Jogos, Avisos, Elencos e Ajustes; o painel completo antigo continua em `admin/avancado.html`) — uma página separada, com
   login próprio. Só quem você cadastrar como usuário no Firebase consegue
   entrar e editar qualquer coisa.
 - **Importação dos times:** `admin/migrate.html` — roda uma vez só, carrega
@@ -115,7 +115,7 @@ migrados.
 - **Lançar placar ao vivo:** aba "Placar ao vivo" — escolha o jogo, e toque
   nos botões de pontuação dos atletas (puxados automaticamente da súmula
   aprovada daquele time). Atualiza na hora pra quem estiver no site.
-- **Aprovar súmula enviada por um time:** aba "Súmulas".
+- **Aprovar súmula enviada por um time:** aba "Elencos".
 - **Time enviando o próprio escudo:** na aba "Times" do site público, o
   próprio representante do clube toca em "enviar escudo" — não precisa de
   login nenhum pra isso.

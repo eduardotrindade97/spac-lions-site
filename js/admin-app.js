@@ -1,5 +1,5 @@
 // Central do Organizador — painel simples para o dia do torneio.
-// Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Súmulas e Ajustes.
+// Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Elencos e Ajustes.
 import { createEngine, refLabel, syncSchedule, saldoMax, fieldDelays, GRACE_MIN } from "./engine.js";
 import { collection, doc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -198,7 +198,7 @@ function draw(){
   $('topLive').innerHTML = live ? `<i class="dot live"></i>${live} ao vivo` : '';
   const pend = SUMS.filter(s => !s.tipo && (s.status || 'pendente') === 'pendente').length;
   $('nbSum').hidden = !pend; $('nbSum').textContent = pend;
-  $('topTitle').textContent = { jogos:'Jogos', tabelas:'Tabelas e grupos', avisos:'Avisos', sumulas:'Súmulas', ajustes:'Ajustes' }[ui.tab];
+  $('topTitle').textContent = { jogos:'Jogos', tabelas:'Tabelas e grupos', avisos:'Avisos', sumulas:'Elencos', ajustes:'Ajustes' }[ui.tab];
   $('view').innerHTML = ui.tab === 'jogos' ? vJogos() : ui.tab === 'tabelas' ? vTabelas() : ui.tab === 'avisos' ? vAvisos() : ui.tab === 'sumulas' ? vSumulas() : vAjustes();
   bind();
   drawOverlay();
