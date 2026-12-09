@@ -39,6 +39,8 @@ function normalizeCampo(campo){
 const fieldName = c => FIELD_NAME[normalizeCampo(c)] || c || '';
 const FIELD_NUM = { 'Grand Stand':'Campo 1', 'Campo 2':'Campo 2' };
 // nome do campo + número, em letra pequena e discreta (já com HTML)
+const isStream = m => m && m.data === '2026-12-13' && normalizeCampo(m.campo) === 'Grand Stand';   // só o domingo, só o Main Ground
+const tvTag = m => isStream(m) ? '<span class="tv">Transmissão</span>' : '';
 const fieldHtml = c => { const k = normalizeCampo(c); return FIELD_NAME[k] ? `${esc(FIELD_NAME[k])} <small class="cn">(${FIELD_NUM[k]})</small>` : esc(c || ''); };
 function fmtTime(ts){ return ts ? new Date(ts).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : ''; }
 function fmtHM(ts){ return ts ? new Date(ts).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }) : '--:--'; }
@@ -152,6 +154,7 @@ function matchRow(m, o = {}){
   if(o.cat) meta.push(`<b>${esc(catShort(m.categoria))}</b>`);
   meta.push(esc(m.rotulo || ''));
   if(o.field !== false && m.campo) meta.push(fieldHtml(m.campo));
+  if(isStream(m)) meta.push(tvTag(m));
   const chips = [];
   if(live) chips.push('<span class="tag live"><span class="dot live"></span>Ao vivo</span>');
   else if(done) chips.push('<span class="tag">Encerrado</span>');
@@ -233,7 +236,7 @@ function renderInicio(){
   }
   document.getElementById('nextFields').innerHTML = FIELDS.map(f => {
     const list = MATCHES.filter(m => normalizeCampo(m.campo) === f && m.status === 'agendado').sort(byTime).slice(0, 5);
-    return `<div><div class="fhead"><h3>${esc(FIELD_NAME[f])} <small class="cn">(${FIELD_NUM[f]})</small></h3><span>${f === 'Grand Stand' ? 'transmissão' : ''}</span></div>
+    return `<div><div class="fhead"><h3>${esc(FIELD_NAME[f])} <small class="cn">(${FIELD_NUM[f]})</small></h3><span>${f === 'Grand Stand' ? 'transmissão no domingo' : ''}</span></div>
       <div class="mlist">${list.map(m => matchRow(m, { cat:true, day:true, field:false })).join('') || '<p class="empty">Nenhum jogo agendado.</p>'}</div></div>`;
   }).join('');
 
@@ -359,7 +362,7 @@ function renderAgenda(){
     const d = DELAYS[m.id];
     const h = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `${esc(m.horario)} → ${fmtHM(d.estimatedTs)}` : esc(m.horario || '--:--');
     const placar = m.status === 'agendado' ? '' : ` &nbsp;<b>${m.scoreA ?? 0} – ${m.scoreB ?? 0}</b>`;
-    html += `<tr><td class="h">${h}</td><td class="f">${fieldHtml(m.campo)}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g"><span class="ag-t">${crest(s.A.team)}${esc(s.A.label)}</span><span class="ag-x">x</span><span class="ag-t">${crest(s.B.team)}${esc(s.B.label)}</span>${placar}</td></tr>`;
+    html += `<tr><td class="h">${h}</td><td class="f">${fieldHtml(m.campo)}${tvTag(m)}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g"><span class="ag-t">${crest(s.A.team)}${esc(s.A.label)}</span><span class="ag-x">x</span><span class="ag-t">${crest(s.B.team)}${esc(s.B.label)}</span>${placar}</td></tr>`;
   });
   document.getElementById('agendaBody').innerHTML = html || '<tr><td colspan="4" class="empty">Nenhum jogo encontrado.</td></tr>';
 }
