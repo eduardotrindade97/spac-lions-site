@@ -287,10 +287,15 @@ function downloadAgenda(){
   const l = document.createElement('a'); l.href = url; l.download = 'SPAC-Lions-SVNS-2026-agenda-completa.csv';
   document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+const CAT_TINT = { 'Masculino':'#bcd0ec', 'Vets +35':'#dcebf9', 'Feminino':'#f6d3d3', 'Universitário':'#d7ecd9', 'M17':'#e2daf3', 'F15':'#fbe0ec', 'M13':'#fcf0c6' };
 function saveAgendaJpeg(){
-  const rows = agendaRowsFlat(), S = 2, W = 980, PAD = 48, RH = 34;
+  const rows = agendaRowsFlat(), S = 2, PAD = 48, RH = 34;
+  // largura calculada pelo texto mais longo, para nada ficar cortado
+  const mx = document.createElement('canvas').getContext('2d'); mx.font = '400 15px Helvetica, Arial, sans-serif';
+  const colT = PAD + 390;
+  const W = Math.max(980, Math.ceil(colT + Math.max(...rows.map(r => mx.measureText(r[5] + '  x  ' + r[6] + (r[7] ? '   ' + r[7] : '')).width)) + PAD));
   const days = ['Sábado 12/12', 'Domingo 13/12'];
-  let H = PAD + 70;
+  let H = PAD + 70 + 34;
   days.forEach(d => { H += 64 + rows.filter(r => r[0] === d).length * RH + 28; });
   H += PAD;
   const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
@@ -299,18 +304,22 @@ function saveAgendaJpeg(){
   const F = 'Helvetica, Arial, sans-serif';
   x.fillStyle = '#111'; x.font = '700 28px ' + F; x.fillText('SPAC Lions SVNS 2026 · Agenda completa', PAD, PAD + 14);
   x.fillStyle = '#777'; x.font = '400 14px ' + F; x.fillText('Horários previstos. Atualizações em tempo real no site.', PAD, PAD + 46);
-  let y = PAD + 70;
+  // legenda das cores
+  let lx = PAD; const ly = PAD + 70;
+  x.font = '400 12px ' + F;
+  Object.keys(CAT_TINT).forEach(k => { if(!rows.some(r => r[3] === k)) return; x.fillStyle = CAT_TINT[k]; x.fillRect(lx, ly - 7, 14, 14); x.fillStyle = '#444'; x.fillText(k, lx + 20, ly); lx += 20 + x.measureText(k).width + 18; });
+  let y = PAD + 70 + 34;
   const col = [PAD, PAD + 90, PAD + 240, PAD + 390];
   days.forEach(d => {
     const list = rows.filter(r => r[0] === d);
     y += 30; x.fillStyle = '#111'; x.font = '700 20px ' + F; x.fillText(d.toUpperCase(), PAD, y);
     y += 22; x.fillStyle = '#111'; x.fillRect(PAD, y, W - PAD * 2, 2); y += 18;
     list.forEach((r, i) => {
-      if(i % 2 === 0){ x.fillStyle = '#f4f4f4'; x.fillRect(PAD - 8, y - RH / 2 + 2, W - PAD * 2 + 16, RH - 2); }
+      x.fillStyle = CAT_TINT[r[3]] || '#f4f4f4'; x.fillRect(PAD - 8, y - RH / 2 + 1, W - PAD * 2 + 16, RH - 2);
       x.fillStyle = '#111'; x.font = '700 16px ' + F; x.fillText(r[1], col[0], y);
-      x.fillStyle = '#555'; x.font = '400 14px ' + F; x.fillText(r[2], col[1], y);
-      if(r[9]){ const wd = x.measureText(r[2] + ' ').width; x.fillStyle = '#aaa'; x.font = '400 10px ' + F; x.fillText('(' + r[9] + ')', col[1] + wd, y + 1); }
-      x.fillText(r[3], col[2], y);
+      x.fillStyle = '#444'; x.font = '400 14px ' + F; x.fillText(r[2], col[1], y);
+      if(r[9]){ const wd = x.measureText(r[2] + ' ').width; x.fillStyle = '#777'; x.font = '400 10px ' + F; x.fillText('(' + r[9] + ')', col[1] + wd, y + 1); }
+      x.fillStyle = '#333'; x.font = '500 13px ' + F; x.fillText(r[3], col[2], y);
       x.fillStyle = '#111'; x.font = '400 15px ' + F;
       const placar = r[7] ? '   ' + r[7] : '';
       x.fillText(r[5] + '  x  ' + r[6] + placar, col[3], y);
