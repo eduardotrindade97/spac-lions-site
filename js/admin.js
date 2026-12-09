@@ -232,8 +232,8 @@ function fillTeamSelects(){
 document.getElementById('fMatchCat').addEventListener('change', fillTeamSelects);
 
 // Sugere o próximo horário livre no campo escolhido: pega o último jogo
-// cadastrado nesse campo/dia e soma 17min (14min de jogo + 1:30 intervalo +
-// 1:30 entrada em campo/kickoff). Só preenche se o campo horário estiver vazio.
+// cadastrado nesse campo/dia e soma 20min (14min de jogo + 3min intervalo +
+// 3min entrada em campo/kickoff). Só preenche se o campo horário estiver vazio.
 function suggestHorario(){
   const campo = document.getElementById('fMatchCampo').value;
   const data = document.getElementById('fMatchData').value;
@@ -264,7 +264,7 @@ document.getElementById('btnAddMatch').onclick = async ()=>{
     status: 'agendado', scoreA: null, scoreB: null
   });
   // Mantém campo/data selecionados (facilita cadastrar vários jogos seguidos
-  // no mesmo campo) e limpa o horário pra já sugerir o próximo slot de 17min.
+  // no mesmo campo) e limpa o horário pra já sugerir o próximo slot de 20min.
   document.getElementById('fMatchHorario').value = '';
 };
 
