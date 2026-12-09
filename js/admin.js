@@ -1,3 +1,4 @@
+import { refLabel } from "./engine.js";
 import {
   collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -183,32 +184,41 @@ document.getElementById('btnImportTeams').onclick = async ()=>{
   }catch(e){ msg.textContent = 'Erro ao importar: '+e.message; }
 };
 
-// Cronograma: confrontos com times reais; fases seguintes com "*" são placeholders.
-// Cronograma oficial ainda não carregado: depende do sorteio (08/12 20h) e do fechamento dos horários. Será preenchido aqui.
-const SEED_SCHEDULE = [];
+// Cronograma oficial (data/tournament.json): define os grupos de cada time e cria todos os jogos.
+// Jogos de mata-mata entram com referências (ex.: "4º do ranking") e o site preenche os times sozinho
+// conforme os resultados; aqui no painel dá para fixar um time manualmente se houver empate sem critério.
 document.getElementById('btnImportSchedule').onclick = async ()=>{
   const msg = document.getElementById('importScheduleMsg');
-  if(!SEED_SCHEDULE.length){ msg.textContent = 'Cronograma ainda não disponível: sai depois do sorteio.'; return; }
-  const findTeam = (n,cat)=> TEAMS.find(t=>t.categoria===cat && t.name===n);
-  const missing = [];
-  SEED_SCHEDULE.forEach(g=>{ [g.a,g.b].forEach(n=>{ if(!n.startsWith('*') && !findTeam(n,g.categoria)) missing.push(n+' ('+g.categoria+')'); }); });
-  if(missing.length){ msg.textContent = 'Importe os times primeiro. Faltam: '+[...new Set(missing)].join(', '); return; }
-  const have = new Set(MATCHES.map(m=>[m.categoria,m.teamAName||m.teamAId,m.teamBName||m.teamBId,m.rotulo].join('|')));
-  let added = 0; msg.textContent = 'Importando…';
+  msg.textContent = 'Carregando cronograma…';
   try{
-    for(const g of SEED_SCHEDULE){
-      const tA = g.a.startsWith('*') ? null : findTeam(g.a,g.categoria), tB = g.b.startsWith('*') ? null : findTeam(g.b,g.categoria);
-      const key = [g.categoria, tA?tA.id:g.a.replace(/^\*/,''), tB?tB.id:g.b.replace(/^\*/,''), g.rot].join('|');
-      if(have.has(key)) continue;
+    const T = await (await fetch('../data/tournament.json', {cache:'no-store'})).json();
+    const findTeam = (n,cat)=> TEAMS.find(t=>t.categoria===cat && t.name===n);
+    const missing = [];
+    Object.entries(T.groups).forEach(([cat,gs])=> Object.values(gs).forEach(list=> list.forEach(n=>{ if(!findTeam(n,cat)) missing.push(n+' ('+cat+')'); })));
+    if(missing.length){ msg.textContent = 'Importe os times primeiro. Faltam: '+[...new Set(missing)].join(', '); return; }
+    let g = 0;
+    for(const [cat,gs] of Object.entries(T.groups)) for(const [grupo,list] of Object.entries(gs)) for(const n of list){
+      const t = findTeam(n,cat);
+      if(t && t.grupo!==grupo){ await updateDoc(doc(db,'teams',t.id), {grupo}); g++; }
+    }
+    const byKey = {}; T.matches.forEach(m=> byKey[m.key] = m);
+    const have = new Set(MATCHES.map(m=>m.key).filter(Boolean));
+    let added = 0;
+    msg.textContent = 'Importando jogos…';
+    for(const m of T.matches){
+      if(have.has(m.key)) continue;
+      const isRef = x=> x.startsWith('@');
+      const tA = isRef(m.a) ? null : findTeam(m.a,m.categoria), tB = isRef(m.b) ? null : findTeam(m.b,m.categoria);
       await addDoc(collection(db,'matches'), {
-        categoria:g.categoria, fase:g.fase, rotulo:g.rot, data:g.data, horario:g.horario, campo:g.campo,
+        key:m.key, categoria:m.categoria, fase:m.fase, rotulo:m.rotulo, data:m.data, horario:m.horario, campo:m.campo,
         teamAId: tA?tA.id:null, teamBId: tB?tB.id:null,
-        teamAName: tA?null:g.a.replace(/^\*/,''), teamBName: tB?null:g.b.replace(/^\*/,''),
-        status:'agendado', scoreA:null, scoreB:null, provisorio:true
+        refA: isRef(m.a)?m.a:null, refB: isRef(m.b)?m.b:null,
+        teamAName: isRef(m.a)?refLabel(m.a,byKey):null, teamBName: isRef(m.b)?refLabel(m.b,byKey):null,
+        cond: !!m.cond, status:'agendado', scoreA:null, scoreB:null
       });
       added++;
     }
-    msg.textContent = added ? added+' jogos criados.' : 'Todos já estavam cadastrados.';
+    msg.textContent = `Pronto: ${g} time(s) com grupo definido e ${added} jogo(s) criado(s).`;
   }catch(e){ msg.textContent = 'Erro ao importar: '+e.message; }
 };
 
@@ -575,6 +585,8 @@ function renderAdminLists(){
         <option value="encerrado" ${m.status==='encerrado'?'selected':''}>Encerrado</option>
       </select>
       <input type="text" placeholder="auto" title="Início real/estimado (HH:MM) — edite pra corrigir em caso de desencontro com o cálculo automático" style="width:52px;" value="${escapeHtml(fmtHM(m.startedAt||m.horarioManual).replace('--:--',''))}" data-inicio-real="${m.id}">
+      ${(m.refA||m.refB) ? `<select data-fix-a="${m.id}" title="Fixar o time A (automático = o site decide pelo resultado)"><option value="">A: automático</option>${TEAMS.filter(t=>t.categoria===m.categoria).map(t=>`<option value="${t.id}" ${m.teamAId===t.id?'selected':''}>${escapeHtml(t.name)}</option>`).join('')}</select>
+      <select data-fix-b="${m.id}" title="Fixar o time B"><option value="">B: automático</option>${TEAMS.filter(t=>t.categoria===m.categoria).map(t=>`<option value="${t.id}" ${m.teamBId===t.id?'selected':''}>${escapeHtml(t.name)}</option>`).join('')}</select>` : ''}
       <input type="number" placeholder="A" value="${m.scoreA??''}" data-score-a="${m.id}">
       <input type="number" placeholder="B" value="${m.scoreB??''}" data-score-b="${m.id}">
       <button class="icon-btn danger" data-del-match="${m.id}">x</button>
@@ -605,6 +617,8 @@ function renderAdminLists(){
     const patch = match.status==='agendado' ? { horarioManual: ts } : { startedAt: ts };
     updateDoc(doc(db,'matches',match.id), patch);
   });
+  mEl.querySelectorAll('[data-fix-a]').forEach(sel=> sel.onchange = ()=> updateDoc(doc(db,'matches',sel.dataset.fixA), {teamAId: sel.value||null}));
+  mEl.querySelectorAll('[data-fix-b]').forEach(sel=> sel.onchange = ()=> updateDoc(doc(db,'matches',sel.dataset.fixB), {teamBId: sel.value||null}));
   mEl.querySelectorAll('[data-score-a]').forEach(inp=> inp.onchange = ()=> updateDoc(doc(db,'matches',inp.dataset.scoreA), {scoreA: inp.value===''?null:parseInt(inp.value)}));
   mEl.querySelectorAll('[data-score-b]').forEach(inp=> inp.onchange = ()=> updateDoc(doc(db,'matches',inp.dataset.scoreB), {scoreB: inp.value===''?null:parseInt(inp.value)}));
 

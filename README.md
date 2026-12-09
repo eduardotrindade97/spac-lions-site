@@ -4,8 +4,14 @@ Site público (times/atletas) + painel do organizador, com banco de dados em
 tempo real. Zero custo de hospedagem nesse tamanho de evento — o único gasto
 real é um domínio próprio, se e quando você quiser um (R$40–90/ano).
 
-- **Site público:** `index.html` — Início, Cronograma, Grupos, Placares, e
-  (dentro de "Mais") Regulamento, Artilharia, Times, Enviar súmula, Avisos.
+- **Site público:** `index.html` — Início (jogos agora e próximos, mais a
+  Agenda completa em tabela simples) e uma aba por categoria (Masculino,
+  Feminino, Vets, Universitário, M17, F15, M13). Dentro de cada categoria:
+  **Grupos**, **Cronograma** e **Regulamento** (one page visual). Em "Mais":
+  Mapa, Times, Artilharia, Enviar súmula, Avisos.
+- **Dados do torneio:** `data/tournament.json` (86 jogos, grupos e horários)
+  e `js/engine.js`, que monta tabelas, ranking e preenche as chaves
+  (oitavas, Ouro, Prata, Bronze, Shield) sozinho conforme os placares.
 - **Painel do organizador:** `admin/index.html` — uma página separada, com
   login próprio. Só quem você cadastrar como usuário no Firebase consegue
   entrar e editar qualquer coisa.
@@ -85,6 +91,17 @@ seguir o passo a passo de lá (leva uns minutos, é só apontar o DNS).
 3. Clique em **"Importar times agora"**. Isso cria os 39 times de uma vez
    (mesmos nomes e categorias que já estavam no Claude). Rodar de novo não
    duplica nada — só atualiza.
+
+## Passo 6 — Importar o cronograma
+
+1. No `/admin/`, aba de jogos, clique em **"Importar cronograma"**.
+2. Isso grava o grupo de cada time e cria os 86 jogos (sábado e domingo),
+   sem duplicar se rodar de novo. Os jogos de mata-mata nascem com
+   referências ("1º do ranking", "vencedor de…") e o site resolve os times
+   sozinho. Empates que o saldo não resolve ficam "A definir": escolha o time
+   no próprio jogo, pelo admin.
+3. Enquanto isso não for feito, o site usa os dados de `data/` e não aceita
+   placar.
 
 Pronto — o site está no ar, com o painel admin funcionando e os dados
 migrados.

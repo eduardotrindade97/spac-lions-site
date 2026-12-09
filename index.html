@@ -4,113 +4,91 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SPAC Lions SVNS 2026 — Central do Participante</title>
-<meta name="description" content="Cronograma, grupos, placares e informações do SPAC Lions SVNS 2026 — 12 e 13 de dezembro, no SPAC.">
+<meta name="description" content="Jogos ao vivo, grupos, cronograma e regulamento do SPAC Lions SVNS 2026 — 12 e 13 de dezembro, no SPAC.">
+<meta name="theme-color" content="#050b1b">
 <link rel="icon" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
 </head>
 <body>
 
 <svg class="icon-defs" aria-hidden="true">
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16"/><path d="M8 3v4M16 3v4"/></symbol>
-  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 4h12v3a6 6 0 0 1-12 0V4Z"/><path d="M6 5H4a3 3 0 0 0 3 3.6"/><path d="M18 5h2a3 3 0 0 1-3 3.6"/><path d="M12 13v3.5"/><path d="M9 20h6"/><path d="M9.5 20 10 16.5h4l.5 3.5"/></symbol>
-  <symbol id="i-live" viewBox="0 0 24 24"><circle cx="12" cy="18" r="1.4"/><path d="M8.5 13a5 5 0 0 1 7 0"/><path d="M5.5 10a9 9 0 0 1 13 0"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></symbol>
   <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 4 4 7l2.2 3.2L8 9v11h8V9l1.8 1.2L20 7l-4-3-2 2h-4L8 4Z"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
   <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><rect x="9" y="2.5" width="6" height="3" rx="1"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4.5"/></symbol>
   <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M3 10v4h3l5 4V6l-5 4H3Z"/><path d="M14 9a4 4 0 0 1 0 6"/><path d="M17 7a7.5 7.5 0 0 1 0 10"/></symbol>
-  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
-  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
-  <symbol id="i-board" viewBox="0 0 24 24"><rect x="2.5" y="5" width="8.5" height="13" rx="2"/><rect x="13" y="5" width="8.5" height="13" rx="2"/><path d="M4.5 10h4.5M15 10h4.5"/></symbol>
-  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></symbol>
 </svg>
 
-<div class="app" id="app">
-
-  <div class="hero-cover" role="img" aria-label="SPAC Lions SVNS 2026"></div>
-
-  <div class="now-card" id="nowCard">
-    <div class="now-eyebrow">32ª edição · 12 e 13 de dezembro · Clube SPAC, Santo Amaro</div>
-    <div class="now-countdown" id="countdownRow"></div>
-    <div class="now-live-strip" id="liveStrip" style="display:none;"></div>
-  </div>
-
-  <!-- ================= INÍCIO ================= -->
-  <div class="screen active" id="screen-inicio">
-    <div class="section">
-      <div class="section-head"><h2>Acesso rápido</h2></div>
-      <div class="quick-grid">
-        <button class="quick-btn" data-goto="cronograma"><span class="q-ico"><svg class="ico"><use href="#i-calendar"/></svg></span><span class="q-label">Cronograma</span></button>
-        <button class="quick-btn" data-goto="grupos"><span class="q-ico"><svg class="ico"><use href="#i-trophy"/></svg></span><span class="q-label">Grupos</span></button>
-        <button class="quick-btn" data-goto="placares"><span class="q-ico"><svg class="ico"><use href="#i-live"/></svg></span><span class="q-label">Placares</span></button>
-        <button class="quick-btn" data-goto="campos"><span class="q-ico"><svg class="ico"><use href="#i-board"/></svg></span><span class="q-label">Jogos ao vivo</span></button>
-        <button class="quick-btn" data-goto="mapa"><span class="q-ico"><svg class="ico"><use href="#i-pin"/></svg></span><span class="q-label">Mapa do clube</span></button>
-        <button class="quick-btn" data-goto="times"><span class="q-ico"><svg class="ico"><use href="#i-shirt"/></svg></span><span class="q-label">Times</span></button>
-        <button class="quick-btn" data-goto="artilharia"><span class="q-ico"><svg class="ico"><use href="#i-target"/></svg></span><span class="q-label">Artilharia</span></button>
-        <button class="quick-btn" data-goto="sumula"><span class="q-ico"><svg class="ico"><use href="#i-clipboard"/></svg></span><span class="q-label">Enviar súmula</span></button>
+<header class="top">
+  <div class="wrap">
+    <div class="top-in">
+      <button class="brand" data-go="#/" aria-label="Início"><img src="assets/logo.png" alt="SPAC Lions SVNS 2026"></button>
+      <div class="top-actions">
+        <button class="tbtn" data-go="#/agenda"><svg class="ico"><use href="#i-calendar"/></svg>Agenda</button>
+        <button class="tbtn" id="moreBtn" aria-label="Mais opções"><svg class="ico"><use href="#i-more"/></svg>Mais</button>
       </div>
     </div>
-    <div class="section">
-      <div class="section-head"><h2>Últimos avisos</h2><button class="see-all" data-goto="avisos">ver tudo</button></div>
-      <div id="homeAnnPreview" class="rowlist"></div>
-    </div>
+    <nav class="cats" id="cats" aria-label="Categorias"></nav>
   </div>
+</header>
 
-  <!-- ================= CRONOGRAMA ================= -->
-  <div class="screen" id="screen-cronograma">
-    <div class="section">
-      <div class="section-head"><h2>Cronograma</h2></div>
-      <p class="section-lead">Horário e campo de cada partida. Os horários completos saem até quarta (09/12), ao final do dia, depois do sorteio.</p>
-      <div class="pill-row" id="cronoDayFilter"></div>
-      <div class="pill-row" id="cronoCatFilter"></div>
-      <div class="rowlist" id="cronoList"></div>
+<main class="wrap">
+
+  <!-- ===== INÍCIO ===== -->
+  <section class="screen active" id="screen-inicio">
+    <div class="cover">
+      <img src="assets/kv.jpg" alt="SPAC Lions SVNS 2026">
+      <div class="cover-in">
+        <div class="eyebrow">32ª edição · 12 e 13 de dezembro · SPAC, Santo Amaro</div>
+        <div class="count" id="countRow"></div>
+      </div>
     </div>
-  </div>
-
-  <!-- ================= GRUPOS ================= -->
-  <div class="screen" id="screen-grupos">
-    <div class="section">
-      <div class="section-head"><h2>Grupos e chaveamento</h2></div>
-      <p class="section-lead">Classificação calculada automaticamente a partir dos resultados.</p>
-      <div class="pill-row" id="gruposCatFilter"></div>
-      <div id="standingsArea"></div>
-      <h2 style="font-size:14px;margin:18px 0 8px;">Mata-mata</h2>
-      <div id="bracketArea"></div>
+    <div class="sec" id="liveSec" style="display:none">
+      <div class="sechead"><h2>Ao vivo</h2><span class="sub">agora nos campos</span></div>
+      <div class="liveBox" id="liveBox"></div>
     </div>
-  </div>
-
-  <!-- ================= PLACARES ================= -->
-  <div class="screen" id="screen-placares">
-    <div class="section">
-      <div class="section-head"><h2>Placares</h2></div>
-      <p class="section-lead">Resultados em tempo real, atualizados pela organização.</p>
-      <div class="pill-row" id="placaresCatFilter"></div>
-      <div class="rowlist" id="placaresList"></div>
+    <div class="sec">
+      <div class="sechead"><h2>Próximos jogos</h2><button class="linkbtn" data-go="#/agenda">Agenda completa →</button></div>
+      <div class="fields" id="nextFields"></div>
     </div>
-  </div>
-
-  <!-- ================= CAMPOS (visão por campo) ================= -->
-  <div class="screen" id="screen-campos">
-    <div class="section">
-      <div class="section-head"><h2>Jogos ao vivo</h2><button class="see-all" data-goto="mapa">mapa do clube</button></div>
-      <p class="section-lead">Até 2 jogos simultâneos — um por campo. Veja emblema, placar e horário de cada partida.</p>
-      <div class="pill-row" id="camposFieldFilter"></div>
-      <div class="pill-row" id="camposDayFilter"></div>
-      <div class="field-board" id="camposBoard"></div>
+    <div class="sec">
+      <div class="sechead"><h2>Últimos resultados</h2></div>
+      <div class="mlist" id="lastResults"></div>
     </div>
-  </div>
+    <div class="sec">
+      <div class="sechead"><h2>Categorias</h2><span class="sub">grupos · jogos · regulamento</span></div>
+      <div class="catgrid" id="catGrid"></div>
+    </div>
+    <div class="sec">
+      <div class="sechead"><h2>Avisos</h2><button class="linkbtn" data-go="#/avisos">Ver todos →</button></div>
+      <div id="homeAnn"></div>
+    </div>
+  </section>
 
-  <!-- ================= MAPA DO CLUBE ================= -->
-  <div class="screen" id="screen-mapa">
+  <!-- ===== AGENDA COMPLETA ===== -->
+  <section class="screen" id="screen-agenda">
+    <div class="sechead"><h2>Agenda completa</h2><button class="linkbtn noprint" onclick="window.print()">Imprimir</button></div>
+    <div class="filters noprint" id="agendaFilters"></div>
+    <table class="agenda"><thead><tr><th>Hora</th><th>Campo</th><th>Categoria</th><th>Jogo</th></tr></thead><tbody id="agendaBody"></tbody></table>
+  </section>
+
+  <!-- ===== CATEGORIA ===== -->
+  <section class="screen" id="screen-cat"><div id="catView"></div></section>
+
+  <!-- ===== MAPA ===== -->
+  <section class="screen" id="screen-mapa">
     <div class="map-stage" id="mapStage">
       <div class="map-canvas" id="mapCanvas">
         <img class="map-img" id="mapImg" src="assets/map-club.jpg" alt="Mapa aéreo do SPAC com os campos Main Ground e Lions Field" draggable="false">
         <button class="map-hotspot" data-campo="Grand Stand" aria-label="Main Ground" style="clip-path:polygon(39.7% 28.8%, 58.6% 34.7%, 53.4% 64.5%, 33.5% 59.1%);"></button>
         <button class="map-hotspot" data-campo="Campo 2" aria-label="Lions Field" style="clip-path:polygon(60.5% 37.6%, 81.7% 45.2%, 78.5% 73.7%, 56.6% 66.9%);"></button>
       </div>
-      <div class="map-title"><h2>Mapa do clube</h2></div>
+      <div class="map-title">Mapa do clube</div>
       <div class="map-hint" id="mapHint">Arraste e belisque pra navegar · toque num campo pra ver os jogos</div>
       <div class="map-zoom-ctrls">
         <button type="button" id="mapZoomIn" aria-label="Aumentar zoom">+</button>
@@ -118,80 +96,27 @@
         <button type="button" id="mapZoomReset" aria-label="Centralizar nos campos"><svg class="ico"><use href="#i-pin"/></svg></button>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- ================= ARTILHARIA ================= -->
-  <div class="screen" id="screen-artilharia">
-    <div class="section">
-      <div class="section-head"><h2>Maiores pontuadores</h2></div>
-      <div class="pill-row" id="artCatFilter"></div>
-      <div class="rowlist" id="artList"></div>
-    </div>
-  </div>
+  <!-- ===== ARTILHARIA ===== -->
+  <section class="screen" id="screen-artilharia">
+    <div class="sechead"><h2>Maiores pontuadores</h2></div>
+    <div class="filters" id="artCatFilter"></div>
+    <div id="artList"></div>
+  </section>
 
-  <!-- ================= TIMES / MURAL ================= -->
-  <div class="screen" id="screen-times">
-    <div class="section">
-      <div class="section-head"><h2>Mural de times</h2></div>
-      <p class="section-lead">Toque no emblema de um time pra enviar o escudo do seu clube.</p>
-      <div class="pill-row" id="muralCatFilter"></div>
-      <div class="mural-grid" id="muralGrid"></div>
-    </div>
-  </div>
+  <!-- ===== TIMES ===== -->
+  <section class="screen" id="screen-times">
+    <div class="sechead"><h2>Times</h2><span class="sub">toque em "enviar escudo" para colocar o escudo do seu clube</span></div>
+    <div class="filters" id="muralCatFilter"></div>
+    <div class="mural-grid" id="muralGrid"></div>
+  </section>
 
-  <!-- ================= REGULAMENTO ================= -->
-  <div class="screen" id="screen-regulamento">
-    <div class="section">
-      <div class="section-head"><h2>Regulamento</h2></div>
-      <details class="panel-card" open>
-        <summary>Categorias e times</summary>
-        <div class="body"><ul>
-          <li><b>Masculino Adulto</b> — 15 times</li>
-          <li><b>Feminino Adulto</b> — 6 times</li>
-          <li><b>Vets +35</b> — 6 times</li>
-          <li><b>Universitário Masculino</b> — 5 times</li>
-          <li><b>Juvenil</b> — M17 (2 times), F15 (2 times), M13 (3 times)</li>
-        </ul></div>
-      </details>
-      <details class="panel-card" open>
-        <summary>Formato por categoria</summary>
-        <div class="body"><ul>
-          <li><b>Masculino Adulto</b> (sáb e dom): <b>Sábado:</b> 5 grupos de 3 times (A a E), todos contra todos, 2 jogos por time, e em seguida as oitavas (3 jogos por time no dia). <b>Domingo:</b> quartas, semifinais, finais e as demais taças. Os 15 times entram num ranking único (vitória 3 pontos, empate 2, derrota 1; desempate por saldo de pontos limitado a ±20 por jogo, pontos marcados e ranking do sorteio). <b>Ouro:</b> 1º, 2º e 3º do ranking vão direto às quartas; do 4º ao 13º jogam as oitavas ainda no sábado (4º×13º, 5º×12º, 6º×11º, 7º×10º, 8º×9º) e os 5 vencedores completam as quartas, com semifinais, 3º lugar e final. <b>Prata:</b> os 4 perdedores das quartas do Ouro, com semifinais, 3º lugar e final. <b>Bronze:</b> os 4 melhores perdedores das oitavas, com semifinais (1º×4º e 2º×3º), 3º lugar e final. <b>Shield:</b> o 5º perdedor das oitavas e o 14º e 15º do ranking, em triangular no domingo; o 14º e o 15º jogam entre si no sábado, e esse jogo vale como confronto direto no desempate do triangular. Cada time faz de 5 a 6 jogos no torneio.</li>
-          <li><b>Feminino Adulto</b> (sáb e dom): todos contra todos, com final entre as 2 primeiras.</li>
-          <li><b>Vets +35</b> (sáb): 2 grupos de 3, semifinais, final e disputa de 3º lugar. Os 3º colocados de cada grupo disputam 5º e 6º lugar em jogo único.</li>
-          <li><b>Universitário Masculino</b> (dom): todos contra todos, pontos corridos.</li>
-          <li><b>Juvenil M17</b> e <b>F15</b> (dom): melhor de 3 jogos.</li>
-          <li><b>Juvenil M13</b> (dom): todos contra todos, turno único.</li>
-        </ul></div>
-      </details>
-      <details class="panel-card">
-        <summary>Sorteio e cabeças de chave</summary>
-        <div class="body">O sorteio é feito apenas no Masculino Adulto e nos Vets +35. Os cabeças de chave são definidos pela pontuação (pódios) de cada time nas últimas 5 edições do Lions. O time da casa (SPAC) sai em um pote só dele, direto no Grupo A, nas duas categorias. Masculino Adulto: depois seguem os cabeças de chave Cruzeirinho, Golden Caps, Wellington e Cansaders, nos grupos B a E, nessa ordem. Vets +35: PSP no Grupo B. Os demais times são sorteados nos grupos, com o objetivo de manter os grupos equilibrados.</div>
-      </details>
-      <details class="panel-card">
-        <summary>Súmula — Masculino Adulto, Feminino Adulto e Juvenil</summary>
-        <div class="body"><ul><li>Até 14 atletas inscritos por equipe</li><li>12 relacionados por jogo</li><li>1 súmula por jogo</li></ul></div>
-      </details>
-      <details class="panel-card">
-        <summary>Súmula — Vets +35</summary>
-        <div class="body"><ul><li>Até 18 atletas inscritos</li><li>Todos podem entrar em súmula</li><li>1 súmula por dia</li></ul></div>
-      </details>
-      <details class="panel-card">
-        <summary>Súmula — Universitário</summary>
-        <div class="body"><ul><li>Até 15 atletas inscritos</li><li>Todos podem entrar em súmula</li><li>1 súmula por dia</li></ul></div>
-      </details>
-      <details class="panel-card">
-        <summary>Alimentação no evento</summary>
-        <div class="body">Pacote de inscrição com ou sem almoço. Praça de alimentação e terceiro tempo com o COA (bar e parrilla) abertos para compra avulsa.</div>
-      </details>
-    </div>
-  </div>
-
-  <!-- ================= SÚMULA ================= -->
-  <div class="screen" id="screen-sumula">
-    <div class="section">
-      <div class="section-head"><h2>Enviar súmula</h2></div>
-      <p class="section-lead">Preencha e envie antes do jogo. Cai direto no painel da organização.</p>
+  <!-- ===== SÚMULA ===== -->
+  <section class="screen" id="screen-sumula">
+    <div class="sechead"><h2>Enviar súmula</h2></div>
+    <div class="form">
+      <p class="sub2">Preencha e envie antes do jogo. Cai direto no painel da organização.</p>
       <div class="field"><label>Time</label><select id="fSumTeam"></select></div>
       <div class="field-grid2">
         <div class="field"><label>Data do jogo</label>
@@ -205,51 +130,39 @@
       </div>
       <button class="btn btn-block" id="btnSendSumula">Enviar súmula</button>
       <div class="msg" id="sumulaMsg"></div>
-      <hr class="div">
-      <h2 style="font-size:14px;margin-bottom:10px;">Minhas súmulas enviadas</h2>
-      <div id="mySumulasList" class="rowlist"><p class="empty">Depois de enviar, suas súmulas aparecem aqui.</p></div>
+      <div class="sechead" style="margin-top:40px"><h2 style="font-size:1.6rem">Minhas súmulas</h2></div>
+      <div id="mySumulasList"><p class="empty">Depois de enviar, suas súmulas aparecem aqui.</p></div>
     </div>
-  </div>
+  </section>
 
-  <!-- ================= AVISOS ================= -->
-  <div class="screen" id="screen-avisos">
-    <div class="section">
-      <div class="section-head"><h2>Avisos</h2></div>
-      <div id="annList"></div>
-    </div>
-  </div>
+  <!-- ===== AVISOS ===== -->
+  <section class="screen" id="screen-avisos">
+    <div class="sechead"><h2>Avisos</h2></div>
+    <div id="annList"></div>
+  </section>
 
-</div>
+  <footer class="site">SPAC Lions SVNS 2026 · 12 e 13 de dezembro<br>SPAC — Av. Atlântica, 1448, São Paulo</footer>
+</main>
 
-<!-- crest upload modal -->
 <div class="sheet" id="crestSheet">
   <div class="sheet-box">
-    <div class="sheet-head"><h3>Enviar escudo do time</h3><button class="sheet-close" id="crestClose">&times;</button></div>
-    <p class="section-lead" id="crestTeamLabel" style="margin-top:0;"></p>
+    <div class="sheet-head"><h3>Enviar escudo</h3><button class="sheet-close" id="crestClose" aria-label="Fechar">&times;</button></div>
+    <p class="sub2" id="crestTeamLabel"></p>
     <div class="field"><input type="file" id="crestFile" accept="image/*"></div>
     <button class="btn btn-block" id="crestSubmit">Enviar escudo</button>
     <div class="msg" id="crestMsg"></div>
   </div>
 </div>
 
-<nav class="bottom-nav" id="bottomNav">
-  <button class="bn-btn active" data-tab="inicio"><svg class="ico"><use href="#i-home"/></svg><span class="bn-label">Início</span></button>
-  <button class="bn-btn" data-tab="cronograma"><svg class="ico"><use href="#i-calendar"/></svg><span class="bn-label">Jogos</span></button>
-  <button class="bn-btn" data-tab="grupos"><svg class="ico"><use href="#i-trophy"/></svg><span class="bn-label">Grupos</span></button>
-  <button class="bn-btn" data-tab="placares"><svg class="ico"><use href="#i-live"/></svg><span class="bn-label">Placar</span></button>
-  <button class="bn-btn" id="moreNavBtn"><svg class="ico"><use href="#i-more"/></svg><span class="bn-label">Mais</span></button>
-</nav>
-
 <div class="sheet" id="moreSheet">
   <div class="sheet-box">
-    <div class="sheet-head"><h3>Mais opções</h3><button class="sheet-close" id="moreClose">&times;</button></div>
-    <button class="sheet-item" data-goto="regulamento"><svg class="ico"><use href="#i-list"/></svg>Regulamento</button>
-    <button class="sheet-item" data-goto="campos"><svg class="ico"><use href="#i-board"/></svg>Jogos ao vivo</button>
-    <button class="sheet-item" data-goto="mapa"><svg class="ico"><use href="#i-pin"/></svg>Mapa do clube</button>
-    <button class="sheet-item" data-goto="artilharia"><svg class="ico"><use href="#i-target"/></svg>Artilharia</button>
-    <button class="sheet-item" data-goto="times"><svg class="ico"><use href="#i-shirt"/></svg>Times</button>
-    <button class="sheet-item" data-goto="sumula"><svg class="ico"><use href="#i-clipboard"/></svg>Enviar súmula</button>
-    <button class="sheet-item" data-goto="avisos"><svg class="ico"><use href="#i-megaphone"/></svg>Avisos</button>
+    <div class="sheet-head"><h3>Mais</h3><button class="sheet-close" id="moreClose" aria-label="Fechar">&times;</button></div>
+    <button class="sheet-item" data-go="#/agenda"><svg class="ico"><use href="#i-calendar"/></svg>Agenda completa</button>
+    <button class="sheet-item" data-go="#/mapa"><svg class="ico"><use href="#i-pin"/></svg>Mapa do clube</button>
+    <button class="sheet-item" data-go="#/times"><svg class="ico"><use href="#i-shirt"/></svg>Times e escudos</button>
+    <button class="sheet-item" data-go="#/artilharia"><svg class="ico"><use href="#i-target"/></svg>Artilharia</button>
+    <button class="sheet-item" data-go="#/sumula"><svg class="ico"><use href="#i-clipboard"/></svg>Enviar súmula</button>
+    <button class="sheet-item" data-go="#/avisos"><svg class="ico"><use href="#i-megaphone"/></svg>Avisos</button>
   </div>
 </div>
 

@@ -1,126 +1,375 @@
 import {
   collection, doc, addDoc, updateDoc, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { db, CATS, EVENT_DATE, SLOT_MIN } from "./firebase-init.js";
+import { db, EVENT_DATE } from "./firebase-init.js";
+import { createEngine } from "./engine.js";
+import { REGS } from "./regs.js";
 
-// ---------- state ----------
+// ---------- categorias e campos ----------
+const CATS_UI = [
+  { slug:'masculino',     cat:'Masculino Adulto',        tab:'Masculino',     l1:'Masculino',     l2:'Adulto' },
+  { slug:'feminino',      cat:'Feminino Adulto',         tab:'Feminino',      l1:'Feminino',      l2:'Adulto' },
+  { slug:'vets',          cat:'Vets',                    tab:'Vets +35',      l1:'Vets',          l2:'+35' },
+  { slug:'universitario', cat:'Universitário Masculino', tab:'Universitário', l1:'Universitário', l2:'Masculino' },
+  { slug:'m17',           cat:'Juvenil M17',             tab:'M17',           l1:'Juvenil',       l2:'M17' },
+  { slug:'f15',           cat:'Juvenil F15',             tab:'F15',           l1:'Juvenil',       l2:'F15' },
+  { slug:'m13',           cat:'Juvenil M13',             tab:'M13',           l1:'Juvenil',       l2:'M13' }
+];
+const CATS = CATS_UI.map(c => c.cat);
 const FIELDS = ['Grand Stand', 'Campo 2'];
-let TEAMS = [], MATCHES = [], ANNOUNCEMENTS = [], SCORERS = [], SUMULAS = [];
-let filters = { cronoDay:'all', cronoCat:'all', gruposCat:CATS[0], placaresCat:'all', muralCat:'all', artCat:'all', camposField:FIELDS[0], camposDay:'all' };
+const FIELD_NAME = { 'Grand Stand':'Main Ground', 'Campo 2':'Lions Field' };
+const DAY_NAME = { '2026-12-12':'Sáb', '2026-12-13':'Dom' };
+const DAY_LONG = { '2026-12-12':'Sábado 12/12', '2026-12-13':'Domingo 13/12' };
+
+// ---------- estado ----------
+let TEAMS_DB = [], MATCHES_DB = [], ANNOUNCEMENTS = [], SCORERS = [], SUMULAS = [];
+let STATIC = null, SEED = [];
+let TEAMS = [], MATCHES = [], ENG = null, DELAYS = {};
+let filters = { agDay:'all', agCat:'all', agCampo:'all', artCat:'all', muralCat:'all' };
 let crestTargetTeamId = null;
 
-function crestHtml(team){
-  if(!team) return '';
-  if(team.logoUrl) return `<img src="${team.logoUrl}">`;
-  return escapeHtml((team.name||'').slice(0,2).toUpperCase());
-}
-
-function teamName(id, fallback){
-  const t = TEAMS.find(t=>t.id===id);
-  return t ? t.name : (fallback || 'A definir');
-}
-function escapeHtml(s){
-  return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-// Nome de exibição do campo (o valor salvo no banco continua "Grand Stand"/"Campo 2" pra não quebrar jogos já cadastrados).
-const CAMPO_NAMES = { 'Grand Stand':{name:'Main Ground', sub:'Campo 1'}, 'Campo 2':{name:'Lions Field', sub:'Campo 2'} };
-// Valores antigos/digitados à mão ("Campo 1", "campo 1", "Grandstand"...) viram o valor canônico.
+// ---------- utilidades ----------
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function normalizeCampo(campo){
-  const k = String(campo||'').trim().toLowerCase().replace(/\s+/g,'');
+  const k = String(campo || '').trim().toLowerCase().replace(/\s+/g, '');
   if(['campo1','grandstand','grandground','mainground'].includes(k)) return 'Grand Stand';
   if(['campo2','lionsfield'].includes(k)) return 'Campo 2';
-  return campo||'';
+  return campo || '';
 }
-function campoLabel(campo){
-  const c = CAMPO_NAMES[normalizeCampo(campo)];
-  return c ? `${c.name} (${c.sub})` : (campo||'');
-}
-// versão em HTML: nome do campo em destaque, "(Campo N)" menor e discreto ao lado.
-function campoLabelHtml(campo){
-  const c = CAMPO_NAMES[normalizeCampo(campo)];
-  if(!c) return escapeHtml(campo||'');
-  return `${escapeHtml(c.name)} <span class="campo-sub">(${escapeHtml(c.sub)})</span>`;
-}
-function fmtTime(ts){
-  if(!ts) return '';
-  const d = new Date(ts);
-  return d.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-}
-function fmtHM(ts){
-  if(!ts) return '--:--';
-  return new Date(ts).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
-}
-// Converte "data" (YYYY-MM-DD) + "horario" (HH:MM) cadastrados no jogo pra timestamp.
+const fieldName = c => FIELD_NAME[normalizeCampo(c)] || c || '';
+function fmtTime(ts){ return ts ? new Date(ts).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : ''; }
+function fmtHM(ts){ return ts ? new Date(ts).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }) : '--:--'; }
 function matchTimestamp(dataStr, horarioStr){
   if(!dataStr || !horarioStr) return null;
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(horarioStr).trim());
   if(!m) return null;
-  const d = new Date(dataStr+'T00:00:00-03:00');
-  d.setHours(parseInt(m[1],10), parseInt(m[2],10), 0, 0);
+  const d = new Date(dataStr + 'T00:00:00-03:00');
+  d.setHours(parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
   return d.getTime();
 }
-// Calcula, por campo, o atraso acumulado a partir dos jogos que já tiveram
-// startedAt registrado (botão "Iniciar jogo" no admin) e projeta o horário
-// previsto dos jogos seguintes que ainda não começaram naquele campo.
+const byTime = (a, b) => (a.data || '').localeCompare(b.data || '') || (a.horario || '').localeCompare(b.horario || '');
+function teamName(id, fallback){ const t = TEAMS.find(t => t.id === id); return t ? t.name : (fallback || 'A definir'); }
+
+// Atraso acumulado por campo: usa o início real (startedAt) dos jogos já começados
+// e projeta o horário dos próximos no mesmo campo.
 function computeFieldDelays(){
   const out = {};
-  FIELDS.forEach(field=>{
-    const list = MATCHES.filter(m=>normalizeCampo(m.campo)===field)
-      .sort((a,b)=>(a.data||'').localeCompare(b.data||'')||(a.horario||'').localeCompare(b.horario||''));
-    let cursorDelayMs = 0;
-    list.forEach(m=>{
-      const schedTs = matchTimestamp(m.data, m.horario);
+  FIELDS.forEach(field => {
+    const list = MATCHES.filter(m => normalizeCampo(m.campo) === field).sort(byTime);
+    let cursor = 0;
+    list.forEach(m => {
+      const sched = matchTimestamp(m.data, m.horario);
       if(m.startedAt){
-        const actualDelayMs = m.startedAt - (schedTs ?? m.startedAt);
-        cursorDelayMs = Math.max(0, actualDelayMs);
-        out[m.id] = { delayMin: Math.round(cursorDelayMs/60000), estimatedTs: m.startedAt, scheduledTs: schedTs, manual:false };
+        cursor = Math.max(0, m.startedAt - (sched ?? m.startedAt));
+        out[m.id] = { delayMin: Math.round(cursor / 60000), estimatedTs: m.startedAt };
       } else if(m.horarioManual){
-        // ajuste manual do organizador (sobrepõe o cálculo automático em caso de desencontro)
-        const manualDelayMs = m.horarioManual - (schedTs ?? m.horarioManual);
-        cursorDelayMs = Math.max(0, manualDelayMs);
-        out[m.id] = { delayMin: Math.round(cursorDelayMs/60000), estimatedTs: m.horarioManual, scheduledTs: schedTs, manual:true };
+        cursor = Math.max(0, m.horarioManual - (sched ?? m.horarioManual));
+        out[m.id] = { delayMin: Math.round(cursor / 60000), estimatedTs: m.horarioManual };
       } else {
-        const estimatedTs = schedTs!=null ? schedTs + cursorDelayMs : null;
-        out[m.id] = { delayMin: Math.round(cursorDelayMs/60000), estimatedTs, scheduledTs: schedTs, manual:false };
+        out[m.id] = { delayMin: Math.round(cursor / 60000), estimatedTs: sched != null ? sched + cursor : null };
       }
     });
   });
   return out;
 }
 
-// ---------- navigation ----------
-const MORE_TABS = ['regulamento','artilharia','times','sumula','avisos','campos','mapa'];
-// o card de contagem/placar ao vivo só faz sentido na home e nas telas de jogos/placar
-const NOW_CARD_TABS = ['inicio','placares','campos'];
-function goToTab(tab){
-  document.querySelectorAll('.screen').forEach(s=> s.classList.toggle('active', s.id==='screen-'+tab));
-  document.querySelectorAll('.bn-btn[data-tab]').forEach(b=> b.classList.toggle('active', b.dataset.tab===tab));
-  const moreBtn = document.getElementById('moreNavBtn');
-  if(moreBtn) moreBtn.classList.toggle('active', MORE_TABS.includes(tab) && !['cronograma','grupos','placares','inicio'].includes(tab));
-  const nowCard = document.getElementById('nowCard');
-  document.body.classList.toggle('on-map', tab==='mapa');
-  if(nowCard) nowCard.style.display = NOW_CARD_TABS.includes(tab) ? '' : 'none';
-  window.scrollTo({top:0});
+// ---------- dados efetivos: Firestore manda; sem Firestore, usa os dados estáticos ----------
+function groupOf(cat, name){
+  const g = STATIC && STATIC.groups && STATIC.groups[cat];
+  if(!g) return null;
+  for(const k in g) if(g[k].includes(name)) return k;
+  return null;
 }
-document.querySelectorAll('.bn-btn[data-tab]').forEach(btn=>{
-  btn.addEventListener('click', ()=> goToTab(btn.dataset.tab));
-});
-document.getElementById('moreNavBtn').addEventListener('click', ()=> document.getElementById('moreSheet').classList.add('open'));
-document.getElementById('moreClose').addEventListener('click', ()=> document.getElementById('moreSheet').classList.remove('open'));
-document.querySelectorAll('[data-goto]').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    goToTab(btn.dataset.goto);
-    document.getElementById('moreSheet').classList.remove('open');
+function rebuild(){
+  const base = TEAMS_DB.length ? TEAMS_DB : SEED.map(t => ({ ...t, id:'seed|' + t.categoria + '|' + t.name }));
+  TEAMS = base.map(t => ({ ...t, grupo: t.grupo || groupOf(t.categoria, t.name) }));
+  if(MATCHES_DB.length){
+    MATCHES = MATCHES_DB.map(m => ({ ...m, refA:m.refA || null, refB:m.refB || null }));
+  } else {
+    MATCHES = ((STATIC && STATIC.matches) || []).map(m => ({
+      id:'static|' + m.key, key:m.key, categoria:m.categoria, fase:m.fase, rotulo:m.rotulo, data:m.data,
+      horario:m.horario, campo:m.campo, cond:!!m.cond, status:'agendado', scoreA:null, scoreB:null,
+      refA:m.a.startsWith('@') ? m.a : null, refB:m.b.startsWith('@') ? m.b : null,
+      teamAName:m.a.startsWith('@') ? null : m.a, teamBName:m.b.startsWith('@') ? null : m.b }));
+  }
+  ENG = createEngine(TEAMS, MATCHES);
+  // jogo 3 da série melhor de 3 some quando a série já foi decidida
+  MATCHES = MATCHES.filter(m => {
+    if(!m.cond) return true;
+    const s = ENG.series(m.categoria);
+    return !(s && s.decided && m.status === 'agendado');
   });
-});
-// ---------- mapa do clube: toca num campo e vai direto pros jogos ao vivo dele ----------
-document.querySelectorAll('.map-hotspot').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    filters.camposField = btn.dataset.campo;
-    renderAll();
-    goToTab('campos');
+  DELAYS = computeFieldDelays();
+}
+
+// ---------- peças visuais ----------
+function crest(team){
+  if(!team) return '<span class="crest none"></span>';
+  if(team.logoUrl) return `<span class="crest"><img src="${esc(team.logoUrl)}" alt=""></span>`;
+  return `<span class="crest">${esc((team.name || '').slice(0, 2).toUpperCase())}</span>`;
+}
+function sideHtml(s, right){
+  return `<div class="tm${right ? ' r' : ''}${s.team ? '' : ' pend'}">${crest(s.team)}<span>${esc(s.label)}</span></div>`;
+}
+function scoreHtml(m){
+  if(m.status === 'agendado') return '<div class="sc x">vs</div>';
+  return `<div class="sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>`;
+}
+function matchRow(m, o = {}){
+  const s = ENG.sides(m);
+  const live = m.status === 'ao_vivo', done = m.status === 'encerrado';
+  const d = DELAYS[m.id];
+  let when = esc(m.horario || '--:--');
+  let small = o.day ? (DAY_NAME[m.data] || '') : '';
+  if(m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs){
+    small = `<span class="late">prev. ${fmtHM(d.estimatedTs)}</span>`;
+  } else if(live && m.startedAt){
+    small = `início ${fmtHM(m.startedAt)}`;
+  }
+  const meta = [];
+  if(live) meta.push('<span class="dot live"></span><b>Ao vivo</b>');
+  else if(done) meta.push('<span class="dot done"></span>Encerrado');
+  if(o.cat) meta.push(`<b>${esc(catShort(m.categoria))}</b>`);
+  meta.push(esc(m.rotulo || ''));
+  if(o.field !== false && m.campo) meta.push(esc(fieldName(m.campo)));
+  return `<div class="m${live ? ' live' : ''}">
+    <div class="when">${when}${small ? `<small>${small}</small>` : ''}</div>
+    <div class="body"><div class="vs">${sideHtml(s.A)}${scoreHtml(m)}${sideHtml(s.B, true)}</div>
+    <div class="meta">${meta.filter(Boolean).join('<span>·</span>')}</div></div></div>`;
+}
+function catShort(cat){ const c = CATS_UI.find(c => c.cat === cat); return c ? c.tab : cat; }
+
+function winnerOf(m){
+  if(!m || m.status !== 'encerrado' || m.scoreA == null || m.scoreB == null || m.scoreA === m.scoreB) return null;
+  const s = ENG.sides(m);
+  return (m.scoreA > m.scoreB ? s.A : s.B).team || null;
+}
+
+// ---------- INÍCIO ----------
+function renderCountdown(){
+  const diff = EVENT_DATE - new Date();
+  const el = document.getElementById('countRow');
+  if(diff <= 0){ el.innerHTML = '<div><b>Hoje</b><span>é dia de rugby</span></div>'; return; }
+  const days = Math.floor(diff / 86400000), hrs = Math.floor((diff % 86400000) / 3600000);
+  el.innerHTML = `<div><b>${days}</b><span>dias</span></div><div><b>${hrs}</b><span>horas</span></div>`;
+}
+function renderInicio(){
+  renderCountdown();
+  const live = MATCHES.filter(m => m.status === 'ao_vivo');
+  const sec = document.getElementById('liveSec');
+  sec.style.display = live.length ? '' : 'none';
+  document.getElementById('liveBox').innerHTML = live.map(m => {
+    const s = ENG.sides(m);
+    return `<div class="livecard"><div class="top2"><span class="dot live"></span>${esc(fieldName(m.campo))} · ${esc(catShort(m.categoria))}</div>
+      <div class="vs">${sideHtml(s.A)}<div class="sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>${sideHtml(s.B, true)}</div>
+      <div class="meta" style="justify-content:center">${esc(m.rotulo || '')}</div></div>`;
+  }).join('');
+
+  document.getElementById('nextFields').innerHTML = FIELDS.map(f => {
+    const list = MATCHES.filter(m => normalizeCampo(m.campo) === f && m.status === 'agendado').sort(byTime).slice(0, 5);
+    return `<div><div class="fhead"><h3>${FIELD_NAME[f]}</h3><span>${f === 'Grand Stand' ? 'campo 1 · transmissão' : 'campo 2'}</span></div>
+      <div class="mlist">${list.map(m => matchRow(m, { cat:true, day:true, field:false })).join('') || '<p class="empty">Nenhum jogo agendado.</p>'}</div></div>`;
+  }).join('');
+
+  const done = MATCHES.filter(m => m.status === 'encerrado').sort((a, b) => byTime(b, a)).slice(0, 6);
+  document.getElementById('lastResults').innerHTML = done.map(m => matchRow(m, { cat:true, day:true })).join('') || '<p class="empty">Os resultados aparecem aqui assim que os jogos terminarem.</p>';
+
+  document.getElementById('catGrid').innerHTML = CATS_UI.map(c => {
+    const n = TEAMS.filter(t => t.categoria === c.cat).length;
+    const days = [...new Set(MATCHES.filter(m => m.categoria === c.cat).map(m => DAY_NAME[m.data]))];
+    const dias = days.length === 2 ? 'sáb e dom' : (days[0] ? (days[0] === 'Sáb' ? 'sábado' : 'domingo') : '');
+    return `<button class="catcard" data-go="#/c/${c.slug}/grupos"><h3>${c.l1} ${c.l2}</h3><p>${n} times${dias ? ' · ' + dias : ''}</p></button>`;
+  }).join('');
+}
+
+// ---------- AGENDA ----------
+function renderAgenda(){
+  const f = document.getElementById('agendaFilters');
+  const chip = (key, val, label) => `<button class="chip${filters[key] === val ? ' on' : ''}" data-f="${key}" data-v="${esc(val)}">${label}</button>`;
+  f.innerHTML = chip('agDay', 'all', 'Os dois dias') + chip('agDay', '2026-12-12', 'Sábado 12/12') + chip('agDay', '2026-12-13', 'Domingo 13/12') +
+    `<select class="sel" data-fs="agCat"><option value="all">Todas as categorias</option>${CATS_UI.map(c => `<option value="${esc(c.cat)}"${filters.agCat === c.cat ? ' selected' : ''}>${esc(c.tab)}</option>`).join('')}</select>` +
+    `<select class="sel" data-fs="agCampo"><option value="all">Os dois campos</option>${FIELDS.map(x => `<option value="${x}"${filters.agCampo === x ? ' selected' : ''}>${FIELD_NAME[x]}</option>`).join('')}</select>`;
+  f.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filters[b.dataset.f] = b.dataset.v; renderAgenda(); });
+  f.querySelectorAll('[data-fs]').forEach(s => s.onchange = () => { filters[s.dataset.fs] = s.value; renderAgenda(); });
+
+  let list = MATCHES.slice();
+  if(filters.agDay !== 'all') list = list.filter(m => m.data === filters.agDay);
+  if(filters.agCat !== 'all') list = list.filter(m => m.categoria === filters.agCat);
+  if(filters.agCampo !== 'all') list = list.filter(m => normalizeCampo(m.campo) === filters.agCampo);
+  list.sort(byTime);
+  let last = null, html = '';
+  list.forEach(m => {
+    if(m.data !== last){ last = m.data; html += `<tr class="dh"><td colspan="4">${DAY_LONG[m.data] || m.data}</td></tr>`; }
+    const s = ENG.sides(m);
+    const d = DELAYS[m.id];
+    const h = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `${esc(m.horario)} → ${fmtHM(d.estimatedTs)}` : esc(m.horario || '--:--');
+    const placar = m.status === 'agendado' ? '' : ` &nbsp;<b>${m.scoreA ?? 0} – ${m.scoreB ?? 0}</b>`;
+    html += `<tr><td class="h">${h}</td><td class="f">${esc(fieldName(m.campo))}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g">${esc(s.A.label)} x ${esc(s.B.label)}${placar}</td></tr>`;
   });
+  document.getElementById('agendaBody').innerHTML = html || '<tr><td colspan="4" class="empty">Nenhum jogo encontrado.</td></tr>';
+}
+
+// ---------- CATEGORIA ----------
+function groupCard(title, rows, played){
+  return `<div class="gcard"><h3>${title}</h3><table class="tbl"><tr><th>Time</th><th>J</th><th>V</th><th>E</th><th>D</th><th>Sld</th><th>Pts</th></tr>
+    ${rows.map((r, i) => `<tr class="${r.team.name === 'Spac Rugby' ? 'home' : ''}"><td class="n"><div><span class="pos">${played ? i + 1 : '·'}</span>${crest(r.team)}<span>${esc(r.team.name)}</span></div></td>
+    <td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.saldo > 0 ? '+' : ''}${r.saldo}</td><td class="p">${r.pts}</td></tr>`).join('')}</table></div>`;
+}
+function stageBlock(cls, title, ms){
+  if(!ms.length) return '';
+  return `<div class="stage ${cls}${title ? '' : ' plain'}">${title ? `<h3>${title}</h3>` : ''}<div class="mlist">${ms.map(m => matchRow(m, { field:true, day:true })).join('')}</div></div>`;
+}
+function champBox(label, m){
+  const w = winnerOf(m);
+  return w ? `<div class="champ">${crest(w)}<div><span class="eyebrow">${label}</span><b>${esc(w.name)}</b></div></div>` : '';
+}
+function renderGroups(c){
+  const cat = c.cat;
+  const t = ENG.tables(cat);
+  const keys = Object.keys(t.groups);
+  const ms = MATCHES.filter(m => m.categoria === cat);
+  const nonGroup = ms.filter(m => m.fase !== 'grupo' || /^MA-EX$/.test(m.key || '')).sort(byTime);
+  let html = '';
+  if(c.slug === 'm17' || c.slug === 'f15'){
+    const s = ENG.series(cat);
+    if(!s) return '<p class="empty">Série ainda não cadastrada.</p>';
+    const A = { team:s.A, label:s.A ? s.A.name : '—' }, B = { team:s.B, label:s.B ? s.B.name : '—' };
+    const w = s.decided ? `<div class="champ">${crest(s.winner)}<div><span class="eyebrow">Campeão da série</span><b>${esc(s.winner.name)}</b></div></div>` : '';
+    return w + `<div class="series">${sideHtml(A)}<div class="w">${s.wins.a} – ${s.wins.b}<small>melhor de 3</small></div>${sideHtml(B, true)}</div>
+      <div class="stage"><h3>Jogos da série</h3><div class="mlist">${s.games.filter(g => MATCHES.includes(g) || !g.cond).map(g => matchRow(MATCHES.find(x => x.id === g.id) || g, {})).join('')}</div></div>`;
+  }
+  if(c.slug === 'masculino'){
+    html += champBox('Campeão do Ouro', ms.find(m => m.key === 'MA-OF')) + champBox('Campeão da Prata', ms.find(m => m.key === 'MA-PF')) + champBox('Campeão do Bronze', ms.find(m => m.key === 'MA-BF'));
+  } else if(c.slug === 'feminino'){ html += champBox('Campeã', ms.find(m => m.key === 'FA-F')); }
+  else if(c.slug === 'vets'){ html += champBox('Campeão', ms.find(m => m.key === 'VE-F')); }
+
+  if(keys.length === 0 || keys.every(k => !t.groups[k].length)) return html + '<p class="empty">Nenhum time cadastrado nessa categoria ainda.</p>';
+  const multi = keys.length > 1;
+  html += `<div class="sec"><div class="sechead"><h2>${multi ? 'Grupos' : 'Classificação'}</h2><span class="sub">vitória 3 · empate 2 · derrota 1</span></div>
+    <div class="groups">${keys.map(k => groupCard(multi ? `<small>GRUPO</small>${k}` : 'Tabela', t.groups[k], t.done > 0)).join('')}</div></div>`;
+
+  if(c.slug === 'masculino'){
+    const r = ENG.ranking(cat);
+    const played = t.done > 0;
+    html += `<div class="sec"><div class="sechead"><h2>Ranking único</h2><span class="sub">${t.complete ? 'definido' : 'parcial'}</span></div>`;
+    if(!played) html += '<p class="empty">O ranking dos 15 times aparece assim que os primeiros jogos de grupo terminarem. Os 3 primeiros vão direto às quartas do Ouro; do 4º ao 13º jogam as oitavas; 14º e 15º vão ao Shield.</p>';
+    else html += `<div class="rank"><table class="tbl"><tr><th>Time</th><th>Pts</th><th>Sld</th><th>PM</th><th style="text-align:left">Destino</th></tr>
+      ${r.list.map(x => { const z = x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['sh', 'Shield']; return `<tr><td class="n"><div><span class="pos">${x.pos}</span>${crest(x.team)}<span>${esc(x.team.name)}</span></div></td><td class="p">${x.pts}</td><td>${x.saldo > 0 ? '+' : ''}${x.saldo}</td><td>${x.pf}</td><td style="text-align:left"><span class="chipz ${z[0]}">${z[1]}</span></td></tr>`; }).join('')}</table></div>
+      <p class="note">Desempate: saldo de pontos (limitado a ±20 por jogo), pontos marcados e ranking do sorteio. ${t.complete ? 'Quando há empate que essas regras não resolvem, a organização define o confronto.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
+    html += '</div>';
+  }
+
+  if(nonGroup.length){
+    const pick = f => nonGroup.filter(f);
+    let stages = '';
+    if(c.slug === 'masculino'){
+      const tag = m => /^Ouro/.test(m.rotulo) ? 'ouro' : /^Prata/.test(m.rotulo) ? 'prata' : /^Bronze/.test(m.rotulo) ? 'bronze' : (m.fase === 'oitavas' ? 'oit' : 'shield');
+      stages = stageBlock('oit', 'Oitavas · sábado', pick(m => tag(m) === 'oit')) + stageBlock('ouro', 'Ouro', pick(m => tag(m) === 'ouro')) +
+        stageBlock('prata', 'Prata', pick(m => tag(m) === 'prata')) + stageBlock('bronze', 'Bronze', pick(m => tag(m) === 'bronze')) +
+        stageBlock('shield', 'Shield', pick(m => tag(m) === 'shield'));
+    } else {
+      stages = stageBlock('ouro', '', nonGroup);
+    }
+    html += `<div class="sec"><div class="sechead"><h2>Fase final</h2><span class="sub">os times entram sozinhos conforme os resultados</span></div><div class="stages">${stages}</div></div>`;
+  }
+  return html;
+}
+function renderCronoCat(c){
+  const ms = MATCHES.filter(m => m.categoria === c.cat).sort(byTime);
+  if(!ms.length) return '<p class="empty">Os jogos desta categoria aparecem aqui.</p>';
+  let last = null, html = '';
+  ms.forEach(m => { if(m.data !== last){ last = m.data; html += `<div class="dayhead">${DAY_LONG[m.data] || m.data}</div>`; } html += matchRow(m, {}); });
+  return `<div class="mlist">${html}</div>`;
+}
+function renderCat(slug, tab){
+  const c = CATS_UI.find(x => x.slug === slug);
+  const v = document.getElementById('catView');
+  if(!c){ v.innerHTML = '<p class="empty">Categoria não encontrada.</p>'; return; }
+  const teams = TEAMS.filter(t => t.categoria === c.cat);
+  const ms = MATCHES.filter(m => m.categoria === c.cat);
+  const days = [...new Set(ms.map(m => m.data))].sort().map(d => DAY_NAME[d]);
+  const dias = days.length === 2 ? 'Sáb e Dom' : (days[0] === 'Sáb' ? 'Sábado' : days[0] ? 'Domingo' : '');
+  const tabs = [['grupos', c.slug === 'm17' || c.slug === 'f15' ? 'Série' : 'Grupos'], ['jogos', 'Cronograma'], ['regras', 'Regulamento']];
+  const body = tab === 'jogos' ? renderCronoCat(c) : tab === 'regras' ? `<div class="reg">${REGS[slug]()}</div>` : renderGroups(c);
+  v.innerHTML = `<div class="cathead"><div class="eyebrow">Categoria</div><h1 class="big">${c.l1}<span>${c.l2}</span></h1>
+    <div class="facts"><span><b>${teams.length}</b>times</span><span><b>${ms.length}</b>jogos</span>${dias ? `<span><b>${dias}</b></span>` : ''}</div></div>
+    <div class="seg">${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-go="#/c/${slug}/${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+}
+
+// ---------- ARTILHARIA e TIMES ----------
+function filterChips(el, key, allLabel){
+  el.innerHTML = [`<button class="chip${filters[key] === 'all' ? ' on' : ''}" data-v="all">${allLabel}</button>`].concat(CATS_UI.map(c => `<button class="chip${filters[key] === c.cat ? ' on' : ''}" data-v="${esc(c.cat)}">${esc(c.tab)}</button>`)).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { filters[key] = b.dataset.v; route(); });
+}
+function renderArtilharia(){
+  filterChips(document.getElementById('artCatFilter'), 'artCat', 'Todas');
+  let list = SCORERS.slice();
+  if(filters.artCat !== 'all'){ const ids = TEAMS.filter(t => t.categoria === filters.artCat).map(t => t.id); list = list.filter(s => ids.includes(s.teamId)); }
+  list.sort((a, b) => (b.points || 0) - (a.points || 0));
+  document.getElementById('artList').innerHTML = list.map((s, i) => `<div class="art-row"><span class="r">${i + 1}</span><div>${esc(s.name)}<small>${esc(teamName(s.teamId))}</small></div><span class="p">${s.points || 0}</span></div>`).join('') || '<p class="empty">Nenhum ponto registrado ainda.</p>';
+}
+function renderMural(){
+  filterChips(document.getElementById('muralCatFilter'), 'muralCat', 'Todas');
+  let list = TEAMS.slice();
+  if(filters.muralCat !== 'all') list = list.filter(t => t.categoria === filters.muralCat);
+  list.sort((a, b) => a.name.localeCompare(b.name));
+  const el = document.getElementById('muralGrid');
+  el.innerHTML = list.map(t => `<div class="mural-card">${crest(t)}<div class="mural-name">${esc(t.name)}</div><div class="mural-cat">${esc(catShort(t.categoria))}</div>${String(t.id).startsWith('seed|') ? '' : `<button class="mural-upload" data-upload-crest="${t.id}">${t.logoUrl ? 'trocar escudo' : 'enviar escudo'}</button>`}</div>`).join('') || '<p class="empty">Nenhum time cadastrado ainda.</p>';
+  el.querySelectorAll('[data-upload-crest]').forEach(b => b.onclick = () => openCrestSheet(b.dataset.uploadCrest));
+}
+function renderAvisos(){
+  const sorted = ANNOUNCEMENTS.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const item = a => `<div class="ann"><div class="t">${fmtTime(a.createdAt)}</div><div class="x">${esc(a.text)}</div></div>`;
+  document.getElementById('annList').innerHTML = sorted.map(item).join('') || '<p class="empty">Nenhum aviso publicado ainda.</p>';
+  document.getElementById('homeAnn').innerHTML = sorted.slice(0, 2).map(item).join('') || '<p class="empty">Nenhum aviso por enquanto.</p>';
+}
+
+// ---------- navegação (hash) ----------
+function buildTabs(active){
+  const tabs = [{ h:'#/', l:'Início', k:'inicio' }].concat(CATS_UI.map(c => ({ h:`#/c/${c.slug}/grupos`, l:c.tab, k:c.slug })));
+  document.getElementById('cats').innerHTML = tabs.map(t => `<button class="cat-tab${t.k === active ? ' on' : ''}" data-go="${t.h}">${t.l}</button>`).join('');
+  const on = document.querySelector('#cats .on'); if(on && on.scrollIntoView) on.scrollIntoView({ block:'nearest', inline:'center' });
+}
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + id)); }
+let lastRouteKey = '';
+function route(){
+  const h = location.hash || '#/';
+  const [path, q] = h.slice(1).split('?');
+  const p = path.split('/').filter(Boolean);
+  const params = new URLSearchParams(q || '');
+  let screen = p[0] || 'inicio', active = 'inicio';
+  if(screen === 'c'){ screen = 'cat'; active = p[1]; }
+  else if(['agenda', 'mapa', 'times', 'artilharia', 'sumula', 'avisos'].includes(screen)) active = '';
+  else screen = 'inicio';
+  if(screen === 'agenda' && params.get('campo')) filters.agCampo = params.get('campo');
+  buildTabs(active);
+  show(screen);
+  if(screen === 'inicio') renderInicio();
+  else if(screen === 'agenda') renderAgenda();
+  else if(screen === 'cat') renderCat(p[1], p[2] || 'grupos');
+  else if(screen === 'artilharia') renderArtilharia();
+  else if(screen === 'times') renderMural();
+  else if(screen === 'avisos') renderAvisos();
+  else if(screen === 'sumula'){ fillSumTeamSelect(); renderMySumulas(); }
+  if(screen === 'inicio' || screen === 'avisos') renderAvisos();
+  document.body.classList.toggle('on-map', screen === 'mapa');
+  const key = h;
+  if(key !== lastRouteKey){ window.scrollTo({ top:0 }); lastRouteKey = key; }
+}
+window.addEventListener('hashchange', route);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if(!b) return;
+  document.getElementById('moreSheet').classList.remove('open');
+  location.hash = b.dataset.go;
 });
+document.getElementById('moreBtn').onclick = () => document.getElementById('moreSheet').classList.add('open');
+document.getElementById('moreClose').onclick = () => document.getElementById('moreSheet').classList.remove('open');
+// mapa: toque num campo abre a agenda daquele campo
+document.querySelectorAll('.map-hotspot').forEach(btn => btn.addEventListener('click', () => {
+  filters.agCampo = btn.dataset.campo; filters.agDay = 'all'; location.hash = '#/agenda?campo=' + encodeURIComponent(btn.dataset.campo);
+}));
+setInterval(() => { if(document.getElementById('screen-inicio').classList.contains('active')) renderCountdown(); }, 60000);
 
 // ---------- mapa do clube: zoom e pan (arrastar, beliscar, roda do mouse, duplo toque) ----------
 (function(){
@@ -288,268 +537,6 @@ document.querySelectorAll('.map-hotspot').forEach(btn=>{
   document.getElementById('mapZoomReset')?.addEventListener('click', reset);
 })();
 
-// ---------- countdown ----------
-function renderCountdown(){
-  const now = new Date();
-  const diff = EVENT_DATE - now;
-  const row = document.getElementById('countdownRow');
-  if(diff <= 0){
-    row.innerHTML = '<div class="now-pill" style="flex:none;padding:12px 22px;"><b>É hoje!</b><span>Bora</span></div>';
-    return;
-  }
-  const days = Math.floor(diff/86400000);
-  const hrs = Math.floor((diff%86400000)/3600000);
-  row.innerHTML = `<div class="now-pill"><b>${days}</b><span>dias</span></div><div class="now-pill"><b>${hrs}</b><span>horas</span></div>`;
-}
-renderCountdown();
-setInterval(renderCountdown, 60000);
-
-// ---------- filter pills ----------
-function buildPillRow(el, options, key, allLabel){
-  el.innerHTML = '';
-  const opts = allLabel ? [{v:'all',l:allLabel}, ...options.map(o=>({v:o,l:o}))] : options.map(o=>({v:o,l:o}));
-  opts.forEach(o=>{
-    const chip = document.createElement('button');
-    chip.className = 'pill' + (filters[key]===o.v ? ' active':'');
-    chip.textContent = o.l;
-    chip.onclick = ()=>{ filters[key]=o.v; renderAll(); };
-    el.appendChild(chip);
-  });
-}
-
-function faseLabel(f){
-  return {grupo:'Fase de grupos', oitavas:'Oitavas de final', quartas:'Quartas de final', semi:'Semifinal', terceiro:'3º lugar', final:'Final', prata:'Taça Prata', bronze:'Taça Bronze', shield:'Taça Shield'}[f] || f;
-}
-
-// ---------- CRONOGRAMA ----------
-function renderCronograma(){
-  buildPillRow(document.getElementById('cronoDayFilter'), ['2026-12-12','2026-12-13'], 'cronoDay', 'Todos os dias');
-  document.querySelectorAll('#cronoDayFilter .pill').forEach((chip,i)=>{
-    if(i>0) chip.textContent = i===1 ? 'Sáb 12/12' : 'Dom 13/12';
-  });
-  buildPillRow(document.getElementById('cronoCatFilter'), CATS, 'cronoCat', 'Todas as categorias');
-
-  let list = MATCHES.slice();
-  if(filters.cronoDay!=='all') list = list.filter(m=>m.data===filters.cronoDay);
-  if(filters.cronoCat!=='all') list = list.filter(m=>m.categoria===filters.cronoCat);
-  list.sort((a,b)=>(a.data||'').localeCompare(b.data||'')||(a.horario||'').localeCompare(b.horario||''));
-
-  const el = document.getElementById('cronoList');
-  if(list.length===0){ el.innerHTML = '<p class="empty">Nenhum jogo cadastrado ainda.</p>'; return; }
-  const delays = computeFieldDelays();
-  el.innerHTML = list.map(m=>{
-    const dot = m.status==='ao_vivo' ? 'live' : (m.status==='encerrado' ? 'done' : 'sched');
-    const scoreTxt = (m.status!=='agendado') ? `${m.scoreA??0} – ${m.scoreB??0}` : '';
-    const d = delays[m.id];
-    const delayTag = (m.status==='agendado' && d && d.delayMin>0) ? ` <span class="delay-tag">atraso ~${d.delayMin}min</span>` : '';
-    return `<div class="match-row">
-      <div class="mtime">${m.horario||'--:--'}<span class="d">${m.data==='2026-12-13'?'Dom':'Sáb'}</span></div>
-      <div class="mmid">
-        <div class="mteams"><span class="status-dot ${dot}"></span>${teamName(m.teamAId,m.teamAName)} x ${teamName(m.teamBId,m.teamBName)}</div>
-        <div class="mmeta">${m.categoria} · ${(m.rotulo||faseLabel(m.fase))}${m.campo?(' · '+campoLabelHtml(m.campo)):''}${delayTag}</div>
-      </div>
-      <div class="mscore">${scoreTxt}</div>
-    </div>`;
-  }).join('');
-}
-
-// ---------- GRUPOS ----------
-function computeStandings(categoria){
-  const teams = TEAMS.filter(t=>t.categoria===categoria);
-  const groupMatches = MATCHES.filter(m=>m.categoria===categoria && m.fase==='grupo' && m.status==='encerrado');
-  const groups = {};
-  teams.forEach(t=>{
-    const g = t.grupo || 'Único';
-    if(!groups[g]) groups[g] = {};
-    groups[g][t.id] = { id:t.id, name:t.name, pts:0, v:0, e:0, d:0, pf:0, pc:0 };
-  });
-  groupMatches.forEach(m=>{
-    const tA = teams.find(t=>t.id===m.teamAId), tB = teams.find(t=>t.id===m.teamBId);
-    if(!tA || !tB) return;
-    const gA = tA.grupo || 'Único';
-    const rowA = groups[gA] && groups[gA][tA.id], rowB = groups[gA] && groups[gA][tB.id];
-    if(!rowA || !rowB) return;
-    rowA.pf += m.scoreA||0; rowA.pc += m.scoreB||0;
-    rowB.pf += m.scoreB||0; rowB.pc += m.scoreA||0;
-    if(m.scoreA>m.scoreB){ rowA.v++; rowA.pts+=3; rowB.d++; }
-    else if(m.scoreB>m.scoreA){ rowB.v++; rowB.pts+=3; rowA.d++; }
-    else { rowA.e++; rowB.e++; rowA.pts++; rowB.pts++; }
-  });
-  const out = {};
-  Object.keys(groups).forEach(g=>{
-    out[g] = Object.values(groups[g]).sort((a,b)=> b.pts-a.pts || (b.pf-b.pc)-(a.pf-a.pc));
-  });
-  return out;
-}
-function renderGrupos(){
-  buildPillRow(document.getElementById('gruposCatFilter'), CATS, 'gruposCat', null);
-  const cat = filters.gruposCat;
-  const standings = computeStandings(cat);
-  const area = document.getElementById('standingsArea');
-  const groupKeys = Object.keys(standings);
-  if(groupKeys.length===0 || groupKeys.every(g=>standings[g].length===0)){
-    area.innerHTML = '<p class="empty">Nenhum time cadastrado nessa categoria ainda.</p>';
-  } else {
-    area.innerHTML = groupKeys.map(g=>`
-      <h2 style="font-size:13px;margin:14px 0 8px;color:var(--dim);">Grupo ${g}</h2>
-      <table class="std">
-        <tr><th>Time</th><th class="num">P</th><th class="num">V</th><th class="num">E</th><th class="num">D</th><th class="num">Saldo</th></tr>
-        ${standings[g].map(r=>`<tr><td class="team">${escapeHtml(r.name)}</td><td class="num">${r.pts}</td><td class="num">${r.v}</td><td class="num">${r.e}</td><td class="num">${r.d}</td><td class="num">${r.pf-r.pc}</td></tr>`).join('')}
-      </table>`).join('');
-  }
-  const bracket = MATCHES.filter(m=>m.categoria===cat && m.fase!=='grupo').sort((a,b)=>
-    ['oitavas','quartas','semi','terceiro','final','prata','bronze','shield'].indexOf(a.fase)-['oitavas','quartas','semi','terceiro','final','prata','bronze','shield'].indexOf(b.fase));
-  const bEl = document.getElementById('bracketArea');
-  if(bracket.length===0){ bEl.innerHTML = '<p class="empty">Mata-mata ainda não definido.</p>'; return; }
-  bEl.innerHTML = `<div class="rowlist">${bracket.map(m=>{
-    const scoreTxt = (m.status!=='agendado') ? `${m.scoreA??0} – ${m.scoreB??0}` : (m.horario||'');
-    return `<div class="match-row"><div class="mmid"><div class="mteams">${teamName(m.teamAId,m.teamAName)} x ${teamName(m.teamBId,m.teamBName)}</div><div class="mmeta">${(m.rotulo||faseLabel(m.fase))}</div></div><div class="mscore">${scoreTxt}</div></div>`;
-  }).join('')}</div>`;
-}
-
-// ---------- PLACARES ----------
-function renderPlacares(){
-  buildPillRow(document.getElementById('placaresCatFilter'), CATS, 'placaresCat', 'Todas as categorias');
-  let list = MATCHES.filter(m=>m.status!=='agendado');
-  if(filters.placaresCat!=='all') list = list.filter(m=>m.categoria===filters.placaresCat);
-  list.sort((a,b)=>(b.status==='ao_vivo')-(a.status==='ao_vivo') || (b.data||'').localeCompare(a.data||''));
-  const el = document.getElementById('placaresList');
-  if(list.length===0){ el.innerHTML = '<p class="empty">Nenhum resultado ainda.</p>'; return; }
-  el.innerHTML = list.map(m=>{
-    const dot = m.status==='ao_vivo' ? 'live' : 'done';
-    const tag = m.status==='ao_vivo' ? '<span class="badge badge-live">AO VIVO</span>' : '<span class="badge badge-good">ENCERRADO</span>';
-    return `<div class="match-row">
-      <div class="mmid">
-        <div class="mteams"><span class="status-dot ${dot}"></span>${teamName(m.teamAId,m.teamAName)} x ${teamName(m.teamBId,m.teamBName)}</div>
-        <div class="mmeta">${m.categoria} · ${(m.rotulo||faseLabel(m.fase))} ${tag}</div>
-      </div>
-      <div class="mscore">${m.scoreA??0} – ${m.scoreB??0}</div>
-    </div>`;
-  }).join('');
-
-  renderHomeLive();
-}
-
-// Placar ao vivo em destaque na home: quando há jogo rolando, esse espaço
-// vira o telão (emblema, placar, bolinha vermelha piscando) e some com a
-// contagem regressiva — que deixa de fazer sentido com o evento já rolando.
-function renderHomeLive(){
-  const liveOnes = MATCHES.filter(m=>m.status==='ao_vivo');
-  const strip = document.getElementById('liveStrip');
-  const countdown = document.getElementById('countdownRow');
-  if(liveOnes.length===0){
-    strip.style.display='none'; strip.innerHTML='';
-    countdown.style.display='flex';
-    return;
-  }
-  countdown.style.display='none';
-  strip.style.display='flex';
-  strip.innerHTML = liveOnes.map(m=>{
-    const tA = TEAMS.find(t=>t.id===m.teamAId), tB = TEAMS.find(t=>t.id===m.teamBId);
-    return `<div class="live-chip">
-      <div class="lc-top"><span class="now-live-dot"></span><span class="lc-field">${m.campo ? campoLabelHtml(m.campo) : 'Ao vivo'}</span></div>
-      <div class="lc-vs">
-        <div class="lc-team"><div class="lc-crest">${crestHtml(tA)}</div><span>${teamName(m.teamAId,m.teamAName)}</span></div>
-        <div class="lc-score">${m.scoreA??0}<span>–</span>${m.scoreB??0}</div>
-        <div class="lc-team"><div class="lc-crest">${crestHtml(tB)}</div><span>${teamName(m.teamBId,m.teamBName)}</span></div>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-// ---------- CAMPOS (visão por campo, estilo telão) ----------
-function renderCampos(){
-  buildPillRow(document.getElementById('camposFieldFilter'), FIELDS, 'camposField', null);
-  document.querySelectorAll('#camposFieldFilter .pill').forEach(chip=>{ chip.innerHTML = campoLabelHtml(chip.textContent); });
-  buildPillRow(document.getElementById('camposDayFilter'), ['2026-12-12','2026-12-13'], 'camposDay', 'Todos os dias');
-  document.querySelectorAll('#camposDayFilter .pill').forEach((chip,i)=>{
-    if(i>0) chip.textContent = i===1 ? 'Sáb 12/12' : 'Dom 13/12';
-  });
-
-  let list = MATCHES.filter(m=>normalizeCampo(m.campo)===filters.camposField);
-  if(filters.camposDay!=='all') list = list.filter(m=>m.data===filters.camposDay);
-  list.sort((a,b)=>(a.data||'').localeCompare(b.data||'')||(a.horario||'').localeCompare(b.horario||''));
-
-  const board = document.getElementById('camposBoard');
-  if(list.length===0){ board.innerHTML = '<p class="empty">Nenhum jogo cadastrado nesse campo ainda.</p>'; return; }
-
-  const delays = computeFieldDelays();
-  let lastDay = null;
-  const parts = [];
-  list.forEach(m=>{
-    if(m.data !== lastDay){
-      lastDay = m.data;
-      parts.push(`<div class="field-day-label">${m.data==='2026-12-13'?'Domingo 13/12':'Sábado 12/12'}</div>`);
-    }
-    const tA = TEAMS.find(t=>t.id===m.teamAId), tB = TEAMS.find(t=>t.id===m.teamBId);
-    const isFuture = m.status==='agendado';
-    const scoreHtml = isFuture
-      ? `<div class="fmc-score is-future">0<span>x</span>0</div>`
-      : `<div class="fmc-score">${m.scoreA??0}<span>–</span>${m.scoreB??0}</div>`;
-    const statusTxt = m.status==='ao_vivo' ? 'AO VIVO' : (m.status==='encerrado' ? 'Encerrado' : 'Agendado');
-    const dot = m.status==='ao_vivo' ? 'live' : (m.status==='encerrado' ? 'done' : 'sched');
-    const d = delays[m.id];
-    let timeLine = m.horario||'--:--';
-    let delayLine = '';
-    if(m.status==='ao_vivo' && m.startedAt){
-      timeLine = `Começou às ${fmtHM(m.startedAt)}`;
-      if(d && d.delayMin>0) delayLine = `<div class="fmc-delay">atraso de ~${d.delayMin}min em relação ao previsto</div>`;
-    } else if(isFuture && d && d.delayMin>0 && d.estimatedTs){
-      timeLine = `${m.horario||'--:--'} <span class="fmc-strike">prev.</span> ${fmtHM(d.estimatedTs)}`;
-      delayLine = `<div class="fmc-delay">atraso de ~${d.delayMin}min no campo${d.manual?' (ajustado pela organização)':''}</div>`;
-    }
-    parts.push(`
-      <div class="field-match-card${m.status==='ao_vivo'?' is-live':''}">
-        <div class="fmc-top"><span class="fmc-time">${timeLine}</span><span class="badge ${m.status==='ao_vivo'?'badge-live':(m.status==='encerrado'?'badge-good':'badge-warn')}">${statusTxt}</span></div>
-        <div class="fmc-vs">
-          <div class="fmc-team"><div class="fmc-crest">${crestHtml(tA)}</div><div class="fmc-tname">${teamName(m.teamAId,m.teamAName)}</div></div>
-          ${scoreHtml}
-          <div class="fmc-team"><div class="fmc-crest">${crestHtml(tB)}</div><div class="fmc-tname">${teamName(m.teamBId,m.teamBName)}</div></div>
-        </div>
-        <div class="fmc-meta"><span class="status-dot ${dot}"></span>${m.categoria} · ${(m.rotulo||faseLabel(m.fase))}</div>
-        ${delayLine}
-      </div>`);
-  });
-  board.innerHTML = parts.join('');
-}
-
-// ---------- ARTILHARIA ----------
-function renderArtilharia(){
-  buildPillRow(document.getElementById('artCatFilter'), CATS, 'artCat', 'Todas as categorias');
-  let list = SCORERS.slice();
-  if(filters.artCat!=='all'){
-    const teamIds = TEAMS.filter(t=>t.categoria===filters.artCat).map(t=>t.id);
-    list = list.filter(s=>teamIds.includes(s.teamId));
-  }
-  list.sort((a,b)=>(b.points||0)-(a.points||0));
-  const el = document.getElementById('artList');
-  if(list.length===0){ el.innerHTML = '<p class="empty">Nenhum ponto registrado ainda.</p>'; return; }
-  el.innerHTML = list.map((s,i)=>{
-    const rankClass = i===0?'r1':i===1?'r2':i===2?'r3':'rn';
-    return `<div class="match-row"><div class="mmid"><div class="mteams"><span class="rank-badge ${rankClass}">${i+1}</span>${escapeHtml(s.name)}</div><div class="mmeta">${teamName(s.teamId)}</div></div><div class="mscore">${s.points||0}</div></div>`;
-  }).join('');
-}
-
-// ---------- MURAL ----------
-function renderMural(){
-  buildPillRow(document.getElementById('muralCatFilter'), CATS, 'muralCat', 'Todas as categorias');
-  let list = TEAMS.slice();
-  if(filters.muralCat!=='all') list = list.filter(t=>t.categoria===filters.muralCat);
-  list.sort((a,b)=>a.name.localeCompare(b.name));
-  const el = document.getElementById('muralGrid');
-  if(list.length===0){ el.innerHTML = '<p class="empty">Nenhum time cadastrado ainda.</p>'; return; }
-  el.innerHTML = list.map(t=>`
-    <div class="mural-card">
-      <div class="mural-crest">${crestHtml(t)}</div>
-      <div class="mural-name">${escapeHtml(t.name)}</div>
-      <div class="mural-cat">${t.categoria}</div>
-      <button class="mural-upload" data-upload-crest="${t.id}">${t.logoUrl ? 'trocar escudo' : 'enviar escudo'}</button>
-    </div>`).join('');
-  el.querySelectorAll('[data-upload-crest]').forEach(b=>{
-    b.onclick = ()=> openCrestSheet(b.dataset.uploadCrest);
-  });
-}
-
 // ---------- crest upload (sem Firebase Storage: comprime e guarda no Firestore) ----------
 const crestSheet = document.getElementById('crestSheet');
 function openCrestSheet(teamId){
@@ -601,18 +588,6 @@ document.getElementById('crestSubmit').onclick = async ()=>{
     console.error(e);
   }
 };
-
-// ---------- AVISOS ----------
-function renderAvisos(){
-  const sorted = ANNOUNCEMENTS.slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  const el = document.getElementById('annList');
-  if(sorted.length===0){ el.innerHTML = '<p class="empty">Nenhum aviso publicado ainda.</p>'; }
-  else { el.innerHTML = sorted.map(a=>`<div class="ann-item"><div class="ann-time">${fmtTime(a.createdAt)}</div><div class="ann-text">${escapeHtml(a.text)}</div></div>`).join(''); }
-  const preview = document.getElementById('homeAnnPreview');
-  if(sorted.length===0){ preview.innerHTML = '<p class="empty">Nenhum aviso por enquanto.</p>'; }
-  else { preview.innerHTML = sorted.slice(0,2).map(a=>`<div class="ann-item"><div class="ann-time">${fmtTime(a.createdAt)}</div><div class="ann-text">${escapeHtml(a.text)}</div></div>`).join(''); }
-}
-
 // ---------- SÚMULA ----------
 function fillSumTeamSelect(){
   const sel = document.getElementById('fSumTeam');
@@ -660,22 +635,13 @@ document.getElementById('btnSendSumula').onclick = async ()=>{
   }
 };
 
-// ---------- master render ----------
-function renderAll(){
-  renderCronograma();
-  renderGrupos();
-  renderPlacares();
-  renderCampos();
-  renderArtilharia();
-  renderMural();
-  renderAvisos();
-  fillSumTeamSelect();
-  renderMySumulas();
-}
-
 // ---------- boot ----------
-onSnapshot(collection(db,'teams'), snap=>{ TEAMS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
-onSnapshot(collection(db,'matches'), snap=>{ MATCHES = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
+function renderAll(){ rebuild(); route(); }
+fetch('data/tournament.json').then(r => r.json()).then(j => { STATIC = j; renderAll(); }).catch(() => {});
+fetch('data/seed-teams.json').then(r => r.json()).then(j => { SEED = j; renderAll(); }).catch(() => {});
+onSnapshot(collection(db,'teams'), snap=>{ TEAMS_DB = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
+onSnapshot(collection(db,'matches'), snap=>{ MATCHES_DB = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 onSnapshot(collection(db,'announcements'), snap=>{ ANNOUNCEMENTS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 onSnapshot(collection(db,'scorers'), snap=>{ SCORERS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 onSnapshot(collection(db,'sumulas'), snap=>{ SUMULAS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
+renderAll();
