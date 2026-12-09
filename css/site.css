@@ -600,3 +600,11 @@ h2 .cn,h3 .cn{font-size:.4em;margin-left:4px;vertical-align:middle}
 .lagnote{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(232,194,90,.35);background:rgba(232,194,90,.07);font:400 12px var(--body);color:var(--muted)}
 .lagnote b{font:600 13px var(--body);color:#e8c25a}
 .tv{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;border:1px solid rgba(232,194,90,.45);color:#e8c25a;font:600 9px var(--body);letter-spacing:.12em;text-transform:uppercase;vertical-align:middle}
+
+.sum-sec{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 8px;font:600 11px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sum-sec span{font-weight:400;letter-spacing:.02em;text-transform:none}
+.sum-sec.sup{color:var(--gold);margin-top:6px}
+.sum-link{background:none;border:0;color:var(--gold);font:inherit;text-decoration:underline;padding:0;cursor:pointer}
+.sum-rows.lock .sum-row input{opacity:.55}
+.sum-row.sup input{border-style:dashed}
+.sum-game em.off{color:var(--muted)}

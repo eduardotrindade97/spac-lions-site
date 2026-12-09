@@ -266,7 +266,7 @@ function vTabelas(){
 
 // ---------- jogo aberto ----------
 const sameTeamDoc = (s, t) => s.teamId === t.id || (s.categoria === t.categoria && norm(s.teamName || '') === norm(t.name));
-const normAtl = a => typeof a === 'string' ? parseAtleta(a) : { name:a.name || '', number:String(a.number || '') };
+const normAtl = a => typeof a === 'string' ? parseAtleta(a) : { name:a.name || '', number:String(a.number || ''), ...(a.suplente ? { suplente:true } : {}) };
 function elencoDe(t){
   const l = SUMS.filter(s => sameTeamDoc(s, t) && (s.tipo === 'elenco' || (!s.tipo && s.status === 'aprovada'))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   return l[0] ? { ...l[0], atletas:(l[0].atletas || []).map(normAtl) } : null;
@@ -417,7 +417,7 @@ function vSumulas(){
   const docs = SUMS.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const list = docs.filter(s => f === 'all' ? true : f === 'esc' ? s.tipo === 'jogo' : f === 'elenco' ? s.tipo === 'elenco' : !s.tipo);
   const nextGames = MATCHES.filter(m => m.status === 'agendado' && (sides(m).A.team || sides(m).B.team)).sort(byTime).filter(m => m.data >= '2026-12-12').slice(0, 8);
-  const lis = (arr) => `<ol class="ats">${arr.map(a => { const x = normAtl(a); return `<li>${x.number ? `<b>${esc(x.number)}</b> ` : ''}${esc(x.name)}</li>`; }).join('')}</ol>`;
+  const lis = (arr) => `<ol class="ats">${arr.map(a => { const x = normAtl(a); return `<li>${x.number ? `<b>${esc(x.number)}</b> ` : ''}${esc(x.name)}${x.suplente ? ' <small class="mut">(suplente)</small>' : ''}</li>`; }).join('')}</ol>`;
   const card = s => {
     const del = `<button class="lnk danger" data-sdel="${s.id}">Excluir</button>`;
     if(s.tipo === 'jogo') return `<div class="card"><div class="ch"><b>${esc(s.teamName || tn(s.teamId))}</b><em class="chip-s ok">Escalação</em></div><p class="mut">${esc(s.matchLabel || '')} · ${(s.atletas || []).length} atletas · enviada ${new Date(s.createdAt || 0).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</p>${lis(s.atletas || [])}<div class="cf">${del}</div></div>`;

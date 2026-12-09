@@ -848,13 +848,13 @@ document.getElementById('crestSubmit').onclick = async ()=>{
 const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // Elenco (14) cadastrado uma vez + escalação (12) enviada antes de cada jogo.
 // Vets (10 a side) usa 16 no elenco e 15 por jogo; ajuste aqui se a organização definir outro número.
-const SUM_CFG = { def:{ squad:14, game:12 }, 'Vets':{ squad:16, game:15 } };
+const SUM_CFG = { def:{ squad:14, game:12, sup:2 }, 'Vets':{ squad:16, game:15, sup:2 } };
 const sumCfg = cat => SUM_CFG[cat] || SUM_CFG.def;
-const sumUI = { cat:null, teamId:null, tab:'elenco', gameKey:null, sel:null, msg:'' };
+const sumUI = { cat:null, teamId:null, tab:'elenco', gameKey:null, sel:null, msg:'', editAll:false };
 try{ const r = JSON.parse(localStorage.getItem('spacSumUI') || 'null'); if(r){ sumUI.cat = r.cat || null; sumUI.teamId = r.teamId || null; } }catch(e){}
 const saveSumUI = () => { try{ localStorage.setItem('spacSumUI', JSON.stringify({ cat:sumUI.cat, teamId:sumUI.teamId })); }catch(e){} };
 function parseAtl(raw){ const m = String(raw || '').trim().match(/^(.*?)\s*(?:[—–-]|#)\s*(\d{1,3})\s*$/); return m ? { name:m[1].trim(), number:m[2] } : { name:String(raw || '').trim(), number:'' }; }
-const normAtl = a => typeof a === 'string' ? parseAtl(a) : { name:a.name || '', number:String(a.number || '') };
+const normAtl = a => typeof a === 'string' ? parseAtl(a) : { name:a.name || '', number:String(a.number || ''), ...(a.suplente ? { suplente:true } : {}) };
 const sameTeamDoc = (s, t) => s.teamId === t.id || (s.categoria === t.categoria && nrm(s.teamName || '') === nrm(t.name));
 function elencoOf(t){
   const l = SUMULAS.filter(s => sameTeamDoc(s, t) && (s.tipo === 'elenco' || (!s.tipo && s.status === 'aprovada'))).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
@@ -901,12 +901,17 @@ function renderSumula(force){
   const msg = sumUI.msg ? `<div class="sum-msg">${esc(sumUI.msg)}</div>` : '';
   let main = '';
   if(sumUI.tab === 'elenco'){
-    const rows = Array.from({ length:cfg.squad }, (_, i) => (el && el.atletas[i]) || { name:'', number:'' });
-    main = `<p class="sum-help">Cadastre os ${cfg.squad} atletas do time. Isso é feito uma vez só. Antes de cada jogo você escolhe quem entra.</p>
-      <div class="sum-rows">${rows.map((r, i) => `<div class="sum-row"><span class="sum-i">${i + 1}</span><input class="sn" placeholder="Nome do jogador" value="${esc(r.name)}" autocomplete="off" autocapitalize="words"><input class="sj" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="Nº" value="${esc(r.number)}"></div>`).join('')}</div>
+    const rows = Array.from({ length:cfg.squad + cfg.sup }, (_, i) => (el && el.atletas[i]) || { name:'', number:'' });
+    const nT = cfg.squad, lock = !!el && !sumUI.editAll;
+    const rowH = (r, i, sup) => `<div class="sum-row${sup ? ' sup' : ''}"><span class="sum-i">${i + 1}</span><input class="sn" placeholder="${sup ? 'Nome do suplente' : 'Nome do jogador'}" value="${esc(r.name)}" autocomplete="off" autocapitalize="words"${!sup && lock ? ' readonly' : ''}><input class="sj" inputmode="numeric" pattern="[0-9]*" maxlength="2" placeholder="Nº" value="${esc(r.number)}"${!sup && lock ? ' readonly' : ''}></div>`;
+    main = `<p class="sum-help">Cadastre os ${nT} inscritos e, à parte, os ${cfg.sup} suplentes. Os ${nT} inscritos valem para todos os jogos do torneio. ${el ? 'Os suplentes podem ser trocados a qualquer momento, inclusive do 1º para o 2º dia.' : ''}</p>
+      <div class="sum-sec"><b>Inscritos</b><span>${nT} atletas${lock ? ' · <button class="sum-link" id="sumUnlock">editar inscritos</button>' : ''}</span></div>
+      <div class="sum-rows${lock ? ' lock' : ''}">${rows.slice(0, nT).map((r, i) => rowH(r, i, false)).join('')}</div>
+      <div class="sum-sec sup"><b>Suplentes</b><span>${cfg.sup} vaga${cfg.sup > 1 ? 's' : ''} · livres para troca</span></div>
+      <div class="sum-rows">${rows.slice(nT).map((r, i) => rowH(r, nT + i, true)).join('')}</div>
       <div class="sum-two"><div class="field"><label>Responsável</label><input id="sumResp" placeholder="Nome de quem envia" value="${esc((el && el.responsavel) || '')}"></div>
       <div class="field"><label>WhatsApp</label><input id="sumTel" inputmode="tel" placeholder="(11) 90000-0000" value="${esc((el && el.telefone) || '')}"></div></div>
-      <button class="btn btn-block" id="sumSendEl">${el ? 'Atualizar elenco' : 'Enviar elenco'}</button>`;
+      <button class="btn btn-block" id="sumSendEl">${el ? 'Atualizar elenco e suplentes' : 'Enviar elenco'}</button>`;
   } else if(!el){
     main = `<div class="sum-empty"><p>Primeiro cadastre o elenco do time.</p><button class="btn" data-tab="elenco">Cadastrar elenco</button></div>`;
   } else {
@@ -914,22 +919,22 @@ function renderSumula(force){
     if(!games.length){ main = '<p class="empty">Nenhum jogo definido para este time por enquanto. Os jogos do mata-mata aparecem aqui assim que o time estiver classificado.</p>'; }
     else {
       const gk = m => m.key || m.id;
-      main = `<p class="sum-help">Escolha o jogo e marque os ${cfg.game} que entram.</p><div class="sum-games">${games.map(m => {
+      main = `<p class="sum-help"><b>Opcional.</b> Se você não escalar, valem os ${el.atletas.filter(a => !a.suplente).length} inscritos em todos os jogos. Se quiser definir os ${cfg.game} de um jogo, escolha o jogo e marque quem entra.</p><div class="sum-games">${games.map(m => {
         const s = ENG.sides(m), opp = s.A.team && s.A.team.id === team.id ? s.B : s.A, sent = lineupOf(team, gk(m));
-        return `<button class="sum-game${sumUI.gameKey === gk(m) ? ' on' : ''}" data-sg="${esc(gk(m))}"><b>${esc(DAY_NAME[m.data] || '')} ${esc(m.horario || '')}</b><span>vs ${esc(opp.label)}</span><small>${fieldHtml(m.campo)}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</small>${sent ? '<em>escalação enviada ✓</em>' : ''}</button>`;
+        return `<button class="sum-game${sumUI.gameKey === gk(m) ? ' on' : ''}" data-sg="${esc(gk(m))}"><b>${esc(DAY_NAME[m.data] || '')} ${esc(m.horario || '')}</b><span>vs ${esc(opp.label)}</span><small>${fieldHtml(m.campo)}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</small>${sent ? '<em>escalação enviada ✓</em>' : '<em class="off">valem os inscritos</em>'}</button>`;
       }).join('')}</div>`;
       const g = games.find(m => gk(m) === sumUI.gameKey);
       if(g){
-        const need = Math.min(cfg.game, el.atletas.length);
-        if(!sumUI.sel){ const prev = lineupOf(team, gk(g)); sumUI.sel = new Set(prev ? el.atletas.map((a, i) => prev.atletas.some(p => p.name === a.name && p.number === a.number) ? i : -1).filter(i => i >= 0) : el.atletas.map((_, i) => i).slice(0, need)); }
-        main += `<div class="sum-pick"><div class="sum-count" id="sumCount"></div><div class="sum-chk">${el.atletas.map((a, i) => `<label class="sum-ck${sumUI.sel.has(i) ? ' on' : ''}"><input type="checkbox" data-ck="${i}"${sumUI.sel.has(i) ? ' checked' : ''}><i>${esc(a.number || '·')}</i><span>${esc(a.name)}</span></label>`).join('')}</div>
+        const need = Math.min(cfg.game, el.atletas.filter(a => !a.suplente).length);
+        if(!sumUI.sel){ const prev = lineupOf(team, gk(g)); sumUI.sel = new Set(prev ? el.atletas.map((a, i) => prev.atletas.some(p => p.name === a.name && p.number === a.number) ? i : -1).filter(i => i >= 0) : el.atletas.map((_, i) => i).filter(i => !el.atletas[i].suplente).slice(0, need)); }
+        main += `<div class="sum-pick"><div class="sum-count" id="sumCount"></div><div class="sum-chk">${el.atletas.map((a, i) => a.suplente ? '' : `<label class="sum-ck${sumUI.sel.has(i) ? ' on' : ''}"><input type="checkbox" data-ck="${i}"${sumUI.sel.has(i) ? ' checked' : ''}><i>${esc(a.number || '·')}</i><span>${esc(a.name)}</span></label>`).join('')}</div>
           <button class="btn btn-block" id="sumSendJ">Enviar escalação</button></div>`;
       }
     }
   }
   body.innerHTML = head + msg + main;
   body.querySelector('[data-back]').onclick = () => go({ teamId:null, msg:'', gameKey:null });
-  body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go({ tab:b.dataset.tab, msg:'', gameKey:null, sel:null }));
+  body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => go({ tab:b.dataset.tab, msg:'', gameKey:null, sel:null, editAll:false }));
   const send = async (data, okMsg, next) => {
     try{ await addDoc(collection(db, 'sumulas'), { ...data, teamId:team.id, teamName:team.name, categoria:team.categoria, createdAt:Date.now() }); Object.assign(sumUI, next, { msg:okMsg }); renderSumula(true); window.scrollTo({ top:0 }); }
     catch(e){ console.error(e); sumUI.msg = 'Não foi possível enviar agora. Tente de novo em instantes.'; renderSumula(true); }
@@ -937,19 +942,21 @@ function renderSumula(force){
   const bEl = document.getElementById('sumSendEl');
   if(bEl) bEl.onclick = () => {
     const names = [...body.querySelectorAll('.sn')], nums = [...body.querySelectorAll('.sj')];
-    const atletas = names.map((n, i) => ({ name:n.value.trim(), number:nums[i].value.trim() })).filter(a => a.name || a.number);
+    const nT0 = cfg.squad;
+    const atletas = names.map((n, i) => ({ name:n.value.trim(), number:nums[i].value.trim(), ...(i >= nT0 ? { suplente:true } : {}) })).filter(a => a.name || a.number);
     const resp = document.getElementById('sumResp').value.trim(), tel = document.getElementById('sumTel').value.trim();
     const err = m => { sumUI.msg = m; renderSumula(true); window.scrollTo({ top:0 }); };
     if(atletas.some(a => !a.name || !a.number)) return err('Todo atleta precisa de nome e número da camisa.');
     if(new Set(atletas.map(a => a.number)).size !== atletas.length) return err('Há dois atletas com o mesmo número de camisa.');
-    if(atletas.length < cfg.game) return err(`Cadastre pelo menos ${cfg.game} atletas.`);
+    if(atletas.filter(a => !a.suplente).length < cfg.game) return err(`Cadastre pelo menos ${cfg.game} inscritos (os suplentes ficam à parte).`);
     if(!resp) return err('Informe o nome do responsável.');
-    send({ tipo:'elenco', atletas, responsavel:resp, telefone:tel, status:'ativa' }, `Elenco enviado (${atletas.length} atletas). Agora escale o jogo.`, { tab:'jogo', sel:null, gameKey:null });
+    send({ tipo:'elenco', atletas, responsavel:resp, telefone:tel, status:'ativa' }, `Elenco enviado (${atletas.filter(a => !a.suplente).length} inscritos${atletas.some(a => a.suplente) ? ' + ' + atletas.filter(a => a.suplente).length + ' suplentes' : ''}). Já vale para todos os jogos. Escalar o jogo é opcional.`, { tab:'elenco', sel:null, gameKey:null, editAll:false });
   };
+  const unl = document.getElementById('sumUnlock'); if(unl) unl.onclick = () => { sumUI.editAll = true; renderSumula(true); };
   body.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { sumUI.gameKey = b.dataset.sg; sumUI.sel = null; sumUI.msg = ''; renderSumula(true); });
   const cnt = document.getElementById('sumCount');
   if(cnt && el){
-    const need = Math.min(cfg.game, el.atletas.length), upd = () => { const n = sumUI.sel.size; cnt.innerHTML = `<b>${n}</b> de ${need} selecionados${n === need ? ' ✓' : n > need ? ' · tire ' + (n - need) : ' · faltam ' + (need - n)}`; cnt.classList.toggle('ok', n === need); document.getElementById('sumSendJ').disabled = n !== need; };
+    const need = Math.min(cfg.game, el.atletas.filter(a => !a.suplente).length), upd = () => { const n = sumUI.sel.size; cnt.innerHTML = `<b>${n}</b> de ${need} selecionados${n === need ? ' ✓' : n > need ? ' · tire ' + (n - need) : ' · faltam ' + (need - n)}`; cnt.classList.toggle('ok', n === need); document.getElementById('sumSendJ').disabled = n !== need; };
     body.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { const i = +c.dataset.ck; c.checked ? sumUI.sel.add(i) : sumUI.sel.delete(i); c.closest('.sum-ck').classList.toggle('on', c.checked); upd(); });
     upd();
     document.getElementById('sumSendJ').onclick = () => {
