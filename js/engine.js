@@ -25,7 +25,7 @@ export function refLabel(ref, byKey){
   if(k === 'w' || k === 'l'){
     const m = byKey && byKey[a];
     let r = m ? (m.rotulo || a) : a;
-    r = r.replace(/^Oitavas · /, '').replace(' · ', ' ');
+    r = /^Oitavas · /.test(r) ? r.replace(/^Oitavas · /, 'Oitavas ') : r.replace(' · ', ' ');
     return (k === 'w' ? 'Venc. ' : 'Perd. ') + r;
   }
   return 'A definir';

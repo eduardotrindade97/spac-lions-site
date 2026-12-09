@@ -291,11 +291,29 @@ function downloadAgenda(){
   document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 const CAT_TINT = { 'Masculino':'#bcd0ec', 'Vets +35':'#dcebf9', 'Feminino':'#f6d3d3', 'Universitário':'#d7ecd9', 'M17':'#e2daf3', 'F15':'#fbe0ec', 'M13':'#fcf0c6' };
+// nome da fase para a imagem da agenda: só jogos de mata-mata (grupos ficam em branco)
+function phaseLabel(r){
+  const s = String(r || '');
+  if(/^Grupo |^Rodada |^Jogo \d+$/.test(s) || /^Jogo \d+ ?\(/.test(s)) return '';
+  if(/^Oitavas/.test(s)) return 'Oitavas de final';
+  let m;
+  if((m = /^(Ouro|Prata|Bronze|Shield) · Quarta/.exec(s))) return m[1] + ' · Quarta de final';
+  if((m = /^(Ouro|Prata|Bronze) · Semifinal/.exec(s))) return m[1] + ' · Semifinal';
+  if((m = /^(Ouro|Prata|Bronze) · Final/.exec(s))) return m[1] + ' · Final';
+  if((m = /^(Ouro|Prata|Bronze) · 3º lugar/.exec(s))) return m[1] + ' · 3º lugar';
+  if(/^Shield · Rodada/.test(s)) return s;
+  if(/^14º × 15º/.test(s)) return 'Shield · 14º × 15º';
+  if(/^Semifinal/.test(s)) return 'Semifinal';
+  if(/^Final/.test(s)) return 'Final';
+  if(/^Disputa de 3º/.test(s) || /^3º lugar/.test(s)) return '3º lugar';
+  if(/^5º lugar/.test(s)) return '5º lugar';
+  return '';
+}
 function saveAgendaJpeg(){
   const rows = agendaRowsFlat(), S = 2, PAD = 48, RH = 34;
   // largura calculada pelo texto mais longo, para nada ficar cortado
   const mx = document.createElement('canvas').getContext('2d'); mx.font = '400 15px Helvetica, Arial, sans-serif';
-  const colT = PAD + 390;
+  const colT = PAD + 390 + 190;
   const W = Math.max(980, Math.ceil(colT + Math.max(...rows.map(r => mx.measureText(r[5] + '  x  ' + r[6] + (r[7] ? '   ' + r[7] : '')).width)) + PAD));
   const days = ['Sábado 12/12', 'Domingo 13/12'];
   let H = PAD + 70 + 34;
@@ -312,7 +330,7 @@ function saveAgendaJpeg(){
   x.font = '400 12px ' + F;
   Object.keys(CAT_TINT).forEach(k => { if(!rows.some(r => r[3] === k)) return; x.fillStyle = CAT_TINT[k]; x.fillRect(lx, ly - 7, 14, 14); x.fillStyle = '#444'; x.fillText(k, lx + 20, ly); lx += 20 + x.measureText(k).width + 18; });
   let y = PAD + 70 + 34;
-  const col = [PAD, PAD + 90, PAD + 240, PAD + 390];
+  const col = [PAD, PAD + 90, PAD + 240, PAD + 390, PAD + 580];
   days.forEach(d => {
     const list = rows.filter(r => r[0] === d);
     y += 30; x.fillStyle = '#111'; x.font = '700 20px ' + F; x.fillText(d.toUpperCase(), PAD, y);
@@ -325,7 +343,10 @@ function saveAgendaJpeg(){
       x.fillStyle = '#333'; x.font = '500 13px ' + F; x.fillText(r[3], col[2], y);
       x.fillStyle = '#111'; x.font = '400 15px ' + F;
       const placar = r[7] ? '   ' + r[7] : '';
-      x.fillText(r[5] + '  x  ' + r[6] + placar, col[3], y);
+      const ph = phaseLabel(r[4]);
+      if(ph){ x.fillStyle = '#111'; x.font = '700 13px ' + F; x.fillText(ph, col[3], y); }
+      x.fillStyle = '#111'; x.font = '400 15px ' + F;
+      x.fillText(r[5] + '  x  ' + r[6] + placar, col[4], y);
       y += RH;
     });
     y += 10;
