@@ -924,8 +924,7 @@
    "a": "Spac",
    "b": "URA",
    "categoria": "Juvenil M17",
-   "rotulo": "Jogo 3 (se necessário)",
-   "cond": true
+   "rotulo": "Jogo 3"
   },
   {
    "key": "UN-R52",
@@ -991,8 +990,7 @@
    "a": "Spac",
    "b": "Pasteur",
    "categoria": "Juvenil F15",
-   "rotulo": "Jogo 3 (se necessário)",
-   "cond": true
+   "rotulo": "Jogo 3"
   },
   {
    "key": "FA-T",

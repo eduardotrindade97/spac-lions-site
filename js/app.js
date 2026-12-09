@@ -37,6 +37,9 @@ function normalizeCampo(campo){
   return campo || '';
 }
 const fieldName = c => FIELD_NAME[normalizeCampo(c)] || c || '';
+const FIELD_NUM = { 'Grand Stand':'Campo 1', 'Campo 2':'Campo 2' };
+// nome do campo + número, em letra pequena e discreta (já com HTML)
+const fieldHtml = c => { const k = normalizeCampo(c); return FIELD_NAME[k] ? `${esc(FIELD_NAME[k])} <small class="cn">(${FIELD_NUM[k]})</small>` : esc(c || ''); };
 function fmtTime(ts){ return ts ? new Date(ts).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : ''; }
 function fmtHM(ts){ return ts ? new Date(ts).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }) : '--:--'; }
 function matchTimestamp(dataStr, horarioStr){
@@ -122,6 +125,7 @@ function rebuild(){
   const draw = {};
   const gr = (STATIC && STATIC.groups) || {};
   Object.keys(gr).forEach(cat => Object.keys(gr[cat]).forEach((g, gi) => gr[cat][g].forEach((n, pi) => { draw[cat + '|' + n] = pi * 100 + gi; })));
+  MATCHES = MATCHES.map(m => m.cond ? { ...m, cond:false } : m);
   ENG = createEngine(TEAMS, MATCHES, { draw });
   // jogo 3 da série melhor de 3 some quando a série já foi decidida
   MATCHES = MATCHES.filter(m => {
@@ -162,12 +166,12 @@ function matchRow(m, o = {}){
   else if(done) meta.push('<span class="dot done"></span>Encerrado');
   if(o.cat) meta.push(`<b>${esc(catShort(m.categoria))}</b>`);
   meta.push(esc(m.rotulo || ''));
-  if(o.field !== false && m.campo) meta.push(esc(fieldName(m.campo)));
+  if(o.field !== false && m.campo) meta.push(fieldHtml(m.campo));
   const chips = [];
   if(live) chips.push('<span class="tag live"><span class="dot live"></span>Ao vivo</span>');
   else if(done) chips.push('<span class="tag">Encerrado</span>');
   if(o.cat) chips.push(`<span class="tag gold">${esc(catShort(m.categoria))}</span>`);
-  const info = [m.rotulo, (o.field !== false && m.campo) ? fieldName(m.campo) : ''].filter(Boolean).map(esc).join(' · ');
+  const info = [m.rotulo ? esc(m.rotulo) : '', (o.field !== false && m.campo) ? fieldHtml(m.campo) : ''].filter(Boolean).join(' · ');
   return `<div class="m${live ? ' live' : ''}${done ? ' done' : ''}">
     <div class="mh"><div class="when">${when}${small ? `<small>${small}</small>` : ''}</div><div class="chips">${chips.join('')}</div></div>
     <div class="vs">${sideHtml(s.A)}${scoreHtml(m)}${sideHtml(s.B, true)}</div>
@@ -208,7 +212,7 @@ function renderInicio(){
   sec.style.display = live.length ? '' : 'none';
   document.getElementById('liveBox').innerHTML = live.map(m => {
     const s = ENG.sides(m);
-    return `<div class="livecard"><div class="top2"><span class="dot live"></span>${esc(fieldName(m.campo))} · ${esc(catShort(m.categoria))}</div>
+    return `<div class="livecard"><div class="top2"><span class="dot live"></span>${fieldHtml(m.campo)} · ${esc(catShort(m.categoria))}</div>
       <div class="vs">${sideHtml(s.A)}<div class="sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>${sideHtml(s.B, true)}</div>
       <div class="meta" style="justify-content:center">${esc(m.rotulo || '')}</div></div>`;
   }).join('');
@@ -230,14 +234,14 @@ function renderInicio(){
   if(sp){
     if(nxt){
       const s = ENG.sides(nxt);
-      sp.innerHTML = `<div class="spot"><div class="spot-top"><span class="eyebrow">Próximo jogo</span><span>${esc(DAY_NAME[nxt.data] || '')} · ${esc(nxt.horario || '')} · ${esc(fieldName(nxt.campo))}</span></div>
+      sp.innerHTML = `<div class="spot"><div class="spot-top"><span class="eyebrow">Próximo jogo</span><span>${esc(DAY_NAME[nxt.data] || '')} · ${esc(nxt.horario || '')} · ${fieldHtml(nxt.campo)}</span></div>
         <div class="vs big">${sideHtml(s.A)}<div class="sc x">vs</div>${sideHtml(s.B, true)}</div>
         <div class="spot-foot">${esc(catShort(nxt.categoria))}${nxt.rotulo ? ' · ' + esc(nxt.rotulo) : ''}</div></div>`;
     } else sp.innerHTML = '';
   }
   document.getElementById('nextFields').innerHTML = FIELDS.map(f => {
     const list = MATCHES.filter(m => normalizeCampo(m.campo) === f && m.status === 'agendado').sort(byTime).slice(0, 5);
-    return `<div><div class="fhead"><h3>${FIELD_NAME[f]}</h3><span>${f === 'Grand Stand' ? 'campo 1 · transmissão' : 'campo 2'}</span></div>
+    return `<div><div class="fhead"><h3>${esc(FIELD_NAME[f])} <small class="cn">(${FIELD_NUM[f]})</small></h3><span>${f === 'Grand Stand' ? 'transmissão' : ''}</span></div>
       <div class="mlist">${list.map(m => matchRow(m, { cat:true, day:true, field:false })).join('') || '<p class="empty">Nenhum jogo agendado.</p>'}</div></div>`;
   }).join('');
 
@@ -280,7 +284,7 @@ function agendaRowsFlat(){
     const s = ENG.sides(m);
     const placar = m.status === 'agendado' ? '' : (m.scoreA ?? 0) + ' x ' + (m.scoreB ?? 0);
     const st = { agendado:'', ao_vivo:'Ao vivo', encerrado:'Encerrado' }[m.status] ?? '';
-    return [DAY_LONG[m.data] || m.data, m.horario || '', fieldName(m.campo), catShort(m.categoria), m.rotulo || '', s.A.label, s.B.label, placar, st];
+    return [DAY_LONG[m.data] || m.data, m.horario || '', fieldName(m.campo), catShort(m.categoria), m.rotulo || '', s.A.label, s.B.label, placar, st, FIELD_NUM[normalizeCampo(m.campo)] || ''];
   });
 }
 function downloadAgenda(){
@@ -304,7 +308,7 @@ function saveAgendaJpeg(){
   x.fillStyle = '#111'; x.font = '700 28px ' + F; x.fillText('SPAC Lions SVNS 2026 · Agenda completa', PAD, PAD + 14);
   x.fillStyle = '#777'; x.font = '400 14px ' + F; x.fillText('Horários previstos. Atualizações em tempo real no site.', PAD, PAD + 46);
   let y = PAD + 70;
-  const col = [PAD, PAD + 90, PAD + 210, PAD + 360];
+  const col = [PAD, PAD + 90, PAD + 240, PAD + 390];
   days.forEach(d => {
     const list = rows.filter(r => r[0] === d);
     y += 30; x.fillStyle = '#111'; x.font = '700 20px ' + F; x.fillText(d.toUpperCase(), PAD, y);
@@ -313,6 +317,7 @@ function saveAgendaJpeg(){
       if(i % 2 === 0){ x.fillStyle = '#f4f4f4'; x.fillRect(PAD - 8, y - RH / 2 + 2, W - PAD * 2 + 16, RH - 2); }
       x.fillStyle = '#111'; x.font = '700 16px ' + F; x.fillText(r[1], col[0], y);
       x.fillStyle = '#555'; x.font = '400 14px ' + F; x.fillText(r[2], col[1], y);
+      if(r[9]){ const wd = x.measureText(r[2] + ' ').width; x.fillStyle = '#aaa'; x.font = '400 10px ' + F; x.fillText('(' + r[9] + ')', col[1] + wd, y + 1); }
       x.fillText(r[3], col[2], y);
       x.fillStyle = '#111'; x.font = '400 15px ' + F;
       const placar = r[7] ? '   ' + r[7] : '';
@@ -353,7 +358,7 @@ function renderAgenda(){
     const d = DELAYS[m.id];
     const h = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `${esc(m.horario)} → ${fmtHM(d.estimatedTs)}` : esc(m.horario || '--:--');
     const placar = m.status === 'agendado' ? '' : ` &nbsp;<b>${m.scoreA ?? 0} – ${m.scoreB ?? 0}</b>`;
-    html += `<tr><td class="h">${h}</td><td class="f">${esc(fieldName(m.campo))}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g"><span class="ag-t">${crest(s.A.team)}${esc(s.A.label)}</span><span class="ag-x">x</span><span class="ag-t">${crest(s.B.team)}${esc(s.B.label)}</span>${placar}</td></tr>`;
+    html += `<tr><td class="h">${h}</td><td class="f">${fieldHtml(m.campo)}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g"><span class="ag-t">${crest(s.A.team)}${esc(s.A.label)}</span><span class="ag-x">x</span><span class="ag-t">${crest(s.B.team)}${esc(s.B.label)}</span>${placar}</td></tr>`;
   });
   document.getElementById('agendaBody').innerHTML = html || '<tr><td colspan="4" class="empty">Nenhum jogo encontrado.</td></tr>';
 }
@@ -384,7 +389,7 @@ function renderGroups(c){
     if(!s) return '<p class="empty">Série ainda não cadastrada.</p>';
     const A = { team:s.A, label:s.A ? s.A.name : '—' }, B = { team:s.B, label:s.B ? s.B.name : '—' };
     const w = s.decided ? `<div class="champ">${crest(s.winner)}<div><span class="eyebrow">Campeão da série</span><b>${esc(s.winner.name)}</b></div></div>` : '';
-    return w + `<div class="series">${sideHtml(A)}<div class="w">${s.wins.a} – ${s.wins.b}<small>melhor de 3</small></div>${sideHtml(B, true)}</div>
+    return w + `<div class="series">${sideHtml(A)}<div class="w">${s.wins.a} – ${s.wins.b}<small>3 jogos</small></div>${sideHtml(B, true)}</div>
       <div class="stage"><h3>Jogos da série</h3><div class="mlist">${s.games.filter(g => MATCHES.includes(g) || !g.cond).map(g => matchRow(MATCHES.find(x => x.id === g.id) || g, {})).join('')}</div></div>`;
   }
   if(c.slug === 'masculino'){
@@ -521,12 +526,12 @@ function buildTabs(active){
 }
 const CAMPO_SLUG = { main:'Grand Stand', lions:'Campo 2' };
 function buildSubnav(active){
-  const items = [{ h:'#/agenda', l:'Agenda', k:'agenda' }, { h:'#/campo/main', l:'Main Ground', k:'main' }, { h:'#/campo/lions', l:'Lions Field', k:'lions' }];
+  const items = [{ h:'#/agenda', l:'Agenda', k:'agenda' }, { h:'#/campo/main', l:'Main Ground <small class="cn">(Campo 1)</small>', k:'main' }, { h:'#/campo/lions', l:'Lions Field <small class="cn">(Campo 2)</small>', k:'lions' }];
   document.getElementById('subnav').innerHTML = items.map(t => `<button class="sub-tab${t.k === active ? ' on' : ''}" data-go="${t.h}">${t.l}</button>`).join('');
 }
 function renderCampo(slug){
   const campo = CAMPO_SLUG[slug] || CAMPO_SLUG.main;
-  document.getElementById('campoTitle').textContent = FIELD_NAME[campo];
+  document.getElementById('campoTitle').innerHTML = esc(FIELD_NAME[campo]) + ' <small class="cn">(' + FIELD_NUM[campo] + ')</small>';
   const day = filters.campoDay || 'all';
   const chip = (v, l) => `<button class="chip${day === v ? ' on' : ''}" data-cd="${v}">${l}</button>`;
   const f = document.getElementById('campoFilters');
@@ -887,7 +892,7 @@ function renderSumula(force){
       const gk = m => m.key || m.id;
       main = `<p class="sum-help">Escolha o jogo e marque os ${cfg.game} que entram.</p><div class="sum-games">${games.map(m => {
         const s = ENG.sides(m), opp = s.A.team && s.A.team.id === team.id ? s.B : s.A, sent = lineupOf(team, gk(m));
-        return `<button class="sum-game${sumUI.gameKey === gk(m) ? ' on' : ''}" data-sg="${esc(gk(m))}"><b>${esc(DAY_NAME[m.data] || '')} ${esc(m.horario || '')}</b><span>vs ${esc(opp.label)}</span><small>${esc(fieldName(m.campo))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</small>${sent ? '<em>escalação enviada ✓</em>' : ''}</button>`;
+        return `<button class="sum-game${sumUI.gameKey === gk(m) ? ' on' : ''}" data-sg="${esc(gk(m))}"><b>${esc(DAY_NAME[m.data] || '')} ${esc(m.horario || '')}</b><span>vs ${esc(opp.label)}</span><small>${fieldHtml(m.campo)}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</small>${sent ? '<em>escalação enviada ✓</em>' : ''}</button>`;
       }).join('')}</div>`;
       const g = games.find(m => gk(m) === sumUI.gameKey);
       if(g){

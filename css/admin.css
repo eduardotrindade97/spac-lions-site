@@ -139,3 +139,4 @@ body.lock{overflow:hidden}
 .lurow:last-child{border:0}.lurow b{min-width:78px;font-size:14px}.lurow span{display:flex;flex-wrap:wrap;gap:6px}
 .pknote{margin:0 0 10px;font-size:12px}
 .ats b{color:var(--ink);margin-right:4px}
+.cn{font-size:.72em;font-weight:400;color:var(--mut,#7f8aa6);opacity:.85;white-space:nowrap}

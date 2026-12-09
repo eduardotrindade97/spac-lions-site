@@ -9,6 +9,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const DAY = { '2026-12-12':'Sáb', '2026-12-13':'Dom' };
 const FIELD = { 'Grand Stand':'Main Ground', 'Campo 2':'Lions Field' };
+const FIELD_N = { 'Grand Stand':'Campo 1', 'Campo 2':'Campo 2' };
+const fieldH = c => { const k = normCampo(c); return FIELD[k] ? `${esc(FIELD[k])} <small class="cn">(${FIELD_N[k]})</small>` : ''; };
 const CAT_SHORT = { 'Masculino Adulto':'Masculino', 'Feminino Adulto':'Feminino', 'Vets':'Vets +35', 'Universitário Masculino':'Universitário', 'Juvenil M17':'M17', 'Juvenil F15':'F15', 'Juvenil M13':'M13' };
 const SCORE_TYPES = [
   { id:'try', label:'Try', pts:5 },
@@ -50,7 +52,7 @@ function rebuild(){
   const draw = {};
   const gr = (SCHED && SCHED.groups) || {};
   Object.keys(gr).forEach(cat => Object.keys(gr[cat]).forEach((g, gi) => gr[cat][g].forEach((n, pi) => { draw[cat + '|' + n] = pi * 100 + gi; })));
-  ENG = createEngine(teams, MATCHES.map(m => ({ ...m, refA:m.refA || null, refB:m.refB || null })), { draw });
+  ENG = createEngine(teams, MATCHES.map(m => ({ ...m, cond:false, refA:m.refA || null, refB:m.refB || null })), { draw });
 }
 const sides = m => ENG.sides({ ...m, refA:m.refA || null, refB:m.refB || null });
 function toast(msg, undo){
@@ -127,7 +129,7 @@ function matchCard(m){
   const s = sides(m), live = m.status === 'ao_vivo', done = m.status === 'encerrado';
   const sc = (live || done) ? `<div class="mc-sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>` : '<div class="mc-sc x">vs</div>';
   return `<button class="mc${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}">
-    <div class="mc-top"><b>${esc(m.horario || '--:--')}</b><span>${esc(DAY[m.data] || '')} · ${esc(FIELD[normCampo(m.campo)] || '')}</span><em class="chip-s">${esc(CAT_SHORT[m.categoria] || m.categoria)}</em>${live ? '<em class="chip-s lv"><i class="dot live"></i>Ao vivo</em>' : ''}${done ? '<em class="chip-s">Encerrado</em>' : ''}</div>
+    <div class="mc-top"><b>${esc(m.horario || '--:--')}</b><span>${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span><em class="chip-s">${esc(CAT_SHORT[m.categoria] || m.categoria)}</em>${live ? '<em class="chip-s lv"><i class="dot live"></i>Ao vivo</em>' : ''}${done ? '<em class="chip-s">Encerrado</em>' : ''}</div>
     <div class="mc-vs"><div class="mc-t">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div>${sc}<div class="mc-t">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div></div>
     <div class="mc-foot">${esc(m.rotulo || '')}<span class="lus">${lineChips(m)}</span></div></button>`;
 }
@@ -213,7 +215,7 @@ function drawOverlay(){
   let conf = '';
   if(ui.confirm === 'finish') conf = `<div class="confirm"><b>Encerrar com ${m.scoreA ?? 0} × ${m.scoreB ?? 0}?</b><p>${esc(s.A.label)} ${m.scoreA ?? 0} · ${m.scoreB ?? 0} ${esc(s.B.label)}. A tabela e as chaves são atualizadas na hora.</p><div class="row2"><button class="big-btn" data-confirm-no>Voltar</button><button class="big-btn stop" data-confirm-yes>Encerrar</button></div></div>`;
   ov.innerHTML = `<div class="ovbox">
-    <div class="ovbar"><button class="back" data-close>← Jogos</button><span>${esc(m.horario || '')} · ${esc(DAY[m.data] || '')} · ${esc(FIELD[normCampo(m.campo)] || '')}</span></div>
+    <div class="ovbar"><button class="back" data-close>← Jogos</button><span>${esc(m.horario || '')} · ${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span></div>
     <div class="ovsub">${esc(CAT_SHORT[m.categoria] || '')} · ${esc(m.rotulo || '')}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
     ${unresolved.length ? `<div class="warn"><b>Times ainda não definidos.</b> ${unresolved.map(k => `<label>${k === 'A' ? 'Lado A' : 'Lado B'} (${esc(s[k].label)})<select data-setteam="${k}"><option value="">Escolher time…</option>${catTeams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
     <div class="board">
@@ -362,9 +364,12 @@ function vAjustes(){
   const nTeams = SEED ? SEED.length : 39, nMatches = SCHED ? SCHED.matches.length : 86;
   const haveT = SEED ? SEED.filter(t => TEAMS.some(x => x.categoria === t.categoria && norm(ALIAS[norm(x.name)] || x.name) === norm(t.name))).length : TEAMS.length;
   const haveM = SCHED ? SCHED.matches.filter(m => MATCHES.some(x => x.key === m.key)).length : MATCHES.length;
-  const ready = haveT >= nTeams && haveM >= nMatches;
+  const stale = SCHED ? SCHED.matches.filter(m => { const ex = RAWM.find(x => x.key === m.key); return ex && ex.status === 'agendado' && !ex.startedAt && !ex.horarioEditado && (ex.horario !== m.horario || normCampo(ex.campo) !== m.campo || ex.data !== m.data || ex.rotulo !== m.rotulo || !!ex.cond !== !!m.cond); }).length : 0;
+  const ready = haveT >= nTeams && haveM >= nMatches && !stale;
   return `<div class="card setup"><div class="ch"><b>Preparar o torneio</b><em class="chip-s${ready ? ' ok' : ''}">${ready ? 'Pronto' : 'Falta fazer'}</em></div>
-    <p class="mut">Você só faz isso uma vez. Pode tocar de novo sem medo: nada é duplicado.</p>
+    <p class="mut">Um toque deixa tudo igual ao cronograma oficial: corrige os times, cria os jogos que faltam e atualiza horários, campos e nomes. Pode tocar de novo sem medo: nada é duplicado.</p>
+    <button class="big-btn go" id="syncAll">${ready ? 'Sincronizar de novo' : 'Sincronizar tudo'}</button>
+    ${stale ? `<p class="mut">${stale} jogo(s) com horário desatualizado no banco.</p>` : ''}
     <div class="step"><div class="sn">1</div><div class="sb"><b>Times</b><span>${haveT} de ${nTeams} cadastrados${TEAMS.length > nTeams ? ` · ${TEAMS.length} no banco` : ''}</span></div><button class="big-btn sm${haveT >= nTeams ? '' : ' go'}" id="impTeams">${haveT >= nTeams ? 'Corrigir' : 'Importar'}</button></div>
     <div class="step"><div class="sn">2</div><div class="sb"><b>Cronograma</b><span>${haveM} de ${nMatches} jogos criados</span></div><button class="big-btn sm${haveM >= nMatches ? '' : ' go'}" id="impSched"${haveT < nTeams ? ' disabled' : ''}>${haveM >= nMatches ? 'Atualizar horários' : 'Importar'}</button></div>
     <div class="login-msg" id="setupMsg">${esc(ui.setupMsg || '')}</div></div>
@@ -393,6 +398,15 @@ async function importTeams(){
   const extra = live.filter(t => !SEED.some(s => s.categoria === t.categoria && norm(s.name) === norm(t.name)));
   setSetup(`Lista corrigida: ${ren} renomeado(s), ${merged} repetido(s) unificado(s), ${add} novo(s)${fill ? `, ${fill} escudo(s) completado(s)` : ''}.${extra.length ? ` Atenção: ${extra.map(t => t.name).join(', ')} não está na lista oficial. Veja em Times cadastrados.` : ''}`);
 }
+async function syncAll(){
+  await loadStatic();
+  await importTeams();
+  const ok = () => SEED.every(s => TEAMS.some(x => !x.__gone && x.categoria === s.categoria && norm(ALIAS[norm(x.name)] || x.name) === norm(s.name)));
+  for(let i = 0; i < 25 && !ok(); i++) await new Promise(r => setTimeout(r, 300));
+  const t = ui.setupMsg;
+  await importSched();
+  setSetup((t ? t + ' ' : '') + ui.setupMsg);
+}
 async function importSched(){
   setSetup('Importando cronograma…');
   const find = (n, cat) => TEAMS.find(t => t.categoria === cat && t.name === n);
@@ -409,8 +423,8 @@ async function importSched(){
     if(have.has(m.key)){
       // já existe: atualiza horário e campo se o jogo ainda não começou
       const ex = RAWM.find(x => x.key === m.key);
-      if(ex && ex.status === 'agendado' && !ex.startedAt && !ex.horarioEditado && (ex.horario !== m.horario || normCampo(ex.campo) !== m.campo || ex.data !== m.data)){
-        await updateDoc(doc(db, 'matches', ex.id), { horario:m.horario, campo:m.campo, data:m.data }); upd++;
+      if(ex && ex.status === 'agendado' && !ex.startedAt && !ex.horarioEditado && (ex.horario !== m.horario || normCampo(ex.campo) !== m.campo || ex.data !== m.data || ex.rotulo !== m.rotulo || !!ex.cond !== !!m.cond)){
+        await updateDoc(doc(db, 'matches', ex.id), { horario:m.horario, campo:m.campo, data:m.data, rotulo:m.rotulo, cond:!!m.cond }); upd++;
       }
       continue;
     }
@@ -439,6 +453,7 @@ function bind(){
   v.querySelectorAll('[data-sok]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sok), { status:'aprovada' }), 'Súmula aprovada'));
   v.querySelectorAll('[data-sreopen]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sreopen), { status:'pendente' })));
   v.querySelectorAll('[data-sdel]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'sumulas', b.dataset.sdel)), 'Súmula excluída')));
+  const sa = $('syncAll'); if(sa) sa.onclick = async () => { sa.disabled = true; await act(syncAll); sa.disabled = false; };
   const it = $('impTeams'); if(it) it.onclick = async () => { it.disabled = true; await act(importTeams); it.disabled = false; };
   const is = $('impSched'); if(is) is.onclick = async () => { is.disabled = true; await act(importSched); is.disabled = false; };
   v.querySelectorAll('[data-tcat]').forEach(s => s.onchange = () => act(() => updateDoc(doc(db, 'teams', s.dataset.tcat), { categoria:s.value, grupo:null }), 'Categoria alterada'));

@@ -37,15 +37,15 @@ function ring(n, c, size = 260){
   for(let i = 0; i < n; i++){ const p = pt(i); s += `<circle cx="${p[0]}" cy="${p[1]}" r="11" fill="${c}"/>`; }
   return s + '</svg>';
 }
-// série melhor de 3: jogo 1, jogo 2 e jogo 3 (tracejado = só se necessário)
+// série de 3 jogos, sempre disputados
 function series3(c){
   return `<svg viewBox="0 0 300 110" aria-hidden="true">
     <path d="M46 55H128M172 55H254" stroke="${c}" stroke-width="1.6" opacity=".6" fill="none"/>
     <circle cx="46" cy="55" r="26" fill="${c}"/><circle cx="150" cy="55" r="26" fill="${c}"/>
-    <circle cx="254" cy="55" r="26" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="5 5"/>
+    <circle cx="254" cy="55" r="26" fill="${c}"/>
     <text x="46" y="63" text-anchor="middle" font-size="26" font-weight="700" fill="#10131c">1</text>
     <text x="150" y="63" text-anchor="middle" font-size="26" font-weight="700" fill="#10131c">2</text>
-    <text x="254" y="63" text-anchor="middle" font-size="26" font-weight="700" fill="${c}">3</text>
+    <text x="254" y="63" text-anchor="middle" font-size="26" font-weight="700" fill="#10131c">3</text>
     <text x="254" y="104" text-anchor="middle" font-size="13" letter-spacing="2" fill="#7f92b6">SE NECESSÁRIO</text></svg>`;
 }
 function d(n, cls = ''){ return Array.from({ length: n }, () => `<i class="${cls}"></i>`).join(''); }
@@ -169,16 +169,15 @@ function universitario(){
 
 // ---------- Juvenil M17 / F15 (melhor de 3) ----------
 function melhorde3(nome, l2, times){
-  return hero(EVENT, nome, l2, [['2', 'times'], ['2–3', 'jogos'], ['2', 'vitórias para levar']]) +
-  sec('Domingo', 'Melhor de 3 jogos', `
+  return hero(EVENT, nome, l2, [['2', 'times'], ['3', 'jogos'], ['2', 'vitórias para levar']]) +
+  sec('Domingo', 'Série de 3 jogos', `
     <div class="split"><div class="steps">
-      <div class="step"><b>1</b><p><strong>${times}</strong> jogam uma série de até 3 jogos.</p></div>
+      <div class="step"><b>1</b><p><strong>${times}</strong> jogam uma série de 3 jogos.</p></div>
       <div class="step"><b>2</b><p>Quem vencer <strong>2 jogos</strong> leva a série.</p></div>
-      <div class="step"><b>3</b><p>O 3º jogo só acontece se a série estiver 1 a 1.</p></div>
+      <div class="step"><b>3</b><p>Os <strong>3 jogos sempre acontecem</strong>, mesmo com a série já decidida, para garantir diversão.</p></div>
     </div>${series3(C.gold)}</div>`) +
-  sec('Jogos por time', 'Dois ou três', legend([L_SUN, ['border:1.5px dashed var(--gold)', 'só se necessário']]) + rows([
-    ['Série decidida em 2 jogos', 'Vitória nos dois primeiros', d(2, 'o'), '2'],
-    ['Série vai ao 3º jogo', '1 a 1 depois dos dois primeiros', d(2, 'o') + '<i class="h" style="border-color:var(--gold)"></i>', '3']])) +
+  sec('Jogos por time', 'Três jogos', legend([L_SUN]) + rows([
+    ['Os dois times', 'Série completa, sempre', d(3, 'o'), '3']])) +
   `<div class="foot">Domingo · Main Ground e Lions Field</div>`;
 }
 

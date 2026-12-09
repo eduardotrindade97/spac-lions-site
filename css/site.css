@@ -590,3 +590,9 @@ button:focus:not(:focus-visible){outline:none}
 .sum-cats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .sum-cat{min-width:0;padding:16px}
 .sum-cat b{font-size:clamp(.8rem,4.2vw,1.5rem);max-width:100%;overflow-wrap:normal;letter-spacing:0}
+/* número do campo: letra pequena e discreta ao lado do nome */
+.cn{font-size:.62em;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--muted,#6b7a99);opacity:.8;white-space:nowrap}
+.sub-tab .cn{font-size:.72em;margin-left:2px}
+h2 .cn,h3 .cn{font-size:.4em;margin-left:4px;vertical-align:middle}
+.sub-tab{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.sub-tab .cn{display:block;margin:1px 0 0;font-size:.68em;letter-spacing:.04em}
