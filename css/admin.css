@@ -140,3 +140,4 @@ body.lock{overflow:hidden}
 .pknote{margin:0 0 10px;font-size:12px}
 .ats b{color:var(--ink);margin-right:4px}
 .cn{font-size:.72em;font-weight:400;color:var(--mut,#7f8aa6);opacity:.85;white-space:nowrap}
+.big-btn.danger{background:transparent;border:1px solid var(--live,#e5484d);color:var(--live,#e5484d)}.big-btn.danger.armed{background:var(--live,#e5484d);color:#fff}

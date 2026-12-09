@@ -373,6 +373,9 @@ function vAjustes(){
     <div class="step"><div class="sn">1</div><div class="sb"><b>Times</b><span>${haveT} de ${nTeams} cadastrados${TEAMS.length > nTeams ? ` · ${TEAMS.length} no banco` : ''}</span></div><button class="big-btn sm${haveT >= nTeams ? '' : ' go'}" id="impTeams">${haveT >= nTeams ? 'Corrigir' : 'Importar'}</button></div>
     <div class="step"><div class="sn">2</div><div class="sb"><b>Cronograma</b><span>${haveM} de ${nMatches} jogos criados</span></div><button class="big-btn sm${haveM >= nMatches ? '' : ' go'}" id="impSched"${haveT < nTeams ? ' disabled' : ''}>${haveM >= nMatches ? 'Atualizar horários' : 'Importar'}</button></div>
     <div class="login-msg" id="setupMsg">${esc(ui.setupMsg || '')}</div></div>
+    <div class="card"><div class="ch"><b>Zerar placares (teste)</b></div>
+      <p class="mut">Volta todos os jogos para "agendado", apaga placares, pontos lançados e artilharia. Mantém times, cronograma, elencos, escalações e avisos. Use depois de testar o painel.</p>
+      <button class="big-btn danger" id="resetScores">Zerar todos os placares</button></div>
     ${vTimes()}
     <div class="card"><b>Atalhos</b><div class="links"><a class="lnk" href="../" target="_blank" rel="noopener">Abrir o site →</a><a class="lnk" href="avancado.html">Painel avançado (editar tudo) →</a></div></div>
     <div class="card"><div class="ch"><b>Conta</b><span class="mut">${esc(WHO)}</span></div><button class="big-btn" id="logout">Sair</button></div>`;
@@ -397,6 +400,22 @@ async function importTeams(){
   }
   const extra = live.filter(t => !SEED.some(s => s.categoria === t.categoria && norm(s.name) === norm(t.name)));
   setSetup(`Lista corrigida: ${ren} renomeado(s), ${merged} repetido(s) unificado(s), ${add} novo(s)${fill ? `, ${fill} escudo(s) completado(s)` : ''}.${extra.length ? ` Atenção: ${extra.map(t => t.name).join(', ')} não está na lista oficial. Veja em Times cadastrados.` : ''}`);
+}
+async function resetScores(){
+  setSetup('Zerando placares…');
+  let n = 0;
+  for(const m of RAWM){
+    const dirty = m.status !== 'agendado' || m.scoreA != null || m.scoreB != null || m.startedAt || m.finishedAt || (m.refA && m.teamAId) || (m.refB && m.teamBId);
+    if(!dirty) continue;
+    const patch = { status:'agendado', scoreA:null, scoreB:null, startedAt:null, finishedAt:null };
+    if(m.refA) patch.teamAId = null;   // times do mata-mata voltam a vir do ranking
+    if(m.refB) patch.teamBId = null;
+    await updateDoc(doc(db, 'matches', m.id), patch); n++;
+  }
+  const ev = EVENTS.slice(), sc = SCORERS.slice();
+  for(const e of ev) await deleteDoc(doc(db, 'matchEvents', e.id));
+  for(const s of sc) await deleteDoc(doc(db, 'scorers', s.id));
+  setSetup(`Placares zerados: ${n} jogo(s) voltaram a agendado, ${ev.length} lançamento(s) e ${sc.length} pontuador(es) apagados.`);
 }
 async function syncAll(){
   await loadStatic();
@@ -453,6 +472,7 @@ function bind(){
   v.querySelectorAll('[data-sok]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sok), { status:'aprovada' }), 'Súmula aprovada'));
   v.querySelectorAll('[data-sreopen]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sreopen), { status:'pendente' })));
   v.querySelectorAll('[data-sdel]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'sumulas', b.dataset.sdel)), 'Súmula excluída')));
+  const rs = $('resetScores'); if(rs) twoTap(rs, () => act(resetScores));
   const sa = $('syncAll'); if(sa) sa.onclick = async () => { sa.disabled = true; await act(syncAll); sa.disabled = false; };
   const it = $('impTeams'); if(it) it.onclick = async () => { it.disabled = true; await act(importTeams); it.disabled = false; };
   const is = $('impSched'); if(is) is.onclick = async () => { is.disabled = true; await act(importSched); is.disabled = false; };
