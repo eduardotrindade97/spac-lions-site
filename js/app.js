@@ -522,10 +522,14 @@ function renderCampo(slug){
   const day = filters.campoDay || 'all';
   const chip = (v, l) => `<button class="chip${day === v ? ' on' : ''}" data-cd="${v}">${l}</button>`;
   const f = document.getElementById('campoFilters');
-  f.innerHTML = chip('all', 'Os dois dias') + chip('2026-12-12', 'Sábado 12/12') + chip('2026-12-13', 'Domingo 13/12');
+  const cat = filters.campoCat || 'all';
+  f.innerHTML = chip('all', 'Os dois dias') + chip('2026-12-12', 'Sábado 12/12') + chip('2026-12-13', 'Domingo 13/12') +
+    `<select class="sel" data-cc><option value="all">Todas as categorias</option>${CATS_UI.map(c => `<option value="${esc(c.cat)}"${cat === c.cat ? ' selected' : ''}>${esc(c.tab)}</option>`).join('')}</select>`;
   f.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { filters.campoDay = b.dataset.cd; renderCampo(slug); });
+  f.querySelector('[data-cc]').onchange = e => { filters.campoCat = e.target.value; renderCampo(slug); };
   let list = MATCHES.filter(m => normalizeCampo(m.campo) === campo);
   if(day !== 'all') list = list.filter(m => m.data === day);
+  if(cat !== 'all') list = list.filter(m => m.categoria === cat);
   list.sort(byTime);
   let html = '', last = null;
   list.forEach(m => {
