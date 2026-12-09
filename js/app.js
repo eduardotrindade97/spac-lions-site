@@ -160,7 +160,7 @@ function matchRow(m, o = {}){
   else if(done) chips.push('<span class="tag">Encerrado</span>');
   if(o.cat) chips.push(`<span class="tag gold">${esc(catShort(m.categoria))}</span>`);
   const info = [m.rotulo ? esc(m.rotulo) : '', (o.field !== false && m.campo) ? fieldHtml(m.campo) : ''].filter(Boolean).join(' · ');
-  return `<div class="m${live ? ' live' : ''}${done ? ' done' : ''}">
+  return `<div class="m${live ? ' live' : ''}${done ? ' done' : ''}" data-mid="${esc(m.id)}">
     <div class="mh"><div class="when">${when}${small ? `<small>${small}</small>` : ''}</div><div class="chips">${chips.join('')}</div></div>
     <div class="vs">${sideHtml(s.A)}${scoreHtml(m)}${sideHtml(s.B, true)}</div>
     ${info ? `<div class="meta">${info}</div>` : ''}</div>`;
@@ -177,6 +177,37 @@ function winnerOf(m){
 function getMyTeam(){ try{ return localStorage.getItem('spac_myteam') || ''; }catch(e){ return ''; } }
 const agTeamVal = () => filters.agTeam === null ? getMyTeam() : filters.agTeam;   // vazio = todos; null = segue o Meu time
 function setMyTeam(v){ try{ v ? localStorage.setItem('spac_myteam', v) : localStorage.removeItem('spac_myteam'); }catch(e){} }
+function teamSheetInit(){
+  if(document.getElementById('teamSheet')) return;
+  const d = document.createElement('div'); d.className = 'sheet'; d.id = 'teamSheet';
+  d.innerHTML = `<div class="sheet-box tsheet"><div class="sheet-head"><h3 id="tsTitle">Escolha seu time</h3><button class="sheet-close" id="tsClose" aria-label="Fechar">&times;</button></div>
+    <input class="tsq" id="tsQ" type="search" placeholder="Buscar time…" autocomplete="off" autocapitalize="off" enterkeyhint="search"><div class="tslist" id="tsList"></div></div>`;
+  document.body.appendChild(d);
+  const close = () => d.classList.remove('open');
+  d.addEventListener('click', e => { if(e.target === d) close(); });
+  document.getElementById('tsClose').onclick = close;
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') close(); });
+}
+function openTeamSheet(o){
+  teamSheetInit();
+  const d = document.getElementById('teamSheet'), list = document.getElementById('tsList'), q = document.getElementById('tsQ');
+  document.getElementById('tsTitle').textContent = o.title || 'Escolha seu time';
+  const draw = () => {
+    const term = nrm(q.value);
+    let html = o.allLabel && !term ? `<button class="tsrow all${!o.cur ? ' on' : ''}" data-v=""><span class="tsall">★</span><b>${esc(o.allLabel)}</b>${!o.cur ? '<i>✓</i>' : ''}</button>` : '';
+    CATS_UI.forEach(c => {
+      const ts = TEAMS.filter(t => t.categoria === c.cat && (!term || nrm(t.name).includes(term))).sort((x, y) => x.name.localeCompare(y.name, 'pt-BR'));
+      if(!ts.length) return;
+      html += `<div class="tscat">${esc(c.tab)}</div>` + ts.map(t => { const v = t.categoria + '|' + t.name; return `<button class="tsrow${o.cur === v ? ' on' : ''}" data-v="${esc(v)}">${crest(t)}<b>${esc(t.name)}</b>${o.cur === v ? '<i>✓</i>' : ''}</button>`; }).join('');
+    });
+    list.innerHTML = html || '<p class="empty">Nenhum time encontrado.</p>';
+    list.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { d.classList.remove('open'); o.onPick(b.dataset.v); });
+  };
+  q.value = ''; q.oninput = draw; draw();
+  d.classList.add('open');
+  setTimeout(() => { const on = list.querySelector('.tsrow.on'); if(on) list.scrollTop = Math.max(0, on.offsetTop - 80); }, 30);
+}
+const teamBtnHtml = (cur, id, ph, cls = '') => { const t = cur ? TEAMS.find(t => t.categoria + '|' + t.name === cur) : null; return `<button class="teambtn ${cls}" id="${id}" type="button">${t ? crest(t) : '<span class="tb-ico">★</span>'}<span class="tb-t"><b>${esc(t ? t.name : ph)}</b>${t ? `<small>${esc(catShort(t.categoria))}</small>` : ''}</span><i>${t ? 'Trocar' : 'Escolher'}</i></button>`; };
 function teamOptions(sel){
   const opts = TEAMS.slice().sort((x, y) => x.name.localeCompare(y.name, 'pt-BR')).map(t => { const v = t.categoria + '|' + t.name; return `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(t.name)} · ${esc(catShort(t.categoria))}</option>`; });
   return `<option value="">Escolha seu time…</option>` + opts.join('');
@@ -221,8 +252,8 @@ function renderInicio(){
       list = `<div class="mlist">${(up.concat(dn.slice(-2))).map(m => matchRow(m, { day:true })).join('') || '<p class="empty">Ainda não há jogos para esse time.</p>'}</div>`;
     }
     mine.innerHTML = `<div class="sechead"><h2>Meu time</h2><span class="sub">seus jogos em um toque</span></div>
-      <select class="sel big-sel" id="mineSel">${teamOptions(cur)}</select>${list}`;
-    document.getElementById('mineSel').onchange = e => { setMyTeam(e.target.value); filters.agTeam = null; renderInicio(); };
+      ${teamBtnHtml(cur, 'mineSel', 'Escolha seu time…', 'big')}${list}`;
+    document.getElementById('mineSel').onclick = () => openTeamSheet({ cur, allLabel: cur ? 'Limpar meu time' : '', onPick: v => { setMyTeam(v); filters.agTeam = null; renderInicio(); } });
   }
   const nxt = MATCHES.filter(m => m.status === 'agendado').sort(byTime)[0];
   const sp = document.getElementById('spot');
@@ -365,10 +396,11 @@ function renderAgenda(){
   const chip = (key, val, label) => `<button class="chip${filters[key] === val ? ' on' : ''}" data-f="${key}" data-v="${esc(val)}">${label}</button>`;
   f.innerHTML = chip('agDay', 'all', 'Os dois dias') + chip('agDay', '2026-12-12', 'Sábado 12/12') + chip('agDay', '2026-12-13', 'Domingo 13/12') +
     `<select class="sel" data-fs="agCat"><option value="all">Todas as categorias</option>${CATS_UI.map(c => `<option value="${esc(c.cat)}"${filters.agCat === c.cat ? ' selected' : ''}>${esc(c.tab)}</option>`).join('')}</select>` +
-    `<select class="sel" data-fs="agTeam">${teamOptions(agTeamVal())}</select>` +
+    teamBtnHtml(agTeamVal(), 'agTeamBtn', 'Todos os times', 'sm') +
     `<select class="sel" data-fs="agCampo"><option value="all">Os dois campos</option>${FIELDS.map(x => `<option value="${x}"${filters.agCampo === x ? ' selected' : ''}>${FIELD_NAME[x]}</option>`).join('')}</select>`;
   f.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filters[b.dataset.f] = b.dataset.v; renderAgenda(); });
   f.querySelectorAll('[data-fs]').forEach(s => s.onchange = () => { filters[s.dataset.fs] = s.value; renderAgenda(); });
+  document.getElementById('agTeamBtn').onclick = () => openTeamSheet({ title:'Filtrar por time', cur:agTeamVal(), allLabel:'Todos os times', onPick: v => { filters.agTeam = v; renderAgenda(); } });
 
   let list = MATCHES.slice();
   if(filters.agDay !== 'all') list = list.filter(m => m.data === filters.agDay);
@@ -383,8 +415,9 @@ function renderAgenda(){
     const d = DELAYS[m.id];
     const h = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `${esc(m.horario)} → ${fmtHM(d.estimatedTs)}` : esc(m.horario || '--:--');
     const placar = m.status === 'agendado' ? '' : ` &nbsp;<b>${m.scoreA ?? 0} – ${m.scoreB ?? 0}</b>`;
-    html += `<tr><td class="h">${h}</td><td class="f">${fieldHtml(m.campo)}${tvTag(m)}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g"><span class="ag-t">${crest(s.A.team)}${esc(s.A.label)}</span><span class="ag-x">x</span><span class="ag-t">${crest(s.B.team)}${esc(s.B.label)}</span>${placar}</td></tr>`;
+    html += `<tr data-mid="${esc(m.id)}"><td class="h">${h}</td><td class="f">${fieldHtml(m.campo)}${tvTag(m)}</td><td class="c">${esc(catShort(m.categoria))}${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td><td class="g"><span class="ag-t">${crest(s.A.team)}${esc(s.A.label)}</span><span class="ag-x">x</span><span class="ag-t">${crest(s.B.team)}${esc(s.B.label)}</span>${placar}</td></tr>`;
   });
+  NOW_LIST = list;
   document.getElementById('agendaBody').innerHTML = html || '<tr><td colspan="4" class="empty">Nenhum jogo encontrado.</td></tr>';
 }
 
@@ -546,6 +579,7 @@ function renderAvisos(){
 function buildTabs(active){
   const tabs = [{ h:'#/', l:'Início', k:'inicio' }].concat(CATS_UI.map(c => ({ h:`#/c/${c.slug}/grupos`, l:c.tab, k:c.slug })));
   document.getElementById('cats').innerHTML = tabs.map(t => `<button class="cat-tab${t.k === active ? ' on' : ''}" data-go="${t.h}">${t.l}</button>`).join('');
+  { const cs = document.getElementById('cats'), on = cs.querySelector('.on'); if(on) cs.scrollTo({ left: on.offsetLeft - (cs.clientWidth - on.offsetWidth) / 2, behavior:'smooth' }); }
   const on = document.querySelector('#cats .on'); if(on && on.scrollIntoView) on.scrollIntoView({ block:'nearest', inline:'center' });
 }
 const CAMPO_SLUG = { main:'Grand Stand', lions:'Campo 2' };
@@ -573,11 +607,31 @@ function renderCampo(slug){
     if(m.data !== last){ last = m.data; html += `<div class="dayhead">${DAY_LONG[m.data] || m.data}</div>`; }
     html += matchRow(m, { cat:true, field:false });
   });
+  NOW_LIST = list;
   document.getElementById('campoBody').innerHTML = html ? `<div class="mlist">${html}</div>` : '<p class="empty">Nenhum jogo neste campo.</p>';
 }
+// ---------- "agora": destaca o jogo em andamento / o próximo e dá um atalho para ele ----------
+let NOW_LIST = [], routeFresh = false;
+const SAVED_SCROLL = {};
+function nowMatch(){ return NOW_LIST.find(m => m.status === 'ao_vivo') || NOW_LIST.find(m => m.status === 'agendado') || null; }
+function nowEl(){ const m = nowMatch(); if(!m) return null; return [...document.querySelectorAll('.screen.active [data-mid]')].find(e => e.dataset.mid === m.id) || null; }
+function updateNow(){
+  const pill = document.getElementById('nowPill'); if(!pill) return;
+  const scr = document.querySelector('.screen.active'), onList = scr && (scr.id === 'screen-agenda' || scr.id === 'screen-campo');
+  document.querySelectorAll('.nowrow').forEach(e => e.classList.remove('nowrow'));
+  const el = onList ? nowEl() : null, m = el ? nowMatch() : null;
+  if(!el){ pill.classList.remove('show'); return; }
+  el.classList.add('nowrow');
+  const r = el.getBoundingClientRect(), hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 120;
+  const visible = r.top > hh + 20 && r.bottom < window.innerHeight - 90;
+  pill.innerHTML = `<span>${r.top < hh ? '↑' : '↓'}</span> ${m.status === 'ao_vivo' ? 'Ao vivo agora' : 'Próximo jogo'} · ${esc(m.horario || '')}`;
+  pill.classList.toggle('show', !visible);
+}
+function scrollToNow(){ const el = nowEl(); if(!el) return; const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 120; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hh - 70, behavior:'smooth' }); }
 function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screen-' + id)); }
 let lastRouteKey = '';
 function route(){
+  if(lastRouteKey) SAVED_SCROLL[lastRouteKey] = window.scrollY;
   const h = location.hash || '#/';
   const [path, q] = h.slice(1).split('?');
   const p = path.split('/').filter(Boolean);
@@ -606,7 +660,16 @@ function route(){
   // animação de entrada só quando a rota muda (não a cada atualização ao vivo)
   if(h !== lastRouteKey){ document.body.classList.add('route-anim'); clearTimeout(window.__ra); window.__ra = setTimeout(() => document.body.classList.remove('route-anim'), 1200); document.body.classList.remove('bnav-hide'); }
   const key = h;
-  if(key !== lastRouteKey){ window.scrollTo({ top:0 }); lastRouteKey = key; }
+  if(key !== lastRouteKey){
+    const back = !window.__fwd && SAVED_SCROLL[key] != null;
+    window.scrollTo({ top: back ? SAVED_SCROLL[key] : 0 });
+    lastRouteKey = key;
+    // agenda/campo: se o torneio já começou, abre direto no jogo de agora
+    if(!back && (screen === 'agenda' || screen === 'campo') && MATCHES.some(m => m.status !== 'agendado')) requestAnimationFrame(() => { const el = nowEl(); if(el){ const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 120; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hh - 70 }); } updateNow(); });
+  }
+  window.__fwd = false;
+  document.querySelector('.top').classList.remove('compact'); syncHeader();
+  updateNow();
 }
 window.addEventListener('hashchange', route);
 document.addEventListener('click', e => {
@@ -614,6 +677,7 @@ document.addEventListener('click', e => {
   if(tm && !e.target.closest('[data-upload-crest]')){ const [c, n] = tm.dataset.team.split('|'); location.hash = '#/t/' + encodeURIComponent(c) + '/' + encodeURIComponent(n); return; }
   const b = e.target.closest('[data-go]');
   if(!b) return;
+  window.__fwd = true;
   document.getElementById('moreSheet').classList.remove('open');
   location.hash = b.dataset.go;
 });
@@ -856,19 +920,35 @@ onSnapshot(collection(db,'scorers'), snap=>{ SCORERS = snap.docs.map(d=>({id:d.i
 onSnapshot(collection(db,'matchEvents'), snap=>{ EVENTS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 renderAll();
 
-// cabeçalho com sombra ao rolar e barra inferior que recolhe ao descer
+// cabeçalho: sombra ao rolar; no celular as abas recolhem ao descer e voltam ao subir
+function syncHeader(){
+  const top = document.querySelector('.top'); if(!top) return;
+  const compact = top.classList.contains('compact');
+  const root = document.documentElement.style;
+  if(!compact) root.setProperty('--hdr-full', top.offsetHeight + 'px');
+  root.setProperty('--hdr-h', compact ? '0px' : top.offsetHeight + 'px');
+}
 (function(){
   let lastY = window.scrollY, tick = false;
+  const toTop = document.getElementById('toTop');
+  if(toTop) toTop.onclick = () => window.scrollTo({ top:0, behavior:'smooth' });
+  const pill = document.getElementById('nowPill'); if(pill) pill.onclick = scrollToNow;
   window.addEventListener('scroll', () => {
     if(tick) return; tick = true;
     requestAnimationFrame(() => {
       const y = window.scrollY, top = document.querySelector('.top');
       if(top) top.classList.toggle('scrolled', y > 8);
       if(window.innerWidth <= 760){
-        if(y > lastY + 6 && y > 120) document.body.classList.add('bnav-hide');
-        else if(y < lastY - 6 || y < 120) document.body.classList.remove('bnav-hide');
+        if(y > lastY + 6 && y > 120){ document.body.classList.add('bnav-hide'); if(top && !top.classList.contains('compact')){ top.classList.add('compact'); syncHeader(); } }
+        else if(y < lastY - 6 || y < 120){ document.body.classList.remove('bnav-hide'); if(top && top.classList.contains('compact')){ top.classList.remove('compact'); syncHeader(); } }
       }
+      if(toTop) toTop.classList.toggle('show', y > 900 && window.innerWidth <= 760);
+      updateNow();
       lastY = y; tick = false;
     });
   }, { passive:true });
+  window.addEventListener('resize', syncHeader);
+  try{ const t0 = document.querySelector('.top'); if(t0 && window.ResizeObserver) new ResizeObserver(() => { if(!t0.classList.contains('compact')) syncHeader(); }).observe(t0); }catch(e){}
+  if('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  setTimeout(syncHeader, 50);
 })();
