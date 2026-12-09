@@ -167,3 +167,11 @@ body.lock{overflow:hidden}
 .kr .kt i{flex:none;font-style:normal;font:600 15px var(--display);color:var(--soft)}
 .kr .pend{color:var(--muted);font-weight:400}
 .anav{grid-template-columns:repeat(5,1fr)}
+
+.ab{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);font:400 12px var(--body);color:var(--muted)}
+.ab b{font:600 13px var(--body);color:var(--ink)}
+.ab.ok{border-color:rgba(120,200,150,.3)}.ab.ok b{color:#8fd4a8}
+.ab.tol{border-color:rgba(232,194,90,.35)}.ab.tol b{color:#e8c25a}
+.ab.late{border-color:rgba(239,150,85,.55);background:rgba(239,150,85,.08)}.ab.late b{color:#f0a060}
+.tm{font:500 10px var(--body);font-style:normal;letter-spacing:.04em;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-left:8px}
+.tm.ok{color:#8fd4a8;border-color:rgba(120,200,150,.35)}.tm.tol{color:#e8c25a;border-color:rgba(232,194,90,.4)}.tm.late{color:#f0a060;border-color:rgba(239,150,85,.5)}

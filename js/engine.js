@@ -33,8 +33,13 @@ export function refLabel(ref, byKey){
 
 export function createEngine(teams, matches, opts){
   // opts.draw: { 'Categoria|Time': n } ordem do sorteio (menor = melhor); último critério de desempate
-  const draw = (opts && opts.draw) || {};
-  const drawOf = t => { const v = draw[t.categoria + '|' + t.name]; return v == null ? 9999 : v; };
+  // chaves normalizadas (sem acento, maiúscula ou espaço extra) e com os nomes antigos, para o sorteio nunca cair em ordem alfabética
+  const nk = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const AL = { 'spac b':'spac baa baas', 'spac convidados':'spac baa baas', 'spac guests':'spac baa baas', 'wellington ratos':'wellington', 'spac baa-baas':'spac baa baas' };
+  const dk = (c, n) => { const k = nk(n); return nk(c) + '|' + (AL[k] || k); };
+  const draw = {};
+  Object.entries((opts && opts.draw) || {}).forEach(([k, v]) => { const i = k.indexOf('|'); draw[dk(k.slice(0, i), k.slice(i + 1))] = v; });
+  const drawOf = t => { const v = draw[dk(t.categoria, t.name)]; return v == null ? 9999 : v; };
   const teamById = {}, teamByName = {};
   teams.forEach(t => { teamById[t.id] = t; teamByName[t.categoria + '|' + t.name] = t; });
   const byKey = {};
@@ -254,4 +259,43 @@ export function syncSchedule(dbMatches, staticMatches){
     if(!s || m.status !== 'agendado' || m.startedAt || m.horarioEditado) return m;
     return { ...m, horario:s.horario, campo:s.campo, data:s.data };
   });
+}
+
+
+// ---------- ajuste automático do horário ----------
+// Cada jogo tem 6 min de folga (slot de 20 min para 14 de jogo; Vets 25 para 19). Um jogo só muda de horário
+// quando o anterior, no mesmo campo, começou com mais de 6 min de diferença: sobra o que passar da folga.
+// Intervalos grandes (almoço) também absorvem. `now` (opcional) usa o relógio real: o próximo jogo que
+// ainda não começou não pode ter horário previsto no passado.
+export const GRACE_MIN = 6;
+const DUR = cat => cat === 'Vets' ? 19 : 14;
+export function fieldDelays(matches, tsOf, campoOf, now){
+  const out = {}, fields = {}, by = {};
+  matches.forEach(m => { const f = campoOf(m); (by[f] = by[f] || []).push(m); });
+  Object.entries(by).forEach(([f, arr]) => {
+    const list = arr.filter(m => tsOf(m) != null).sort((a, b) => tsOf(a) - tsOf(b));
+    let prevStart = null, prevDur = 0, prevDay = null, firstOpen = true, lag = 0, shiftNext = 0, nextId = null;
+    list.forEach(m => {
+      const sched = tsOf(m), day = m.data, dur = DUR(m.categoria) * 60000;
+      if(prevDay !== day){ prevStart = null; prevDay = day; }
+      let start, real = false;
+      if(m.startedAt){ start = m.startedAt; real = true; }
+      else if(m.horarioManual){ start = m.horarioManual; real = true; }
+      else if(m.status === 'encerrado'){ start = sched; real = true; }
+      else {
+        start = prevStart == null ? sched : Math.max(sched, prevStart + prevDur);
+        if(firstOpen){
+          if(now){ const nm = Math.floor(now / 60000) * 60000; if(start < nm) start = nm; }
+          firstOpen = false; nextId = m.id; shiftNext = Math.max(0, Math.round((start - sched) / 60000));
+        }
+      }
+      const d = Math.max(0, Math.round((start - sched) / 60000));
+      out[m.id] = { delayMin:d, estimatedTs:start, real, next: nextId === m.id };
+      if(real && m.status !== 'encerrado') lag = d; else if(real) lag = Math.max(lag, 0);
+      prevStart = start; prevDur = dur;
+    });
+    const live = list.filter(m => m.status === 'ao_vivo' && m.startedAt).pop();
+    fields[f] = { lagMin: live ? out[live.id].delayMin : 0, shiftMin: shiftNext, nextId };
+  });
+  return { out, fields };
 }

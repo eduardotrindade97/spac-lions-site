@@ -2,7 +2,7 @@ import {
   collection, doc, addDoc, updateDoc, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db, EVENT_DATE } from "./firebase-init.js";
-import { syncSchedule, createEngine, saldoMax } from "./engine.js";
+import { syncSchedule, createEngine, saldoMax, fieldDelays } from "./engine.js";
 import { REGS } from "./regs.js";
 
 // ---------- categorias e campos ----------
@@ -24,7 +24,7 @@ const DAY_LONG = { '2026-12-12':'Sábado 12/12', '2026-12-13':'Domingo 13/12' };
 // ---------- estado ----------
 let TEAMS_DB = [], MATCHES_DB = [], ANNOUNCEMENTS = [], SCORERS = [], SUMULAS = [], EVENTS = [];
 let STATIC = null, SEED = [];
-let TEAMS = [], MATCHES = [], ENG = null, DELAYS = {};
+let TEAMS = [], MATCHES = [], ENG = null, DELAYS = {}, FIELD_LAG = {};
 let filters = { agDay:'all', agCat:'all', agCampo:'all', agTeam:null, artCat:'all', muralCat:'all' };
 let crestTargetTeamId = null;
 
@@ -56,24 +56,9 @@ function teamName(id, fallback){ const t = TEAMS.find(t => t.id === id); return 
 // Atraso acumulado por campo: usa o início real (startedAt) dos jogos já começados
 // e projeta o horário dos próximos no mesmo campo.
 function computeFieldDelays(){
-  const out = {};
-  FIELDS.forEach(field => {
-    const list = MATCHES.filter(m => normalizeCampo(m.campo) === field).sort(byTime);
-    let cursor = 0;
-    list.forEach(m => {
-      const sched = matchTimestamp(m.data, m.horario);
-      if(m.startedAt){
-        cursor = Math.max(0, m.startedAt - (sched ?? m.startedAt));
-        out[m.id] = { delayMin: Math.round(cursor / 60000), estimatedTs: m.startedAt };
-      } else if(m.horarioManual){
-        cursor = Math.max(0, m.horarioManual - (sched ?? m.horarioManual));
-        out[m.id] = { delayMin: Math.round(cursor / 60000), estimatedTs: m.horarioManual };
-      } else {
-        out[m.id] = { delayMin: Math.round(cursor / 60000), estimatedTs: sched != null ? sched + cursor : null };
-      }
-    });
-  });
-  return out;
+  const r = fieldDelays(MATCHES, m => matchTimestamp(m.data, m.horario), m => normalizeCampo(m.campo));
+  FIELD_LAG = r.fields;
+  return r.out;
 }
 
 // ---------- dados efetivos: Firestore manda; sem Firestore, usa os dados estáticos ----------
@@ -206,8 +191,14 @@ function renderCountdown(){
   const days = Math.floor(diff / 86400000), hrs = Math.floor((diff % 86400000) / 3600000);
   el.innerHTML = `<div><b>${days}</b><span>dias</span></div><div><b>${hrs}</b><span>horas</span></div>`;
 }
+function lagBanner(){
+  const el = document.getElementById('lagBox'); if(!el) return;
+  const rows = Object.entries(FIELD_LAG || {}).filter(([f, v]) => v.shiftMin > 0).map(([f, v]) => `<div class="lagnote"><b>${fieldHtml(f)}: horários +${v.shiftMin} min</b><span>Os próximos jogos deste campo começam um pouco depois do previsto.</span></div>`);
+  el.innerHTML = rows.join('');
+}
 function renderInicio(){
   renderCountdown();
+  lagBanner();
   const live = MATCHES.filter(m => m.status === 'ao_vivo');
   const sec = document.getElementById('liveSec');
   sec.style.display = live.length ? '' : 'none';

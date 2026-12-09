@@ -1,6 +1,6 @@
 // Central do Organizador — painel simples para o dia do torneio.
 // Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Súmulas e Ajustes.
-import { createEngine, refLabel, syncSchedule, saldoMax } from "./engine.js";
+import { createEngine, refLabel, syncSchedule, saldoMax, fieldDelays, GRACE_MIN } from "./engine.js";
 import { collection, doc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { db, auth, CATS } from "./firebase-init.js";
@@ -41,6 +41,37 @@ function toTs(data, horario){
   if(!m || !data) return null;
   const d = new Date(data + 'T00:00:00-03:00'); d.setHours(+m[1], +m[2], 0, 0); return d.getTime();
 }
+
+// ---------- horário previsto x relógio real ----------
+let TIMING = { out:{}, fields:{} };
+const FIELD_LBL = { 'Grand Stand':'Campo 1', 'Campo 2':'Campo 2' };
+function calcTiming(){ TIMING = fieldDelays(MATCHES, m => toTs(m.data, m.horario), m => normCampo(m.campo), Date.now()); }
+function timeInfo(m){
+  const sched = toTs(m.data, m.horario); if(sched == null) return null;
+  if(m.status === 'ao_vivo' && m.startedAt){
+    const d = Math.round((m.startedAt - sched) / 60000);
+    return d <= 0 ? { k:'ok', t:'Começou no horário' } : d <= GRACE_MIN ? { k:'tol', t:`Começou +${d} min · dentro da folga` } : { k:'late', t:`Começou +${d} min · agenda ajustada` };
+  }
+  if(m.status === 'agendado'){
+    const t = TIMING.out[m.id]; if(!t || !t.next) return null;
+    const d = Math.round((Date.now() - sched) / 60000);
+    if(d < 0) return { k:'ok', t: -d <= 60 ? `Faltam ${-d} min` : `Previsto ${m.horario}` };
+    if(d === 0) return { k:'ok', t:'No horário' };
+    return d <= GRACE_MIN ? { k:'tol', t:`+${d} min · dentro da folga` } : { k:'late', t:`Agenda +${t.delayMin} min` };
+  }
+  return null;
+}
+function startMsg(m){ const s = toTs(m.data, m.horario); if(s == null) return 'Jogo iniciado'; const d = Math.round((Date.now() - s) / 60000); return d <= 0 ? 'Jogo iniciado · no horário' : d <= GRACE_MIN ? `Jogo iniciado · +${d} min, dentro da folga` : `Jogo iniciado · +${d} min, agenda ajustada`; }
+function agendaBar(){
+  const rows = [];
+  Object.entries(TIMING.fields).forEach(([f, v]) => {
+    const n = FIELD_LBL[f] || f;
+    if(v.shiftMin > 0) rows.push(`<div class="ab late"><b>${n}: agenda +${v.shiftMin} min</b><span>Os próximos jogos deste campo devem começar mais tarde. O site atualiza os horários quando você toca em Iniciar.</span></div>`);
+    else if(v.lagMin > 0) rows.push(`<div class="ab tol"><b>${n}: +${v.lagMin} min</b><span>Dentro da folga de ${GRACE_MIN} min. Os horários seguem como no cronograma.</span></div>`);
+  });
+  return rows.length ? rows.join('') : '<div class="ab ok"><b>Agenda no horário</b><span>Nenhum campo precisa de ajuste agora.</span></div>';
+}
+function timeChip(m){ const i = timeInfo(m); return i ? `<em class="tm ${i.k}">${esc(i.t)}</em>` : ''; }
 function crest(t){
   if(!t) return '<span class="cr none"></span>';
   const src = t.logoUrl ? (/^(data:|https?:)/.test(t.logoUrl) ? t.logoUrl : '../' + t.logoUrl) : '';
@@ -124,6 +155,7 @@ onAuthStateChanged(auth, user => {
   WHO = user.email || '';
   if(!OP) showWho(); else enter();
 });
+setInterval(() => { if(ui.tab === 'jogos' && !ui.open && !$('app').hidden && !document.activeElement?.matches?.('input,select,textarea')) render(); }, 30000);
 function boot(){
   loadStatic().then(() => { rebuild(); render(); });
   const sub = (n, set) => onSnapshot(collection(db, n), snap => { set(snap.docs.map(d => ({ id:d.id, ...d.data() }))); rebuild(); render(); }, err => console.error(n, err));
@@ -169,7 +201,7 @@ function matchCard(m){
   return `<button class="mc${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}">
     <div class="mc-top"><b>${esc(m.horario || '--:--')}</b><span>${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span><em class="chip-s">${esc(CAT_SHORT[m.categoria] || m.categoria)}</em>${live ? '<em class="chip-s lv"><i class="dot live"></i>Ao vivo</em>' : ''}${done ? '<em class="chip-s">Encerrado</em>' : ''}</div>
     <div class="mc-vs"><div class="mc-t">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div>${sc}<div class="mc-t">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div></div>
-    <div class="mc-foot">${esc(m.rotulo || '')}<span class="lus">${lineChips(m)}</span></div></button>`;
+    <div class="mc-foot">${esc(m.rotulo || '')}${timeChip(m)}<span class="lus">${lineChips(m)}</span></div></button>`;
 }
 function vJogos(){
   if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
@@ -178,11 +210,13 @@ function vJogos(){
   const list = MATCHES.filter(m => m.data === ui.day && (ui.cat === 'all' || m.categoria === ui.cat) && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
   const liveAll = MATCHES.filter(m => m.status === 'ao_vivo' && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
   const next = list.filter(m => m.status === 'agendado'), done = list.filter(m => m.status === 'encerrado');
+  calcTiming();
   const nxt = next[0], rest = next.slice(1);
   const ready = nxt && sides(nxt).A.team && sides(nxt).B.team;
   return `<div class="chips">${[['2026-12-12', 'Sábado 12'], ['2026-12-13', 'Domingo 13']].map(([v, l]) => `<button class="chip${ui.day === v ? ' on' : ''}" data-day="${v}">${l}</button>`).join('')}</div>
     <div class="chips">${[['all', 'Os dois campos'], ['Grand Stand', 'Campo 1 · Main'], ['Campo 2', 'Campo 2 · Lions']].map(([v, l]) => `<button class="chip sm${ui.field === v ? ' on' : ''}" data-field="${v}">${l}</button>`).join('')}</div>
     <select class="sel" data-catsel aria-label="Categoria"><option value="all">Todas as categorias</option>${CATS.map(c => `<option value="${esc(c)}"${ui.cat === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    ${agendaBar()}
     <p class="sumline"><b>${liveAll.length}</b> ao vivo · <b>${next.length}</b> a seguir · <b>${done.length}</b> encerrados</p>
     ${liveAll.length ? `<h2 class="sh">Ao vivo agora</h2><div class="mcs">${liveAll.map(matchCard).join('')}</div>` : ''}
     ${nxt ? `<h2 class="sh">Próximo jogo</h2><div class="mcs">${matchCard(nxt)}</div>
@@ -290,7 +324,7 @@ function drawOverlay(){
   if(ui.confirm === 'finish') conf = `<div class="confirm"><b>Encerrar com ${m.scoreA ?? 0} × ${m.scoreB ?? 0}?</b><p>${esc(s.A.label)} ${m.scoreA ?? 0} · ${m.scoreB ?? 0} ${esc(s.B.label)}. A tabela e as chaves são atualizadas na hora.</p><div class="row2"><button class="big-btn" data-confirm-no>Voltar</button><button class="big-btn stop" data-confirm-yes>Encerrar</button></div></div>`;
   ov.innerHTML = `<div class="ovbox">
     <div class="ovbar"><button class="back" data-close>← Jogos</button><span>${esc(m.horario || '')} · ${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span></div>
-    <div class="ovsub">${esc(CAT_SHORT[m.categoria] || '')} · ${esc(m.rotulo || '')}${m.ultimoPor ? ` · última alteração: ${esc(m.ultimoPor)} às ${hm(m.ultimoEm)}` : ''}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
+    <div class="ovsub">${timeChip(m)}${esc(CAT_SHORT[m.categoria] || '')} · ${esc(m.rotulo || '')}${m.ultimoPor ? ` · última alteração: ${esc(m.ultimoPor)} às ${hm(m.ultimoEm)}` : ''}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
     ${unresolved.length ? `<div class="warn"><b>Times ainda não definidos.</b> ${unresolved.map(k => `<label>${k === 'A' ? 'Lado A' : 'Lado B'} (${esc(s[k].label)})<select data-setteam="${k}"><option value="">Escolher time…</option>${catTeams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
     <div class="board">
       <div class="bt">${crest(s.A.team)}<b>${esc(s.A.label)}</b></div>
@@ -331,7 +365,7 @@ function bindOverlay(m, s){
   q('[data-close]').onclick = () => { ui.open = null; ui.picker = null; ui.confirm = null; render(); };
   qa('[data-side]').forEach(b => b.onclick = () => { ui.side = b.dataset.side; renderOverlay(); });
   qa('[data-type]').forEach(b => b.onclick = () => { ui.picker = { side:ui.side, tipo:b.dataset.type }; renderOverlay(); });
-  const start = q('[data-start]'); if(start) start.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), 'Jogo iniciado');
+  const start = q('[data-start]'); if(start) start.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), startMsg(m));
   const fin = q('[data-finish]'); if(fin) fin.onclick = () => { ui.confirm = 'finish'; renderOverlay(); };
   const no = q('[data-confirm-no]'); if(no) no.onclick = () => { ui.confirm = null; renderOverlay(); };
   const yes = q('[data-confirm-yes]'); if(yes) yes.onclick = async () => { ui.confirm = null; await act(() => updateDoc(doc(db, 'matches', m.id), { status:'encerrado', finishedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), 'Jogo encerrado'); };
@@ -542,7 +576,7 @@ function bind(){
   v.querySelectorAll('[data-quick]').forEach(x => x.onclick = async () => {
     const m = MATCHES.find(y => y.id === x.dataset.quick); if(!m) return;
     x.disabled = true;
-    await act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), 'Jogo iniciado');
+    await act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), startMsg(m));
     ui.open = m.id; ui.side = 'A'; ui.picker = null; ui.confirm = null; render();
   });
   v.querySelectorAll('[data-field]').forEach(b => b.onclick = () => { ui.field = b.dataset.field; render(); });
