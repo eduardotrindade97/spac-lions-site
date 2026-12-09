@@ -1004,6 +1004,17 @@
    "rotulo": "Disputa de 3º lugar"
   },
   {
+   "key": "FA-56",
+   "fase": "terceiro",
+   "data": "2026-12-13",
+   "horario": "15:00",
+   "campo": "Campo 2",
+   "a": "@rank:5",
+   "b": "@rank:6",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Disputa de 5º lugar"
+  },
+  {
    "key": "MA-OT",
    "fase": "terceiro",
    "data": "2026-12-13",
