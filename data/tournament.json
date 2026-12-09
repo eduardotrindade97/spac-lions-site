@@ -201,15 +201,15 @@
    "rotulo": "Grupo A · Rodada 2"
   },
   {
-   "key": "MA-GE1",
+   "key": "MA-GE3",
    "fase": "grupo",
-   "a": "Marlene RFC",
-   "b": "Brainrot Rugby",
+   "a": "Cansaders",
+   "b": "Marlene RFC",
    "campo": "Campo 2",
    "horario": "09:50",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
-   "rotulo": "Grupo E · Rodada 1"
+   "rotulo": "Grupo E · Rodada 3"
   },
   {
    "key": "VE-GB2",
@@ -234,15 +234,15 @@
    "rotulo": "Rodada 2"
   },
   {
-   "key": "MA-GB3",
+   "key": "MA-GB1",
    "fase": "grupo",
-   "a": "Cruzeirinho",
-   "b": "Coroinhas",
+   "a": "Coroinhas",
+   "b": "Niteroi Rugby",
    "campo": "Grand Stand",
    "horario": "10:30",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
-   "rotulo": "Grupo B · Rodada 3"
+   "rotulo": "Grupo B · Rodada 1"
   },
   {
    "key": "MA-GD3",
@@ -278,26 +278,26 @@
    "rotulo": "Grupo A · Rodada 2"
   },
   {
+   "key": "MA-GE1",
+   "fase": "grupo",
+   "a": "Marlene RFC",
+   "b": "Brainrot Rugby",
+   "campo": "Campo 2",
+   "horario": "11:10",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo E · Rodada 1"
+  },
+  {
    "key": "FA-R21",
    "fase": "grupo",
    "a": "União Feminino",
    "b": "Curitiba",
-   "campo": "Campo 2",
-   "horario": "11:10",
-   "data": "2026-12-12",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 2"
-  },
-  {
-   "key": "MA-GE3",
-   "fase": "grupo",
-   "a": "Cansaders",
-   "b": "Marlene RFC",
    "campo": "Grand Stand",
    "horario": "11:20",
    "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo E · Rodada 3"
+   "categoria": "Feminino Adulto",
+   "rotulo": "Rodada 2"
   },
   {
    "key": "FA-R23",
@@ -322,15 +322,15 @@
    "rotulo": "Grupo C · Rodada 3"
   },
   {
-   "key": "MA-GB1",
+   "key": "MA-GB3",
    "fase": "grupo",
-   "a": "Coroinhas",
-   "b": "Niteroi Rugby",
+   "a": "Cruzeirinho",
+   "b": "Coroinhas",
    "campo": "Campo 2",
    "horario": "12:30",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
-   "rotulo": "Grupo B · Rodada 1"
+   "rotulo": "Grupo B · Rodada 3"
   },
   {
    "key": "MA-GD1",
@@ -355,10 +355,10 @@
    "rotulo": "Rodada 3"
   },
   {
-   "key": "FA-R32",
+   "key": "FA-R33",
    "fase": "grupo",
-   "a": "Curitiba",
-   "b": "Rio Branco",
+   "a": "Poli",
+   "b": "Spac Rugby",
    "campo": "Grand Stand",
    "horario": "13:10",
    "data": "2026-12-12",
@@ -366,10 +366,10 @@
    "rotulo": "Rodada 3"
   },
   {
-   "key": "FA-R33",
+   "key": "FA-R32",
    "fase": "grupo",
-   "a": "Poli",
-   "b": "Spac Rugby",
+   "a": "Curitiba",
+   "b": "Rio Branco",
    "campo": "Campo 2",
    "horario": "13:10",
    "data": "2026-12-12",
