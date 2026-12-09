@@ -29,7 +29,10 @@ export function refLabel(ref, byKey){
   return 'A definir';
 }
 
-export function createEngine(teams, matches){
+export function createEngine(teams, matches, opts){
+  // opts.draw: { 'Categoria|Time': n } ordem do sorteio (menor = melhor); último critério de desempate
+  const draw = (opts && opts.draw) || {};
+  const drawOf = t => { const v = draw[t.categoria + '|' + t.name]; return v == null ? 9999 : v; };
   const teamById = {}, teamByName = {};
   teams.forEach(t => { teamById[t.id] = t; teamByName[t.categoria + '|' + t.name] = t; });
   const byKey = {};
@@ -42,6 +45,28 @@ export function createEngine(teams, matches){
     if(id && teamById[id]) return teamById[id];
     if(nm && !isRef(nm) && teamByName[m.categoria + '|' + nm]) return teamByName[m.categoria + '|' + nm];
     return null;
+  }
+
+  // ordena por pontos, saldo e pontos marcados; empate que sobrar é resolvido sozinho:
+  // confronto direto (empate entre 2 times do mesmo grupo) e, por fim, a ordem do sorteio.
+  function settle(list, base, h2h){
+    const L = list.slice().sort((x, y) => base(x, y) || drawOf(x.team) - drawOf(y.team) || x.team.name.localeCompare(y.team.name));
+    const out = [];
+    for(let i = 0; i < L.length;){
+      let j = i + 1;
+      while(j < L.length && !base(L[i], L[j])) j++;
+      let run = L.slice(i, j);
+      run.forEach(r => { r.tied = false; r.tb = null; });
+      if(run.length > 1){
+        const same = run.every(r => r.grupo === run[0].grupo);
+        if(run.length === 2 && same && h2h && h2h(run[0], run[1]) !== 0){
+          if(h2h(run[0], run[1]) < 0) run = [run[1], run[0]];
+          run.forEach(r => { r.tb = 'confronto direto'; });
+        } else run.forEach(r => { r.tb = 'sorteio'; });
+      }
+      out.push(...run); i = j;
+    }
+    return out;
   }
 
   // ---- tabelas de grupo ----
@@ -72,17 +97,24 @@ export function createEngine(teams, matches){
       else if(m.scoreB > m.scoreA){ rb.v++; rb.pts += PTS.v; ra.d++; ra.pts += PTS.d; }
       else { ra.e++; rb.e++; ra.pts += PTS.e; rb.pts += PTS.e; }
     });
-    const cmp = (x, y) => y.pts - x.pts || y.saldo - x.saldo || y.pf - x.pf;
+    const base = (x, y) => y.pts - x.pts || y.saldo - x.saldo || y.pf - x.pf;
+    // confronto direto: >0 se x venceu y no jogo entre eles
+    const h2h = (x, y) => {
+      for(const m of gm){
+        if(m.cond || m.status !== 'encerrado' || m.scoreA == null || m.scoreB == null) continue;
+        const a = direct(m, 'A'), b = direct(m, 'B');
+        if(!a || !b) continue;
+        if(a.id === x.id && b.id === y.id) return Math.sign(m.scoreA - m.scoreB);
+        if(a.id === y.id && b.id === x.id) return Math.sign(m.scoreB - m.scoreA);
+      }
+      return 0;
+    };
     const out = {};
     Object.keys(rows).sort().forEach(g => {
-      const list = Object.values(rows[g]).sort((x, y) => cmp(x, y) || x.team.name.localeCompare(y.team.name));
-      list.forEach((r, i) => {
-        const p = list[i - 1], n = list[i + 1];
-        r.tied = (p && !cmp(p, r)) || (n && !cmp(r, n)) ? true : false;
-      });
+      const list = settle(Object.values(rows[g]), base, h2h);
       out[g] = list;
     });
-    return cache['t' + cat] = { groups: out, total, done, complete: total > 0 && done === total };
+    return cache['t' + cat] = { groups: out, total, done, complete: total > 0 && done === total, base, h2h };
   }
 
   // ---- ranking único (todos os grupos da categoria juntos) ----
@@ -90,16 +122,14 @@ export function createEngine(teams, matches){
     if(cache['r' + cat]) return cache['r' + cat];
     const t = tables(cat);
     const all = [].concat(...Object.values(t.groups));
-    const cmp = (x, y) => y.pts - x.pts || y.saldo - x.saldo || y.pf - x.pf;
-    all.sort((x, y) => cmp(x, y) || x.team.name.localeCompare(y.team.name));
-    const list = all.map((r, i) => ({ ...r, pos: i + 1,
-      tied: ((all[i - 1] && !cmp(all[i - 1], r)) || (all[i + 1] && !cmp(r, all[i + 1]))) ? true : false }));
+    const sorted = settle(all, t.base, t.h2h);
+    const list = sorted.map((r, i) => ({ ...r, pos: i + 1 }));
     return cache['r' + cat] = { list, complete: t.complete };
   }
 
   function result(m){
     if(!m || m.status !== 'encerrado' || m.scoreA == null || m.scoreB == null || m.scoreA === m.scoreB) return null;
-    const a = side(m, 'A').team, b = side(m, 'B').team;
+    const sd = sides(m), a = sd.A.team, b = sd.B.team;
     if(!a || !b) return null;
     return m.scoreA > m.scoreB ? { w:a, l:b } : { w:b, l:a };
   }
@@ -121,13 +151,13 @@ export function createEngine(teams, matches){
       if(!t.complete) return null;
       const list = Object.keys(t.groups).length > 1 ? ranking(cat).list : Object.values(t.groups)[0];
       const r = list && list[parseInt(a, 10) - 1];
-      return r && !r.tied ? r.team : null;
+      return r ? r.team : null;
     }
     if(k === 'g'){
       const t = tables(cat);
       if(!t.complete) return null;
       const r = t.groups[a] && t.groups[a][parseInt(b, 10) - 1];
-      return r && !r.tied ? r.team : null;
+      return r ? r.team : null;
     }
     if(k === 'w' || k === 'l'){
       const r = result(byKey[a]);
@@ -152,12 +182,47 @@ export function createEngine(teams, matches){
     return cache[key] = { team, label };
   }
 
-  // devolve os dois lados já tratando o cruzamento de oitavas dentro do mesmo grupo
+  // Oitavas: se o ranking colocar dois times do mesmo grupo frente a frente, a chave se ajusta sozinha.
+  // Trocam-se os lados B entre os jogos, com o menor deslocamento possível, até ninguém enfrentar o próprio grupo.
+  function oitavasPlan(cat){
+    const ck = 'plan' + cat;
+    if(cache[ck] !== undefined) return cache[ck];
+    let plan = null;
+    const oit = matches.filter(m => m.categoria === cat && m.fase === 'oitavas').sort((x, y) => (x.key || '').localeCompare(y.key || ''));
+    if(oit.length > 1 && oit.every(m => m.refA && m.refB)){
+      const A = oit.map(m => resolve(cat, m.refA)), B = oit.map(m => resolve(cat, m.refB));
+      if(A.every(Boolean) && B.every(Boolean)){
+        const clash = (a, b) => a.grupo && a.grupo === b.grupo;
+        if(A.some((a, i) => clash(a, B[i]))){
+          const idx = oit.map((_, i) => i);
+          const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+          let best = null;
+          for(const p of perms(idx)){
+            if(!p.every((j, i) => !clash(A[i], B[j]))) continue;
+            const c = p.reduce((n, j, i) => n + Math.abs(j - i), 0);
+            if(!best || c < best.c) best = { c, p };
+          }
+          if(best){ plan = {}; oit.forEach((m, i) => { plan[m.id] = { A:A[i], B:B[best.p[i]], moved: best.p[i] !== i }; }); }
+          else plan = false;       // sem solução possível: a mesa decide
+        }
+        // times gravados à mão no painel que não batem com o ajuste: a mesa assumiu a chave, o ajuste sai
+        if(plan && oit.some(m => { const p = plan[m.id], a = direct(m, 'A'), b = direct(m, 'B'); return (a && a.id !== p.A.id) || (b && b.id !== p.B.id); })) plan = false;
+      }
+    }
+    return cache[ck] = plan;
+  }
+
+  // devolve os dois lados, já com o ajuste automático do cruzamento de oitavas
   function sides(m){
     let A = side(m, 'A'), B = side(m, 'B');
-    if(m.fase === 'oitavas' && A.team && B.team && A.team.grupo && A.team.grupo === B.team.grupo && !m.teamAId && !m.teamBId){
-      A = { team:null, label:'A definir (mesmo grupo)' };
-      B = { team:null, label:'A definir (mesmo grupo)' };
+    if(m.fase === 'oitavas'){
+      const plan = oitavasPlan(m.categoria);
+      if(plan && plan[m.id]){
+        const p = plan[m.id];
+        A = { team:p.A, label:p.A.name, swapped:p.moved }; B = { team:p.B, label:p.B.name, swapped:p.moved };
+      } else if(!plan && !m.teamAId && !m.teamBId && A.team && B.team && A.team.grupo && A.team.grupo === B.team.grupo){
+        A = { team:null, label:'A definir (mesmo grupo)' }; B = { team:null, label:'A definir (mesmo grupo)' };
+      }
     }
     return { A, B };
   }

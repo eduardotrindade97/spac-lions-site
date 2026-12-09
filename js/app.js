@@ -118,7 +118,11 @@ function rebuild(){
       refA:m.a.startsWith('@') ? m.a : null, refB:m.b.startsWith('@') ? m.b : null,
       teamAName:m.a.startsWith('@') ? null : m.a, teamBName:m.b.startsWith('@') ? null : m.b }));
   }
-  ENG = createEngine(TEAMS, MATCHES);
+  // ordem do sorteio (último critério de desempate): posição no grupo e, depois, a letra do grupo
+  const draw = {};
+  const gr = (STATIC && STATIC.groups) || {};
+  Object.keys(gr).forEach(cat => Object.keys(gr[cat]).forEach((g, gi) => gr[cat][g].forEach((n, pi) => { draw[cat + '|' + n] = pi * 100 + gi; })));
+  ENG = createEngine(TEAMS, MATCHES, { draw });
   // jogo 3 da série melhor de 3 some quando a série já foi decidida
   MATCHES = MATCHES.filter(m => {
     if(!m.cond) return true;
@@ -264,8 +268,10 @@ function renderAgendaRules(){
     <li><b>Sem buracos:</b> cada campo joga em sequência, sem intervalos vazios entre os jogos.</li>
     <li><b>Pausa:</b> no sábado, cada campo para 30 minutos por volta do meio-dia. No domingo não há pausa, porque são muitos times, categorias e jogos.</li>
     <li><b>Campos:</b> os cabeças de chave (SPAC, Cruzeirinho, Golden Caps e Cansaders no Masculino; SPAC e PSP no Vets) jogam os jogos de grupo no Main Ground. No domingo, todas as semifinais, finais e disputas de 3º lugar também são no Main Ground.</li>
+    <li><b>Fechamento do domingo:</b> depois da final do Masculino, o Main Ground recebe a disputa de 3º lugar do Feminino, os dois últimos jogos do Universitário e a final do Feminino, para o clube ficar cheio até o fim.</li>
     <li><b>Time da casa:</b> o SPAC Rugby (Masculino Adulto) joga seus dois jogos de grupo no Main Ground, o primeiro no fim da manhã e o segundo no começo da tarde.</li>
     <li><b>Primeiro jogo:</b> os campos abrem às 08:00 e ninguém espera mais de cerca de 3h pelo primeiro jogo.</li>
+    <li><b>Tabelas automáticas:</b> a classificação sai sozinha pelos placares. Empate em pontos, saldo e pontos marcados é decidido pelo confronto direto e, por fim, pela ordem do sorteio. Se as oitavas colocarem dois times do mesmo grupo frente a frente, a chave se ajusta sozinha com a menor troca possível.</li>
     <li><b>Atrasos:</b> se um jogo atrasar, os horários previstos dos seguintes no mesmo campo são atualizados aqui, e a organização pode encurtar a pausa.</li>
     <li><b>Fim:</b> os dois dias terminam até as 17:00. Previsão: sábado ${dayEnd('2026-12-12')} e domingo ${dayEnd('2026-12-13')}.</li></ul></details>`;
 }
@@ -398,7 +404,7 @@ function renderGroups(c){
     if(!played) html += '<p class="empty">O ranking dos 15 times aparece assim que os primeiros jogos de grupo terminarem. Os 3 primeiros vão direto às quartas do Ouro; do 4º ao 13º jogam as oitavas; 14º e 15º vão ao Shield.</p>';
     else html += `<div class="rank"><table class="tbl"><tr><th>Time</th><th>Pts</th><th>Sld</th><th>PM</th><th style="text-align:left">Destino</th></tr>
       ${r.list.map(x => { const z = x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['sh', 'Shield']; return `<tr><td class="n"><div class="lk" data-team="${esc(x.team.categoria + '|' + x.team.name)}"><span class="pos">${x.pos}</span>${crest(x.team)}<span>${esc(x.team.name)}</span></div></td><td class="p">${x.pts}</td><td>${x.saldo > 0 ? '+' : ''}${x.saldo}</td><td>${x.pf}</td><td style="text-align:left"><span class="chipz ${z[0]}">${z[1]}</span></td></tr>`; }).join('')}</table></div>
-      <p class="note">Desempate: saldo de pontos (limitado a ±20 por jogo), pontos marcados e ranking do sorteio. ${t.complete ? 'Quando há empate que essas regras não resolvem, a organização define o confronto.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
+      <p class="note">Desempate: saldo de pontos (limitado a ±20 por jogo), pontos marcados, confronto direto e ordem do sorteio. ${t.complete ? 'Tudo é calculado sozinho.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
     html += '</div>';
   }
 

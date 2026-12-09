@@ -44,9 +44,13 @@ function crest(t){
   const src = t.logoUrl ? (/^(data:|https?:)/.test(t.logoUrl) ? t.logoUrl : '../' + t.logoUrl) : '';
   return src ? `<span class="cr"><img src="${esc(src)}" alt=""></span>` : `<span class="cr">${esc((t.name || '').slice(0, 2).toUpperCase())}</span>`;
 }
+let SEED = null, SCHED = null;
 function rebuild(){
   const teams = TEAMS.map(t => ({ ...t }));
-  ENG = createEngine(teams, MATCHES.map(m => ({ ...m, refA:m.refA || null, refB:m.refB || null })));
+  const draw = {};
+  const gr = (SCHED && SCHED.groups) || {};
+  Object.keys(gr).forEach(cat => Object.keys(gr[cat]).forEach((g, gi) => gr[cat][g].forEach((n, pi) => { draw[cat + '|' + n] = pi * 100 + gi; })));
+  ENG = createEngine(teams, MATCHES.map(m => ({ ...m, refA:m.refA || null, refB:m.refB || null })), { draw });
 }
 const sides = m => ENG.sides({ ...m, refA:m.refA || null, refB:m.refB || null });
 function toast(msg, undo){
@@ -81,6 +85,7 @@ onAuthStateChanged(auth, user => {
   if(user){ WHO = user.email || ''; if(!booted){ booted = true; boot(); } render(); }
 });
 function boot(){
+  loadStatic().then(() => { rebuild(); render(); });
   const sub = (n, set) => onSnapshot(collection(db, n), snap => { set(snap.docs.map(d => ({ id:d.id, ...d.data() }))); rebuild(); render(); }, err => console.error(n, err));
   sub('teams', v => TEAMS = v); sub('matches', v => { RAWM = v; MATCHES = syncSchedule(v, SCHED && SCHED.matches); }); sub('announcements', v => ANN = v);
   loadStatic().then(() => { MATCHES = syncSchedule(RAWM, SCHED && SCHED.matches); render(); });
@@ -348,7 +353,6 @@ function vTimes(){
 
 function setSetup(t){ ui.setupMsg = t; const el = $('setupMsg'); if(el) el.textContent = t; }
 // ---------- AJUSTES ----------
-let SEED = null, SCHED = null;
 async function loadStatic(){
   if(!SEED){ try{ SEED = await (await fetch('../data/seed-teams.json', { cache:'no-store' })).json(); } catch(e){ SEED = []; } }
   if(!SCHED){ try{ SCHED = await (await fetch('../data/tournament.json?v=' + Date.now(), { cache:'no-store' })).json(); } catch(e){ SCHED = { groups:{}, matches:[] }; } }

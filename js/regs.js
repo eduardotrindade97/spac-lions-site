@@ -59,7 +59,7 @@ function sec(h, sub, body){
   return `<section class="sec"><div class="sechead"><h2>${h}</h2><span class="sub">${sub}</span></div>${body}</section>`;
 }
 function rules(extra){
-  return `<div class="rules"><span><b>3</b>vitória</span><span><b>2</b>empate</span><span><b>1</b>derrota</span><span>${extra || 'Desempate: saldo (máx. ±20 por jogo), pontos marcados'}</span></div>`;
+  return `<div class="rules"><span><b>3</b>vitória</span><span><b>2</b>empate</span><span><b>1</b>derrota</span><span>${extra || 'Desempate: saldo (máx. ±20 por jogo), pontos marcados, confronto direto e ordem do sorteio'}</span></div>`;
 }
 function legend(items){
   return `<div class="legend">${items.map(i => `<span><i style="${i[0]}"></i>${i[1]}</span>`).join('')}</div>`;
@@ -91,8 +91,8 @@ function cup(k, t, n, svg, p, s){ return `<div class="cup ${k}"><h3>${t}</h3><di
 function masculino(){
   return hero(EVENT, 'Masculino', 'Adulto', [['15', 'times'], ['4', 'taças'], ['5–6', 'jogos por time']]) +
   sec('Sábado', 'Grupos e oitavas', `
-    <p class="lead"><b>5 grupos de 3</b>, todos contra todos. Cada time joga 2 vezes. Os 15 times viram um ranking único, e as oitavas cruzam o melhor com o pior.</p>
-    <div class="scroll"><div class="ruler">${ruler()}</div></div>${rules('Desempate: saldo (máx. ±20 por jogo), pontos marcados, ranking do sorteio')}`) +
+    <p class="lead"><b>5 grupos de 3</b>, todos contra todos. Cada time joga 2 vezes. Os 15 times viram um ranking único, e as oitavas cruzam o melhor com o pior. Se o ranking colocar dois times do mesmo grupo frente a frente, a chave se ajusta sozinha com a menor troca possível. Empates na tabela saem por saldo, pontos marcados, confronto direto e ordem do sorteio.</p>
+    <div class="scroll"><div class="ruler">${ruler()}</div></div>${rules('Desempate: saldo (máx. ±20 por jogo), pontos marcados, confronto direto e ordem do sorteio')}`) +
   sec('Domingo', 'As quatro taças', `<div class="cups">
     ${cup('ouro', 'Ouro', '<b>8 times</b> · quartas, semis, final', tree(8, C.gold), '1º, 2º e 3º do ranking entram direto. Mais os 5 vencedores das oitavas.', 'Tem jogo de 3º lugar.')}
     ${cup('prata', 'Prata', '<b>4 times</b> · semis, final', tree(4, C.silver), 'Os 4 perdedores das quartas do Ouro.', 'Tem jogo de 3º lugar.')}
@@ -116,16 +116,17 @@ function feminino(){
     <div class="split"><div class="steps">
       <div class="step"><b>1</b><p><strong>Sábado:</strong> rodadas 1, 2 e 3. Os 6 times jogam em cada rodada (3 jogos).</p></div>
       <div class="step"><b>2</b><p><strong>Domingo:</strong> rodadas 4 e 5. Cada time enfrenta as 5 adversárias uma única vez.</p></div>
-      <div class="step"><b>3</b><p><strong>Final:</strong> o 1º e o 2º da tabela decidem o título no domingo, no Main Ground.</p></div>
+      <div class="step"><b>3</b><p><strong>Encerramento:</strong> no fim do domingo, no Main Ground, o 3º e o 4º jogam pelo 3º lugar e o 1º e o 2º decidem o título.</p></div>
     </div>${ring(6, C.blue)}</div>${rules()}`) +
-  sec('A final', 'Domingo', `<div class="cups c2">
-    ${cup('ouro', 'Final', '<b>2 times</b> · jogo único', tree(2, C.gold), 'O 1º e o 2º colocados da tabela depois das 5 rodadas.', 'Quem não chega à final encerra com 5 jogos.')}
+  sec('Fim de torneio', 'Domingo', `<div class="cups c2">
+    ${cup('ouro', 'Final e 3º lugar', '<b>4 times</b> · dois jogos únicos', tree(2, C.gold), 'O 1º e o 2º da tabela jogam a final. O 3º e o 4º jogam pelo 3º lugar. Os dois jogos fecham o dia, depois da final do Masculino.', 'Quem fica em 5º e 6º encerra com 5 jogos.')}
     ${cup('blue', 'Tabela', '<b>6 times</b> · pontos corridos', ring(6, C.blue, 150), 'A classificação soma pontos de todas as rodadas: vitória 3, empate 2, derrota 1.', 'Desempate: saldo (máx. ±20 por jogo) e pontos marcados.')}
   </div>`) +
   sec('Jogos por time', 'Cinco ou seis', legend([['background:var(--blue)', 'rodada de sábado'], L_SUN]) + rows([
     ['1º e 2º da tabela', 'Chegam à final', d(3) + U + d(2, 'o') + d(1, 'o'), '6'],
-    ['3º ao 6º da tabela', 'Fecham as 5 rodadas', d(3) + U + d(2, 'o'), '5']])) +
-  `<div class="foot">Sábado 9 jogos · Domingo 7 jogos · Main Ground e Lions Field</div>`;
+    ['3º e 4º da tabela', 'Disputam o 3º lugar', d(3) + U + d(2, 'o') + d(1, 'o'), '6'],
+    ['5º e 6º da tabela', 'Fecham as 5 rodadas', d(3) + U + d(2, 'o'), '5']])) +
+  `<div class="foot">Sábado 9 jogos · Domingo 8 jogos · Main Ground e Lions Field</div>`;
 }
 
 // ---------- Vets +35 ----------
