@@ -262,7 +262,7 @@ function renderAgendaRules(){
     <li><b>Descanso:</b> nenhum time entra em campo com menos de 60 minutos de descanso entre o fim de um jogo e o começo do seguinte.</li>
     <li><b>Sem choque:</b> nenhum time joga duas partidas ao mesmo tempo, nem em campos diferentes.</li>
     <li><b>Pausa:</b> das 12:00 às 12:30, nos dois campos, nos dois dias. Nenhum jogo atravessa a pausa.</li>
-    <li><b>Campos:</b> os cabeças de chave (SPAC, Cruzeirinho, Golden Caps, Wellington e Cansaders no Masculino; SPAC e PSP no Vets) jogam todos os jogos de grupo no Main Ground. As finais também são no Main Ground.</li>
+    <li><b>Campos:</b> os cabeças de chave (SPAC, Cruzeirinho, Golden Caps, Wellington e Cansaders no Masculino; SPAC e PSP no Vets) jogam todos os jogos de grupo no Main Ground. No domingo, todas as semifinais, finais e disputas de 3º lugar também são no Main Ground.</li>
     <li><b>Primeiro jogo:</b> os campos abrem às 08:00 e a ordem das rodadas é montada para ninguém esperar mais de cerca de 2h45 pelo primeiro jogo.</li>
     <li><b>Atrasos:</b> se um jogo atrasar, os horários previstos dos seguintes no mesmo campo são atualizados aqui, e a organização pode encurtar a pausa.</li>
     <li><b>Fim:</b> sábado até cerca de ${dayEnd('2026-12-12')} e domingo até cerca de ${dayEnd('2026-12-13')}.</li></ul></details>`;
