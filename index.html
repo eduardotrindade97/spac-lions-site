@@ -16,6 +16,7 @@
 
 <svg class="icon-defs" aria-hidden="true">
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 9.5h16"/><path d="M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.500a.5.5 0 0 1-.5-.5Z"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></symbol>
   <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 4 4 7l2.2 3.2L8 9v11h8V9l1.8 1.2L20 7l-4-3-2 2h-4L8 4Z"/></symbol>
@@ -52,6 +53,7 @@
       <div class="sechead"><h2>Ao vivo</h2><span class="sub">agora nos campos</span></div>
       <div class="liveBox" id="liveBox"></div>
     </div>
+    <div class="sec" id="mine"></div>
     <div class="sec">
       <div class="sechead"><h2>Próximos jogos</h2><button class="linkbtn" data-go="#/agenda">Agenda completa →</button></div>
       <div id="spot"></div>
@@ -155,6 +157,12 @@
   </div>
 </div>
 
+<nav class="bnav" aria-label="Navegação">
+  <button data-b="inicio" data-go="#/"><svg class="ico"><use href="#i-home"/></svg><span>Início</span></button>
+  <button data-b="agenda" data-go="#/agenda"><svg class="ico"><use href="#i-calendar"/></svg><span>Agenda</span></button>
+  <button data-b="mapa" data-go="#/mapa"><svg class="ico"><use href="#i-pin"/></svg><span>Mapa</span></button>
+  <button id="moreBtn2"><svg class="ico"><use href="#i-more"/></svg><span>Mais</span></button>
+</nav>
 <div class="sheet" id="moreSheet">
   <div class="sheet-box">
     <div class="sheet-head"><h3>Mais</h3><button class="sheet-close" id="moreClose" aria-label="Fechar">&times;</button></div>
