@@ -116,10 +116,10 @@ function feminino(){
     <div class="split"><div class="steps">
       <div class="step"><b>1</b><p><strong>Sábado:</strong> rodadas 1, 2 e 3. Os 6 times jogam em cada rodada (3 jogos).</p></div>
       <div class="step"><b>2</b><p><strong>Domingo:</strong> rodadas 4 e 5. Cada time enfrenta as 5 adversárias uma única vez.</p></div>
-      <div class="step"><b>3</b><p><strong>Encerramento:</strong> no fim do domingo, no Main Ground, o 3º e o 4º jogam pelo 3º lugar e o 1º e o 2º decidem o título.</p></div>
+      <div class="step"><b>3</b><p><strong>Encerramento:</strong> no fim do domingo, no Main Ground, o 3º e o 4º jogam pelo 3º lugar e o 1º e o 2º decidem o título, logo antes da final do Masculino.</p></div>
     </div>${ring(6, C.blue)}</div>${rules()}`) +
   sec('Fim de torneio', 'Domingo', `<div class="cups c2">
-    ${cup('ouro', 'Final e 3º lugar', '<b>4 times</b> · dois jogos únicos', tree(2, C.gold), 'O 1º e o 2º da tabela jogam a final. O 3º e o 4º jogam pelo 3º lugar. Os dois jogos fecham o dia, depois da final do Masculino.', 'Quem fica em 5º e 6º encerra com 5 jogos.')}
+    ${cup('ouro', 'Final e 3º lugar', '<b>4 times</b> · dois jogos únicos', tree(2, C.gold), 'O 1º e o 2º da tabela jogam a final. O 3º e o 4º jogam pelo 3º lugar. Os dois jogos vêm no fim do dia, antes da final do Masculino.', 'Quem fica em 5º e 6º encerra com 5 jogos.')}
     ${cup('blue', 'Tabela', '<b>6 times</b> · pontos corridos', ring(6, C.blue, 150), 'A classificação soma pontos de todas as rodadas: vitória 3, empate 2, derrota 1.', 'Desempate: saldo (máx. ±20 por jogo) e pontos marcados.')}
   </div>`) +
   sec('Jogos por time', 'Cinco ou seis', legend([['background:var(--blue)', 'rodada de sábado'], L_SUN]) + rows([

@@ -553,26 +553,26 @@
    "rotulo": "Rodada 1"
   },
   {
-   "key": "UN-R12",
+   "key": "FA-R42",
    "fase": "grupo",
    "data": "2026-12-13",
    "horario": "08:20",
    "campo": "Grand Stand",
-   "a": "Leprechaus Rugby",
-   "b": "San Fran",
-   "categoria": "Universitário Masculino",
-   "rotulo": "Jogo 2"
+   "a": "Pasteur",
+   "b": "Spac Rugby",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Jogo 10"
   },
   {
-   "key": "F15-J1",
+   "key": "FA-R41",
    "fase": "grupo",
    "data": "2026-12-13",
    "horario": "08:20",
    "campo": "Campo 2",
-   "a": "Spac",
-   "b": "Pasteur",
-   "categoria": "Juvenil F15",
-   "rotulo": "Jogo 1"
+   "a": "União Feminino",
+   "b": "Rio Branco",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Jogo 11"
   },
   {
    "key": "FA-R43",
@@ -583,7 +583,7 @@
    "a": "Curitiba",
    "b": "Poli",
    "categoria": "Feminino Adulto",
-   "rotulo": "Jogo 10"
+   "rotulo": "Jogo 12"
   },
   {
    "key": "M17-J1",
@@ -597,26 +597,26 @@
    "rotulo": "Jogo 1"
   },
   {
-   "key": "FA-R41",
+   "key": "UN-R12",
    "fase": "grupo",
    "data": "2026-12-13",
    "horario": "09:00",
    "campo": "Grand Stand",
-   "a": "União Feminino",
-   "b": "Rio Branco",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Jogo 11"
+   "a": "Leprechaus Rugby",
+   "b": "San Fran",
+   "categoria": "Universitário Masculino",
+   "rotulo": "Jogo 2"
   },
   {
-   "key": "FA-R42",
+   "key": "F15-J1",
    "fase": "grupo",
    "data": "2026-12-13",
    "horario": "09:00",
    "campo": "Campo 2",
-   "a": "Pasteur",
-   "b": "Spac Rugby",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Jogo 12"
+   "a": "Spac",
+   "b": "Pasteur",
+   "categoria": "Juvenil F15",
+   "rotulo": "Jogo 1"
   },
   {
    "key": "M13-R2",
@@ -663,21 +663,43 @@
    "rotulo": "Ouro · Quarta 1"
   },
   {
-   "key": "F15-J2",
-   "fase": "grupo",
+   "key": "MA-Q4",
+   "fase": "quartas",
    "data": "2026-12-13",
    "horario": "10:00",
    "campo": "Grand Stand",
-   "a": "Spac",
-   "b": "Pasteur",
-   "categoria": "Juvenil F15",
-   "rotulo": "Jogo 2"
+   "a": "@rank:2",
+   "b": "@w:MA-O4",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Ouro · Quarta 4"
+  },
+  {
+   "key": "MA-Q3",
+   "fase": "quartas",
+   "data": "2026-12-13",
+   "horario": "10:00",
+   "campo": "Campo 2",
+   "a": "@rank:3",
+   "b": "@w:MA-O3",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Ouro · Quarta 3"
+  },
+  {
+   "key": "UN-R22",
+   "fase": "grupo",
+   "data": "2026-12-13",
+   "horario": "10:20",
+   "campo": "Grand Stand",
+   "a": "Espm Masc",
+   "b": "Leprechaus Rugby",
+   "categoria": "Universitário Masculino",
+   "rotulo": "Jogo 4"
   },
   {
    "key": "M17-J2",
    "fase": "grupo",
    "data": "2026-12-13",
-   "horario": "10:00",
+   "horario": "10:20",
    "campo": "Campo 2",
    "a": "Spac",
    "b": "URA",
@@ -688,7 +710,7 @@
    "key": "MA-BS1",
    "fase": "semi",
    "data": "2026-12-13",
-   "horario": "10:20",
+   "horario": "10:40",
    "campo": "Grand Stand",
    "a": "@lo:1",
    "b": "@lo:4",
@@ -696,37 +718,15 @@
    "rotulo": "Bronze · Semifinal 1"
   },
   {
-   "key": "MA-SH1",
-   "fase": "shield",
-   "data": "2026-12-13",
-   "horario": "10:20",
-   "campo": "Campo 2",
-   "a": "@lo:5",
-   "b": "@rank:14",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Shield · Rodada 1"
-  },
-  {
-   "key": "MA-Q3",
-   "fase": "quartas",
-   "data": "2026-12-13",
-   "horario": "10:40",
-   "campo": "Grand Stand",
-   "a": "@rank:3",
-   "b": "@w:MA-O3",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Ouro · Quarta 3"
-  },
-  {
-   "key": "MA-Q4",
-   "fase": "quartas",
+   "key": "UN-R31",
+   "fase": "grupo",
    "data": "2026-12-13",
    "horario": "10:40",
    "campo": "Campo 2",
-   "a": "@rank:2",
-   "b": "@w:MA-O4",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Ouro · Quarta 4"
+   "a": "Rugby FGV",
+   "b": "San Fran",
+   "categoria": "Universitário Masculino",
+   "rotulo": "Jogo 5"
   },
   {
    "key": "MA-BS2",
@@ -740,29 +740,29 @@
    "rotulo": "Bronze · Semifinal 2"
   },
   {
-   "key": "UN-R22",
-   "fase": "grupo",
+   "key": "MA-SH1",
+   "fase": "shield",
    "data": "2026-12-13",
    "horario": "11:00",
    "campo": "Campo 2",
-   "a": "Espm Masc",
-   "b": "Leprechaus Rugby",
-   "categoria": "Universitário Masculino",
-   "rotulo": "Jogo 4"
+   "a": "@lo:5",
+   "b": "@rank:14",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Shield · Rodada 1"
   },
   {
-   "key": "UN-R31",
-   "fase": "grupo",
+   "key": "MA-OS1",
+   "fase": "semi",
    "data": "2026-12-13",
    "horario": "11:20",
    "campo": "Grand Stand",
-   "a": "Rugby FGV",
-   "b": "San Fran",
-   "categoria": "Universitário Masculino",
-   "rotulo": "Jogo 5"
+   "a": "@w:MA-Q1",
+   "b": "@w:MA-Q2",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Ouro · Semifinal 1"
   },
   {
-   "key": "F15-J3",
+   "key": "F15-J2",
    "fase": "grupo",
    "data": "2026-12-13",
    "horario": "11:20",
@@ -770,8 +770,7 @@
    "a": "Spac",
    "b": "Pasteur",
    "categoria": "Juvenil F15",
-   "rotulo": "Jogo 3 (se necessário)",
-   "cond": true
+   "rotulo": "Jogo 2"
   },
   {
    "key": "MA-PS1",
@@ -785,15 +784,15 @@
    "rotulo": "Prata · Semifinal 1"
   },
   {
-   "key": "M13-R3",
+   "key": "UN-R32",
    "fase": "grupo",
    "data": "2026-12-13",
    "horario": "11:40",
    "campo": "Campo 2",
-   "a": "Spac",
-   "b": "URA",
-   "categoria": "Juvenil M13",
-   "rotulo": "Rodada 3"
+   "a": "PUC",
+   "b": "Leprechaus Rugby",
+   "categoria": "Universitário Masculino",
+   "rotulo": "Jogo 6"
   },
   {
    "key": "MA-PS2",
@@ -807,65 +806,21 @@
    "rotulo": "Prata · Semifinal 2"
   },
   {
-   "key": "FA-R53",
+   "key": "FA-R52",
    "fase": "grupo",
    "data": "2026-12-13",
    "horario": "12:00",
    "campo": "Campo 2",
-   "a": "Pasteur",
-   "b": "Curitiba",
+   "a": "Rio Branco",
+   "b": "Poli",
    "categoria": "Feminino Adulto",
    "rotulo": "Jogo 13"
-  },
-  {
-   "key": "MA-OS1",
-   "fase": "semi",
-   "data": "2026-12-13",
-   "horario": "12:20",
-   "campo": "Grand Stand",
-   "a": "@w:MA-Q1",
-   "b": "@w:MA-Q2",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Ouro · Semifinal 1"
-  },
-  {
-   "key": "MA-SH2",
-   "fase": "shield",
-   "data": "2026-12-13",
-   "horario": "12:20",
-   "campo": "Campo 2",
-   "a": "@rank:14",
-   "b": "@rank:15",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Shield · Rodada 2"
-  },
-  {
-   "key": "MA-BF",
-   "fase": "final",
-   "data": "2026-12-13",
-   "horario": "12:40",
-   "campo": "Grand Stand",
-   "a": "@w:MA-BS1",
-   "b": "@w:MA-BS2",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Bronze · Final"
-  },
-  {
-   "key": "UN-R32",
-   "fase": "grupo",
-   "data": "2026-12-13",
-   "horario": "12:40",
-   "campo": "Campo 2",
-   "a": "PUC",
-   "b": "Leprechaus Rugby",
-   "categoria": "Universitário Masculino",
-   "rotulo": "Jogo 6"
   },
   {
    "key": "MA-OS2",
    "fase": "semi",
    "data": "2026-12-13",
-   "horario": "13:00",
+   "horario": "12:20",
    "campo": "Grand Stand",
    "a": "@w:MA-Q3",
    "b": "@w:MA-Q4",
@@ -873,15 +828,59 @@
    "rotulo": "Ouro · Semifinal 2"
   },
   {
-   "key": "FA-R52",
+   "key": "UN-R42",
+   "fase": "grupo",
+   "data": "2026-12-13",
+   "horario": "12:20",
+   "campo": "Campo 2",
+   "a": "San Fran",
+   "b": "Espm Masc",
+   "categoria": "Universitário Masculino",
+   "rotulo": "Jogo 7"
+  },
+  {
+   "key": "MA-B3",
+   "fase": "terceiro",
+   "data": "2026-12-13",
+   "horario": "12:40",
+   "campo": "Grand Stand",
+   "a": "@l:MA-BS1",
+   "b": "@l:MA-BS2",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Bronze · 3º lugar"
+  },
+  {
+   "key": "FA-R53",
+   "fase": "grupo",
+   "data": "2026-12-13",
+   "horario": "12:40",
+   "campo": "Campo 2",
+   "a": "Pasteur",
+   "b": "Curitiba",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Jogo 14"
+  },
+  {
+   "key": "UN-R41",
+   "fase": "grupo",
+   "data": "2026-12-13",
+   "horario": "13:00",
+   "campo": "Grand Stand",
+   "a": "Rugby FGV",
+   "b": "Leprechaus Rugby",
+   "categoria": "Universitário Masculino",
+   "rotulo": "Jogo 8"
+  },
+  {
+   "key": "FA-R51",
    "fase": "grupo",
    "data": "2026-12-13",
    "horario": "13:00",
    "campo": "Campo 2",
-   "a": "Rio Branco",
-   "b": "Poli",
+   "a": "União Feminino",
+   "b": "Spac Rugby",
    "categoria": "Feminino Adulto",
-   "rotulo": "Jogo 14"
+   "rotulo": "Jogo 15"
   },
   {
    "key": "MA-PF",
@@ -895,26 +894,26 @@
    "rotulo": "Prata · Final"
   },
   {
-   "key": "UN-R42",
-   "fase": "grupo",
+   "key": "MA-SH2",
+   "fase": "shield",
    "data": "2026-12-13",
    "horario": "13:20",
    "campo": "Campo 2",
-   "a": "San Fran",
-   "b": "Espm Masc",
-   "categoria": "Universitário Masculino",
-   "rotulo": "Jogo 7"
+   "a": "@rank:14",
+   "b": "@rank:15",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Shield · Rodada 2"
   },
   {
-   "key": "FA-R51",
-   "fase": "grupo",
+   "key": "MA-P3",
+   "fase": "terceiro",
    "data": "2026-12-13",
    "horario": "13:40",
    "campo": "Grand Stand",
-   "a": "União Feminino",
-   "b": "Spac Rugby",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Jogo 15"
+   "a": "@l:MA-PS1",
+   "b": "@l:MA-PS2",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Prata · 3º lugar"
   },
   {
    "key": "M17-J3",
@@ -929,87 +928,10 @@
    "cond": true
   },
   {
-   "key": "MA-B3",
-   "fase": "terceiro",
-   "data": "2026-12-13",
-   "horario": "14:00",
-   "campo": "Grand Stand",
-   "a": "@l:MA-BS1",
-   "b": "@l:MA-BS2",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Bronze · 3º lugar"
-  },
-  {
-   "key": "MA-SH3",
-   "fase": "shield",
-   "data": "2026-12-13",
-   "horario": "14:00",
-   "campo": "Campo 2",
-   "a": "@rank:15",
-   "b": "@lo:5",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Shield · Rodada 3"
-  },
-  {
-   "key": "MA-P3",
-   "fase": "terceiro",
-   "data": "2026-12-13",
-   "horario": "14:20",
-   "campo": "Grand Stand",
-   "a": "@l:MA-PS1",
-   "b": "@l:MA-PS2",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Prata · 3º lugar"
-  },
-  {
-   "key": "UN-R41",
-   "fase": "grupo",
-   "data": "2026-12-13",
-   "horario": "14:20",
-   "campo": "Campo 2",
-   "a": "Rugby FGV",
-   "b": "Leprechaus Rugby",
-   "categoria": "Universitário Masculino",
-   "rotulo": "Jogo 8"
-  },
-  {
-   "key": "MA-OT",
-   "fase": "terceiro",
-   "data": "2026-12-13",
-   "horario": "14:40",
-   "campo": "Grand Stand",
-   "a": "@l:MA-OS1",
-   "b": "@l:MA-OS2",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Ouro · 3º lugar"
-  },
-  {
-   "key": "MA-OF",
-   "fase": "final",
-   "data": "2026-12-13",
-   "horario": "15:00",
-   "campo": "Grand Stand",
-   "a": "@w:MA-OS1",
-   "b": "@w:MA-OS2",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Ouro · Final"
-  },
-  {
-   "key": "FA-T",
-   "fase": "terceiro",
-   "data": "2026-12-13",
-   "horario": "15:20",
-   "campo": "Grand Stand",
-   "a": "@rank:3",
-   "b": "@rank:4",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Disputa de 3º lugar"
-  },
-  {
    "key": "UN-R52",
    "fase": "grupo",
    "data": "2026-12-13",
-   "horario": "15:40",
+   "horario": "14:00",
    "campo": "Grand Stand",
    "a": "San Fran",
    "b": "PUC",
@@ -1017,26 +939,104 @@
    "rotulo": "Jogo 9"
   },
   {
+   "key": "M13-R3",
+   "fase": "grupo",
+   "data": "2026-12-13",
+   "horario": "14:00",
+   "campo": "Campo 2",
+   "a": "Spac",
+   "b": "URA",
+   "categoria": "Juvenil M13",
+   "rotulo": "Rodada 3"
+  },
+  {
+   "key": "MA-BF",
+   "fase": "final",
+   "data": "2026-12-13",
+   "horario": "14:20",
+   "campo": "Grand Stand",
+   "a": "@w:MA-BS1",
+   "b": "@w:MA-BS2",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Bronze · Final"
+  },
+  {
    "key": "UN-R51",
    "fase": "grupo",
    "data": "2026-12-13",
-   "horario": "16:00",
-   "campo": "Grand Stand",
+   "horario": "14:20",
+   "campo": "Campo 2",
    "a": "Rugby FGV",
    "b": "Espm Masc",
    "categoria": "Universitário Masculino",
    "rotulo": "Jogo 10"
   },
   {
+   "key": "MA-SH3",
+   "fase": "shield",
+   "data": "2026-12-13",
+   "horario": "14:40",
+   "campo": "Grand Stand",
+   "a": "@rank:15",
+   "b": "@lo:5",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Shield · Rodada 3"
+  },
+  {
+   "key": "F15-J3",
+   "fase": "grupo",
+   "data": "2026-12-13",
+   "horario": "14:40",
+   "campo": "Campo 2",
+   "a": "Spac",
+   "b": "Pasteur",
+   "categoria": "Juvenil F15",
+   "rotulo": "Jogo 3 (se necessário)",
+   "cond": true
+  },
+  {
+   "key": "FA-T",
+   "fase": "terceiro",
+   "data": "2026-12-13",
+   "horario": "15:00",
+   "campo": "Grand Stand",
+   "a": "@rank:3",
+   "b": "@rank:4",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Disputa de 3º lugar"
+  },
+  {
+   "key": "MA-OT",
+   "fase": "terceiro",
+   "data": "2026-12-13",
+   "horario": "15:20",
+   "campo": "Grand Stand",
+   "a": "@l:MA-OS1",
+   "b": "@l:MA-OS2",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Ouro · 3º lugar"
+  },
+  {
    "key": "FA-F",
    "fase": "final",
    "data": "2026-12-13",
-   "horario": "16:20",
+   "horario": "15:40",
    "campo": "Grand Stand",
    "a": "@rank:1",
    "b": "@rank:2",
    "categoria": "Feminino Adulto",
    "rotulo": "Final"
+  },
+  {
+   "key": "MA-OF",
+   "fase": "final",
+   "data": "2026-12-13",
+   "horario": "16:00",
+   "campo": "Grand Stand",
+   "a": "@w:MA-OS1",
+   "b": "@w:MA-OS2",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Ouro · Final"
   }
  ]
 }
