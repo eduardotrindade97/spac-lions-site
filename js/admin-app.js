@@ -280,14 +280,40 @@ function vSumulas(){
 }
 
 // ---------- TIMES (corrigir categoria ou remover) ----------
+function dupGroups(){
+  const g = {}; TEAMS.forEach(t => { (g[t.categoria + '|' + t.name] = g[t.categoria + '|' + t.name] || []).push(t); });
+  return Object.values(g).filter(l => l.length > 1);
+}
+async function mergeDupes(){
+  let n = 0;
+  for(const list of dupGroups()){
+    const uses = t => MATCHES.filter(m => m.teamAId === t.id || m.teamBId === t.id).length + EVENTS.filter(e => e.teamId === t.id).length;
+    const keep = list.slice().sort((x, y) => uses(y) - uses(x) || (y.logoUrl ? 1 : 0) - (x.logoUrl ? 1 : 0) || (y.grupo ? 1 : 0) - (x.grupo ? 1 : 0))[0];
+    for(const t of list){
+      if(t.id === keep.id) continue;
+      const patch = {}; if(!keep.logoUrl && t.logoUrl) patch.logoUrl = t.logoUrl; if(!keep.grupo && t.grupo) patch.grupo = t.grupo;
+      if(Object.keys(patch).length) await updateDoc(doc(db, 'teams', keep.id), patch);
+      for(const m of MATCHES){
+        const p = {}; if(m.teamAId === t.id) p.teamAId = keep.id; if(m.teamBId === t.id) p.teamBId = keep.id;
+        if(Object.keys(p).length) await updateDoc(doc(db, 'matches', m.id), p);
+      }
+      for(const s of SCORERS) if(s.teamId === t.id) await updateDoc(doc(db, 'scorers', s.id), { teamId:keep.id });
+      for(const e of EVENTS) if(e.teamId === t.id) await updateDoc(doc(db, 'matchEvents', e.id), { teamId:keep.id });
+      for(const s of SUMS) if(s.teamId === t.id) await updateDoc(doc(db, 'sumulas', s.id), { teamId:keep.id });
+      await deleteDoc(doc(db, 'teams', t.id)); n++;
+    }
+  }
+  toast(n ? `${n} time(s) repetido(s) unificado(s).` : 'Nenhum time repetido.');
+}
 function vTimes(){
   const official = t => SEED && SEED.some(s => s.categoria === t.categoria && s.name === t.name);
   const odd = SEED ? TEAMS.filter(t => !official(t)) : [];
   const row = t => `<div class="trow"><div class="tn">${crest(t)}<div><b>${esc(t.name)}</b>${SEED && !official(t) ? '<em class="chip-s lv">fora da lista oficial</em>' : ''}</div></div>
     <select data-tcat="${t.id}">${CATS.map(c => `<option value="${esc(c)}"${c === t.categoria ? ' selected' : ''}>${esc(CAT_SHORT[c])}</option>`).join('')}</select>
     <button class="lnk danger" data-tdel="${t.id}">Remover</button></div>`;
-  return `<details class="card tms"${odd.length ? ' open' : ''}><summary><b>Times cadastrados</b><span class="mut">${TEAMS.length}${odd.length ? ' · ' + odd.length + ' fora da lista' : ''}</span></summary>
+  return `<details class="card tms"${odd.length || dupGroups().length ? ' open' : ''}><summary><b>Times cadastrados</b><span class="mut">${TEAMS.length}${odd.length ? ' · ' + odd.length + ' fora da lista' : ''}</span></summary>
     <p class="mut">Mude a categoria de um time ou remova quem não joga. A mudança vale na hora para o site.</p>
+    ${dupGroups().length ? `<div class="warn"><b>${dupGroups().length} time(s) cadastrado(s) mais de uma vez.</b> Unificar mantém um só, com os jogos, pontos e escudo juntos.<button class="big-btn go sm" id="mergeDup">Unificar repetidos</button></div>` : ''}
     ${(odd.length ? odd : []).length ? `<h3 class="sh sm">Fora da lista oficial</h3>${odd.map(row).join('')}<h3 class="sh sm">Todos</h3>` : ''}
     ${TEAMS.slice().sort((a, b) => a.categoria.localeCompare(b.categoria) || a.name.localeCompare(b.name, 'pt-BR')).map(row).join('') || '<p class="mut">Nenhum time ainda.</p>'}</details>`;
 }
@@ -368,6 +394,7 @@ function bind(){
   const is = $('impSched'); if(is) is.onclick = async () => { is.disabled = true; await act(importSched); is.disabled = false; };
   v.querySelectorAll('[data-tcat]').forEach(s => s.onchange = () => act(() => updateDoc(doc(db, 'teams', s.dataset.tcat), { categoria:s.value, grupo:null }), 'Categoria alterada'));
   v.querySelectorAll('[data-tdel]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'teams', b.dataset.tdel)), 'Time removido')));
+  const md = $('mergeDup'); if(md) md.onclick = async () => { md.disabled = true; await act(mergeDupes); };
   const lo = $('logout'); if(lo) lo.onclick = () => signOut(auth);
 }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && ui.open){ if(ui.picker){ ui.picker = null; renderOverlay(); } else { ui.open = null; render(); } } });

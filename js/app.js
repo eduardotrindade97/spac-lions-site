@@ -85,8 +85,23 @@ function rebuild(){
   const ALIAS = { 'SPAC B':'SPAC Baa-Baas', 'SPAC Convidados':'SPAC Baa-Baas', 'SPAC Guests':'SPAC Baa-Baas', 'Wellington Ratos':'Wellington' };
   const seedBy = {}; SEED.forEach(t => { seedBy[t.categoria + '|' + t.name] = t; });
   let base;
-  if(TEAMS_DB.length){
-    base = TEAMS_DB.map(t => { const name = ALIAS[t.name] || t.name; const sd = seedBy[t.categoria + '|' + name];
+  // times repetidos no Firebase (mesmo nome e categoria) viram um só; jogos e pontuadores apontam para o que ficou
+  const IDMAP = {};
+  const dbTeams = (() => {
+    const seen = {}, out = [];
+    TEAMS_DB.forEach(t => {
+      const n = ALIAS[t.name] || t.name, k = t.categoria + '|' + n;
+      if(!seen[k]){ seen[k] = t; out.push(t); return; }
+      const keep = seen[k];
+      IDMAP[t.id] = keep.id;
+      if(!keep.logoUrl && t.logoUrl) keep.logoUrl = t.logoUrl;
+      if(!keep.grupo && t.grupo) keep.grupo = t.grupo;
+    });
+    return out;
+  })();
+  const fix = id => IDMAP[id] || id;
+  if(dbTeams.length){
+    base = dbTeams.map(t => { const name = ALIAS[t.name] || t.name; const sd = seedBy[t.categoria + '|' + name];
       return { ...t, name, logoUrl: t.logoUrl || (sd && sd.logoUrl) || null }; });
     // times do cadastro oficial que ainda não existem no Firebase aparecem mesmo assim
     const have = new Set(base.map(t => t.categoria + '|' + t.name));
@@ -94,7 +109,7 @@ function rebuild(){
   } else base = SEED.map(t => ({ ...t, id:'seed|' + t.categoria + '|' + t.name }));
   TEAMS = base.map(t => ({ ...t, grupo: t.grupo || groupOf(t.categoria, t.name) }));
   if(MATCHES_DB.length){
-    MATCHES = MATCHES_DB.map(m => ({ ...m, refA:m.refA || null, refB:m.refB || null }));
+    MATCHES = MATCHES_DB.map(m => ({ ...m, teamAId:fix(m.teamAId), teamBId:fix(m.teamBId), refA:m.refA || null, refB:m.refB || null }));
   } else {
     MATCHES = ((STATIC && STATIC.matches) || []).map(m => ({
       id:'static|' + m.key, key:m.key, categoria:m.categoria, fase:m.fase, rotulo:m.rotulo, data:m.data,
