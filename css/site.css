@@ -1024,3 +1024,4 @@ body.bnav-hide .totop{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .kg-v .kt{display:inline-flex;align-items:center;gap:7px;vertical-align:middle;white-space:nowrap}
 .kg-v .kt .crest{width:26px;height:26px;border-width:1px;box-shadow:none}
 @media(max-width:360px){.keq-t .crest{width:54px;height:54px}.kg-v .kt .crest{width:22px;height:22px}}
+.keq-t small{margin-top:-3px;font-size:.7rem;letter-spacing:.08em;color:var(--muted)}

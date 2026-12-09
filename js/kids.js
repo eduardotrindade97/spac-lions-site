@@ -8,12 +8,16 @@ const KIDS = {
   // As 3 equipes que disputam todas as categorias (M7, M9 e M11).
   equipes: [
     { id: 'spac', nome: 'SPAC', logo: 'assets/logos/spac.png' },
-    { id: 'ura', nome: 'URA', logo: 'assets/logos/ura.png' },
-    { id: 'leoes', nome: 'Leões', logo: 'assets/logos/leoes.png' }
+    { id: 'leoes', nome: 'Leões', logo: 'assets/logos/leoes.png' },
+    { id: 'ura', nome: 'URA', logo: 'assets/logos/ura.png' }
   ],
-  // Sorteio de A, B e C por categoria. Enquanto estiver null, o jogo mostra "Equipe A × Equipe B".
-  // Depois do sorteio, preencha, por exemplo: m7: { A: 'spac', B: 'ura', C: 'leoes' }
-  sorteio: { m7: null, m9: null, m11: null },
+  // Quem é A, B e C em cada categoria. Definido pela organização: A = SPAC, B = Leões, C = URA.
+  // Se uma categoria ficar null, os jogos dela mostram "Equipe A × Equipe B".
+  sorteio: {
+    m7: { A: 'spac', B: 'leoes', C: 'ura' },
+    m9: { A: 'spac', B: 'leoes', C: 'ura' },
+    m11: { A: 'spac', B: 'leoes', C: 'ura' }
+  },
   cats: [
     {
       id: 'm7', tag: 'M7', nome: 'Touch', modal: 'Sem contato', cor: '#7ddba3',
@@ -104,7 +108,7 @@ function equipesRow() {
   return `
   <section class="keq" aria-label="As três equipes">
     <p class="keq-h">As 3 equipes · todas as categorias</p>
-    <div class="keq-g">${KIDS.equipes.map(e => `<div class="keq-t">${crestK(e)}<b>${e.nome}</b></div>`).join('')}</div>
+    <div class="keq-g">${KIDS.equipes.map((e, i) => `<div class="keq-t">${crestK(e)}<b>${e.nome}</b><small>Equipe\u00a0${'ABC'[i]}</small></div>`).join('')}</div>
   </section>`;
 }
 
@@ -131,7 +135,7 @@ function tabJogos() {
   </section>`).join('')}
   <div class="knote">
     <p>Cada jogo inclui 2 tempos e 2 minutos de intervalo.</p>
-    <p>As equipes A, B e C de cada categoria serão definidas por sorteio.</p>
+    <p>Em todas as categorias: Equipe A é o SPAC, Equipe B os Leões e Equipe C a URA.</p>
     <p>Com 3 equipes, quem joga duas vezes seguidas descansa o intervalo entre os jogos.</p>
   </div>`;
 }
