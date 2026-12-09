@@ -80,15 +80,15 @@
  },
  "matches": [
   {
-   "key": "FA-R11",
+   "key": "MA-GB2",
    "fase": "grupo",
-   "a": "União Feminino",
-   "b": "Poli",
+   "a": "Cruzeirinho",
+   "b": "Niteroi Rugby",
    "campo": "Grand Stand",
    "horario": "08:00",
    "data": "2026-12-12",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 1"
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo B · Rodada 2"
   },
   {
    "key": "VE-GA1",
@@ -102,15 +102,15 @@
    "rotulo": "Grupo A · Rodada 1"
   },
   {
-   "key": "FA-R12",
+   "key": "MA-GC2",
    "fase": "grupo",
-   "a": "Spac Rugby",
-   "b": "Curitiba",
+   "a": "Golden Caps",
+   "b": "Lasanha Rugby",
    "campo": "Grand Stand",
    "horario": "08:20",
    "data": "2026-12-12",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 1"
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo C · Rodada 2"
   },
   {
    "key": "VE-GB1",
@@ -124,15 +124,15 @@
    "rotulo": "Grupo B · Rodada 1"
   },
   {
-   "key": "FA-R13",
+   "key": "MA-GE2",
    "fase": "grupo",
-   "a": "Rio Branco",
-   "b": "Pasteur",
+   "a": "Cansaders",
+   "b": "Brainrot Rugby",
    "campo": "Grand Stand",
    "horario": "08:40",
    "data": "2026-12-12",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 1"
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo E · Rodada 2"
   },
   {
    "key": "MA-GD2",
@@ -146,15 +146,37 @@
    "rotulo": "Grupo D · Rodada 2"
   },
   {
-   "key": "MA-GB2",
+   "key": "FA-R11",
    "fase": "grupo",
-   "a": "Cruzeirinho",
-   "b": "Niteroi Rugby",
+   "a": "União Feminino",
+   "b": "Poli",
    "campo": "Grand Stand",
    "horario": "09:00",
    "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo B · Rodada 2"
+   "categoria": "Feminino Adulto",
+   "rotulo": "Rodada 1"
+  },
+  {
+   "key": "FA-R12",
+   "fase": "grupo",
+   "a": "Spac Rugby",
+   "b": "Curitiba",
+   "campo": "Campo 2",
+   "horario": "09:10",
+   "data": "2026-12-12",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Rodada 1"
+  },
+  {
+   "key": "FA-R13",
+   "fase": "grupo",
+   "a": "Rio Branco",
+   "b": "Pasteur",
+   "campo": "Grand Stand",
+   "horario": "09:20",
+   "data": "2026-12-12",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Rodada 1"
   },
   {
    "key": "MA-GA1",
@@ -162,87 +184,21 @@
    "a": "Xavantes",
    "b": "Mauá AllStars",
    "campo": "Campo 2",
-   "horario": "09:10",
+   "horario": "09:30",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Grupo A · Rodada 1"
   },
   {
-   "key": "MA-GC2",
-   "fase": "grupo",
-   "a": "Golden Caps",
-   "b": "Lasanha Rugby",
-   "campo": "Grand Stand",
-   "horario": "09:20",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo C · Rodada 2"
-  },
-  {
-   "key": "MA-GE1",
-   "fase": "grupo",
-   "a": "Marlene RFC",
-   "b": "Brainrot Rugby",
-   "campo": "Campo 2",
-   "horario": "09:30",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo E · Rodada 1"
-  },
-  {
-   "key": "VE-GA2",
+   "key": "VE-GA3",
    "fase": "grupo",
    "a": "Spac Rugby",
-   "b": "Velho Oeste Rugby",
+   "b": "ComDores Rugby - União",
    "campo": "Grand Stand",
    "horario": "09:40",
    "data": "2026-12-12",
    "categoria": "Vets",
-   "rotulo": "Grupo A · Rodada 2"
-  },
-  {
-   "key": "FA-R21",
-   "fase": "grupo",
-   "a": "União Feminino",
-   "b": "Curitiba",
-   "campo": "Campo 2",
-   "horario": "09:50",
-   "data": "2026-12-12",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 2"
-  },
-  {
-   "key": "FA-R33",
-   "fase": "grupo",
-   "a": "Poli",
-   "b": "Spac Rugby",
-   "campo": "Grand Stand",
-   "horario": "10:05",
-   "data": "2026-12-12",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 3"
-  },
-  {
-   "key": "MA-GD1",
-   "fase": "grupo",
-   "a": "SPAC Baa-Baas",
-   "b": "Parrilla",
-   "campo": "Campo 2",
-   "horario": "10:10",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo D · Rodada 1"
-  },
-  {
-   "key": "VE-GB2",
-   "fase": "grupo",
-   "a": "PSP Vets",
-   "b": "Sao Bacon",
-   "campo": "Grand Stand",
-   "horario": "10:25",
-   "data": "2026-12-12",
-   "categoria": "Vets",
-   "rotulo": "Grupo B · Rodada 2"
+   "rotulo": "Grupo A · Rodada 3"
   },
   {
    "key": "MA-GB1",
@@ -250,10 +206,21 @@
    "a": "Coroinhas",
    "b": "Niteroi Rugby",
    "campo": "Campo 2",
-   "horario": "10:30",
+   "horario": "09:50",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Grupo B · Rodada 1"
+  },
+  {
+   "key": "VE-GB3",
+   "fase": "grupo",
+   "a": "PSP Vets",
+   "b": "Band",
+   "campo": "Grand Stand",
+   "horario": "10:05",
+   "data": "2026-12-12",
+   "categoria": "Vets",
+   "rotulo": "Grupo B · Rodada 3"
   },
   {
    "key": "MA-GC1",
@@ -261,10 +228,43 @@
    "a": "Tigres de bengala",
    "b": "Lasanha Rugby",
    "campo": "Campo 2",
-   "horario": "10:50",
+   "horario": "10:10",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Grupo C · Rodada 1"
+  },
+  {
+   "key": "MA-GD1",
+   "fase": "grupo",
+   "a": "SPAC Baa-Baas",
+   "b": "Parrilla",
+   "campo": "Grand Stand",
+   "horario": "10:30",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo D · Rodada 1"
+  },
+  {
+   "key": "MA-GE1",
+   "fase": "grupo",
+   "a": "Marlene RFC",
+   "b": "Brainrot Rugby",
+   "campo": "Campo 2",
+   "horario": "10:30",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo E · Rodada 1"
+  },
+  {
+   "key": "FA-R21",
+   "fase": "grupo",
+   "a": "União Feminino",
+   "b": "Curitiba",
+   "campo": "Campo 2",
+   "horario": "10:50",
+   "data": "2026-12-12",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Rodada 2"
   },
   {
    "key": "MA-GA2",
@@ -278,48 +278,48 @@
    "rotulo": "Grupo A · Rodada 2"
   },
   {
-   "key": "FA-R31",
+   "key": "FA-R22",
    "fase": "grupo",
-   "a": "União Feminino",
+   "a": "Poli",
    "b": "Pasteur",
    "campo": "Campo 2",
    "horario": "11:10",
    "data": "2026-12-12",
    "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 3"
+   "rotulo": "Rodada 2"
   },
   {
-   "key": "MA-GE2",
+   "key": "VE-GA2",
    "fase": "grupo",
-   "a": "Cansaders",
-   "b": "Brainrot Rugby",
+   "a": "Spac Rugby",
+   "b": "Velho Oeste Rugby",
    "campo": "Grand Stand",
    "horario": "11:20",
    "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo E · Rodada 2"
+   "categoria": "Vets",
+   "rotulo": "Grupo A · Rodada 2"
   },
   {
-   "key": "FA-R32",
+   "key": "FA-R23",
    "fase": "grupo",
-   "a": "Curitiba",
+   "a": "Spac Rugby",
    "b": "Rio Branco",
    "campo": "Campo 2",
    "horario": "11:30",
    "data": "2026-12-12",
    "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 3"
+   "rotulo": "Rodada 2"
   },
   {
-   "key": "MA-GB3",
+   "key": "VE-GB2",
    "fase": "grupo",
-   "a": "Cruzeirinho",
-   "b": "Coroinhas",
+   "a": "PSP Vets",
+   "b": "Sao Bacon",
    "campo": "Grand Stand",
    "horario": "12:30",
    "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo B · Rodada 3"
+   "categoria": "Vets",
+   "rotulo": "Grupo B · Rodada 2"
   },
   {
    "key": "MA-GD3",
@@ -333,59 +333,70 @@
    "rotulo": "Grupo D · Rodada 3"
   },
   {
-   "key": "MA-GC3",
+   "key": "FA-R31",
    "fase": "grupo",
-   "a": "Golden Caps",
-   "b": "Tigres de bengala",
-   "campo": "Grand Stand",
-   "horario": "12:50",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo C · Rodada 3"
-  },
-  {
-   "key": "FA-R22",
-   "fase": "grupo",
-   "a": "Poli",
+   "a": "União Feminino",
    "b": "Pasteur",
    "campo": "Campo 2",
    "horario": "12:50",
    "data": "2026-12-12",
    "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 2"
+   "rotulo": "Rodada 3"
   },
   {
-   "key": "MA-GE3",
+   "key": "MA-GB3",
    "fase": "grupo",
-   "a": "Cansaders",
-   "b": "Marlene RFC",
+   "a": "Cruzeirinho",
+   "b": "Coroinhas",
    "campo": "Grand Stand",
-   "horario": "13:10",
+   "horario": "12:55",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
-   "rotulo": "Grupo E · Rodada 3"
+   "rotulo": "Grupo B · Rodada 3"
   },
   {
-   "key": "FA-R23",
-   "fase": "grupo",
-   "a": "Spac Rugby",
-   "b": "Rio Branco",
+   "key": "VE-S1",
+   "fase": "semi",
+   "a": "@g:A:1",
+   "b": "@g:B:2",
    "campo": "Campo 2",
    "horario": "13:10",
    "data": "2026-12-12",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 2"
+   "categoria": "Vets",
+   "rotulo": "Semifinal 1"
   },
   {
-   "key": "VE-GA3",
-   "fase": "grupo",
-   "a": "Spac Rugby",
-   "b": "ComDores Rugby - União",
+   "key": "VE-56",
+   "fase": "terceiro",
+   "a": "@g:A:3",
+   "b": "@g:B:3",
    "campo": "Grand Stand",
-   "horario": "13:30",
+   "horario": "13:15",
    "data": "2026-12-12",
    "categoria": "Vets",
-   "rotulo": "Grupo A · Rodada 3"
+   "rotulo": "5º lugar"
+  },
+  {
+   "key": "VE-S2",
+   "fase": "semi",
+   "a": "@g:B:1",
+   "b": "@g:A:2",
+   "campo": "Campo 2",
+   "horario": "13:35",
+   "data": "2026-12-12",
+   "categoria": "Vets",
+   "rotulo": "Semifinal 2"
+  },
+  {
+   "key": "MA-GC3",
+   "fase": "grupo",
+   "a": "Golden Caps",
+   "b": "Tigres de bengala",
+   "campo": "Grand Stand",
+   "horario": "13:40",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo C · Rodada 3"
   },
   {
    "key": "MA-GA3",
@@ -399,12 +410,45 @@
    "rotulo": "Grupo A · Rodada 3"
   },
   {
+   "key": "VE-3",
+   "fase": "terceiro",
+   "a": "@l:VE-S1",
+   "b": "@l:VE-S2",
+   "campo": "Campo 2",
+   "horario": "14:00",
+   "data": "2026-12-12",
+   "categoria": "Vets",
+   "rotulo": "3º lugar"
+  },
+  {
+   "key": "MA-GE3",
+   "fase": "grupo",
+   "a": "Cansaders",
+   "b": "Marlene RFC",
+   "campo": "Grand Stand",
+   "horario": "14:20",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo E · Rodada 3"
+  },
+  {
+   "key": "FA-R32",
+   "fase": "grupo",
+   "a": "Curitiba",
+   "b": "Rio Branco",
+   "campo": "Campo 2",
+   "horario": "14:25",
+   "data": "2026-12-12",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Rodada 3"
+  },
+  {
    "key": "MA-O1",
    "fase": "oitavas",
    "a": "@rank:4",
    "b": "@rank:13",
    "campo": "Grand Stand",
-   "horario": "14:20",
+   "horario": "14:40",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 4º × 13º"
@@ -415,7 +459,7 @@
    "a": "@rank:5",
    "b": "@rank:12",
    "campo": "Campo 2",
-   "horario": "14:20",
+   "horario": "14:45",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 5º × 12º"
@@ -426,7 +470,7 @@
    "a": "@rank:6",
    "b": "@rank:11",
    "campo": "Grand Stand",
-   "horario": "14:40",
+   "horario": "15:00",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 6º × 11º"
@@ -437,7 +481,7 @@
    "a": "@rank:7",
    "b": "@rank:10",
    "campo": "Campo 2",
-   "horario": "14:40",
+   "horario": "15:05",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 7º × 10º"
@@ -448,7 +492,7 @@
    "a": "@rank:8",
    "b": "@rank:9",
    "campo": "Grand Stand",
-   "horario": "15:00",
+   "horario": "15:20",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 8º × 9º"
@@ -459,65 +503,10 @@
    "a": "@rank:14",
    "b": "@rank:15",
    "campo": "Campo 2",
-   "horario": "15:00",
+   "horario": "15:25",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "14º × 15º · confronto direto do Shield"
-  },
-  {
-   "key": "VE-GB3",
-   "fase": "grupo",
-   "a": "PSP Vets",
-   "b": "Band",
-   "campo": "Grand Stand",
-   "horario": "15:20",
-   "data": "2026-12-12",
-   "categoria": "Vets",
-   "rotulo": "Grupo B · Rodada 3"
-  },
-  {
-   "key": "VE-56",
-   "fase": "terceiro",
-   "a": "@g:A:3",
-   "b": "@g:B:3",
-   "campo": "Grand Stand",
-   "horario": "15:45",
-   "data": "2026-12-12",
-   "categoria": "Vets",
-   "rotulo": "5º lugar"
-  },
-  {
-   "key": "VE-S1",
-   "fase": "semi",
-   "a": "@g:A:1",
-   "b": "@g:B:2",
-   "campo": "Campo 2",
-   "horario": "15:45",
-   "data": "2026-12-12",
-   "categoria": "Vets",
-   "rotulo": "Semifinal 1"
-  },
-  {
-   "key": "VE-S2",
-   "fase": "semi",
-   "a": "@g:B:1",
-   "b": "@g:A:2",
-   "campo": "Grand Stand",
-   "horario": "16:10",
-   "data": "2026-12-12",
-   "categoria": "Vets",
-   "rotulo": "Semifinal 2"
-  },
-  {
-   "key": "VE-3",
-   "fase": "terceiro",
-   "a": "@l:VE-S1",
-   "b": "@l:VE-S2",
-   "campo": "Grand Stand",
-   "horario": "16:35",
-   "data": "2026-12-12",
-   "categoria": "Vets",
-   "rotulo": "3º lugar"
   },
   {
    "key": "VE-F",
@@ -525,10 +514,21 @@
    "a": "@w:VE-S1",
    "b": "@w:VE-S2",
    "campo": "Grand Stand",
-   "horario": "17:00",
+   "horario": "15:40",
    "data": "2026-12-12",
    "categoria": "Vets",
    "rotulo": "Final"
+  },
+  {
+   "key": "FA-R33",
+   "fase": "grupo",
+   "a": "Poli",
+   "b": "Spac Rugby",
+   "campo": "Campo 2",
+   "horario": "15:45",
+   "data": "2026-12-12",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Rodada 3"
   },
   {
    "key": "FA-R41",
@@ -542,14 +542,14 @@
    "rotulo": "Rodada 4"
   },
   {
-   "key": "UN-R11",
+   "key": "M13-R1",
    "fase": "grupo",
-   "a": "Espm Masc",
-   "b": "PUC",
+   "a": "URA",
+   "b": "Pasteur",
    "campo": "Campo 2",
    "horario": "08:00",
    "data": "2026-12-13",
-   "categoria": "Universitário Masculino",
+   "categoria": "Juvenil M13",
    "rotulo": "Rodada 1"
   },
   {
@@ -564,10 +564,10 @@
    "rotulo": "Rodada 4"
   },
   {
-   "key": "UN-R12",
+   "key": "UN-R11",
    "fase": "grupo",
-   "a": "Leprechaus Rugby",
-   "b": "San Fran",
+   "a": "Espm Masc",
+   "b": "PUC",
    "campo": "Campo 2",
    "horario": "08:20",
    "data": "2026-12-13",
@@ -586,14 +586,14 @@
    "rotulo": "Rodada 4"
   },
   {
-   "key": "M13-R1",
+   "key": "UN-R12",
    "fase": "grupo",
-   "a": "URA",
-   "b": "Pasteur",
+   "a": "Leprechaus Rugby",
+   "b": "San Fran",
    "campo": "Campo 2",
    "horario": "08:40",
    "data": "2026-12-13",
-   "categoria": "Juvenil M13",
+   "categoria": "Universitário Masculino",
    "rotulo": "Rodada 1"
   },
   {
@@ -850,15 +850,15 @@
    "rotulo": "Bronze · Final"
   },
   {
-   "key": "M17-J3",
+   "key": "F15-J3",
    "fase": "grupo",
    "a": "Spac",
-   "b": "URA",
+   "b": "Pasteur",
    "cond": true,
    "campo": "Campo 2",
    "horario": "12:40",
    "data": "2026-12-13",
-   "categoria": "Juvenil M17",
+   "categoria": "Juvenil F15",
    "rotulo": "Jogo 3 (se necessário)"
   },
   {
@@ -873,15 +873,15 @@
    "rotulo": "Bronze · 3º lugar"
   },
   {
-   "key": "F15-J3",
+   "key": "M17-J3",
    "fase": "grupo",
    "a": "Spac",
-   "b": "Pasteur",
+   "b": "URA",
    "cond": true,
    "campo": "Campo 2",
    "horario": "13:00",
    "data": "2026-12-13",
-   "categoria": "Juvenil F15",
+   "categoria": "Juvenil M17",
    "rotulo": "Jogo 3 (se necessário)"
   },
   {
@@ -995,26 +995,26 @@
    "rotulo": "Rodada 5"
   },
   {
-   "key": "MA-OT",
-   "fase": "terceiro",
-   "a": "@l:MA-OS1",
-   "b": "@l:MA-OS2",
-   "campo": "Grand Stand",
-   "horario": "15:00",
-   "data": "2026-12-13",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Ouro · 3º lugar"
-  },
-  {
    "key": "FA-F",
    "fase": "final",
    "a": "@rank:1",
    "b": "@rank:2",
    "campo": "Grand Stand",
-   "horario": "15:20",
+   "horario": "15:00",
    "data": "2026-12-13",
    "categoria": "Feminino Adulto",
    "rotulo": "Final"
+  },
+  {
+   "key": "MA-OT",
+   "fase": "terceiro",
+   "a": "@l:MA-OS1",
+   "b": "@l:MA-OS2",
+   "campo": "Grand Stand",
+   "horario": "15:20",
+   "data": "2026-12-13",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Ouro · 3º lugar"
   },
   {
    "key": "MA-OF",
