@@ -16,11 +16,29 @@
 <section class="login" id="login">
   <img src="../assets/logo.png" alt="SPAC Lions SVNS 2026" class="login-logo">
   <h1>Central do organizador</h1>
-  <p>Entre com o e-mail e a senha cadastrados.</p>
-  <label>Usuário ou e-mail<input type="text" id="loginEmail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+  <p>Digite a senha da organização.</p>
   <label>Senha<input type="password" id="loginPass" autocomplete="current-password"></label>
   <div class="login-msg" id="loginMsg"></div>
   <button class="big-btn go" id="loginBtn">Entrar</button>
+  <details class="alt"><summary>Outras opções</summary>
+    <label>E-mail (conta própria)<input type="text" id="loginEmail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <button class="big-btn" id="loginEmailBtn">Entrar com e-mail e senha</button>
+    <button class="lnk" id="firstBtn" type="button">Primeiro acesso: criar a senha da organização (só uma vez)</button>
+  </details>
+</section>
+
+<section class="login" id="who" hidden>
+  <img src="../assets/logo.png" alt="SPAC Lions SVNS 2026" class="login-logo">
+  <h1>Quem está usando?</h1>
+  <p>Seu nome fica registrado internamente em cada alteração. No site, tudo aparece como LIONS BOARD.</p>
+  <label>Seu nome<input type="text" id="whoName" autocomplete="name" maxlength="30"></label>
+  <div class="chips" id="whoField">
+    <button class="chip sm on" data-wf="all">Os dois campos</button>
+    <button class="chip sm" data-wf="Grand Stand">Campo 1 · Main</button>
+    <button class="chip sm" data-wf="Campo 2">Campo 2 · Lions</button>
+  </div>
+  <div class="login-msg" id="whoMsg"></div>
+  <button class="big-btn go" id="whoGo">Continuar</button>
 </section>
 
 <div id="app" hidden>

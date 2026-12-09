@@ -512,7 +512,7 @@ function renderMural(){
 }
 function renderAvisos(){
   const sorted = ANNOUNCEMENTS.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const item = a => `<div class="ann"><div class="t">${fmtTime(a.createdAt)}</div><div class="x">${esc(a.text)}</div></div>`;
+  const item = a => `<div class="ann"><div class="t">${fmtTime(a.createdAt)} · LIONS BOARD</div><div class="x">${esc(a.text)}</div></div>`;
   document.getElementById('annList').innerHTML = sorted.map(item).join('') || '<p class="empty">Nenhum aviso publicado ainda.</p>';
   document.getElementById('homeAnn').innerHTML = sorted.slice(0, 2).map(item).join('') || '<p class="empty">Nenhum aviso por enquanto.</p>';
 }

@@ -1,8 +1,8 @@
 // Central do Organizador — painel simples para o dia do torneio.
 // Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Súmulas e Ajustes.
 import { createEngine, refLabel, syncSchedule } from "./engine.js";
-import { collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { collection, doc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { db, auth, CATS } from "./firebase-init.js";
 
 const $ = id => document.getElementById(id);
@@ -74,19 +74,54 @@ function twoTap(btn, run){
   };
 }
 
-// ---------- login ----------
-$('loginBtn').onclick = async () => {
+// ---------- login: uma senha da organização + nome de quem está usando ----------
+const BOARD_EMAIL = 'lionsboard@spaclions.app';   // a senha digitada é a senha desta conta (nunca fica no código)
+const OPK = 'spacOp';
+let OP = '', OPFIELD = 'all', WHO = '', booted = false;
+try{ const o = JSON.parse(localStorage.getItem(OPK) || 'null'); if(o && o.name){ OP = o.name; OPFIELD = o.field || 'all'; } }catch(e){}
+// toda gravação do painel leva o nome de quem fez, para controle interno
+const stamp = () => ({ ultimoPor:OP || WHO, ultimoEm:Date.now() });
+const updateDoc = (ref, data) => _updateDoc(ref, { ...data, ...stamp() });
+const addDoc = (ref, data) => _addDoc(ref, { ...data, criadoPor:OP || WHO, ...stamp() });
+async function doLogin(email, pass){
   $('loginMsg').textContent = 'Entrando…';
-  let u = $('loginEmail').value.trim();
-  if(u && !u.includes('@')) u = u.toLowerCase() + '@spaclions.app';   // usuário simples (spac1, spac2) vira e-mail interno
-  try{ await signInWithEmailAndPassword(auth, u, $('loginPass').value); }
-  catch(e){ $('loginMsg').textContent = 'Usuário ou senha incorretos.'; }
+  try{ await signInWithEmailAndPassword(auth, email, pass); }
+  catch(e){ $('loginMsg').textContent = 'Senha incorreta.'; }
+}
+$('loginBtn').onclick = () => doLogin(BOARD_EMAIL, $('loginPass').value);
+$('loginEmailBtn').onclick = () => { const u = $('loginEmail').value.trim(); if(!u){ $('loginMsg').textContent = 'Digite o e-mail.'; return; } doLogin(u, $('loginPass').value); };
+$('firstBtn').onclick = async () => {
+  const p = $('loginPass').value;
+  if(p.length < 6){ $('loginMsg').textContent = 'Digite acima a senha que a organização vai usar (mínimo 6 caracteres) e toque de novo.'; return; }
+  $('loginMsg').textContent = 'Criando o acesso…';
+  try{ await createUserWithEmailAndPassword(auth, BOARD_EMAIL, p); }
+  catch(e){ $('loginMsg').textContent = e && e.code === 'auth/email-already-in-use' ? 'O acesso já existe. Digite a senha e toque em Entrar.' : 'Não consegui criar o acesso: ' + ((e && e.code) || 'erro'); }
 };
 $('loginPass').addEventListener('keydown', e => { if(e.key === 'Enter') $('loginBtn').click(); });
-let booted = false, WHO = '';
+// nome de quem está usando e campo que cuida
+let whoField = OPFIELD;
+function showWho(){
+  $('app').hidden = true; $('login').hidden = true; $('who').hidden = false;
+  $('whoName').value = OP; whoField = OPFIELD || 'all';
+  document.querySelectorAll('#whoField [data-wf]').forEach(b => b.classList.toggle('on', b.dataset.wf === whoField));
+}
+document.querySelectorAll('#whoField [data-wf]').forEach(b => b.onclick = () => { whoField = b.dataset.wf; document.querySelectorAll('#whoField [data-wf]').forEach(x => x.classList.toggle('on', x === b)); });
+$('whoGo').onclick = () => {
+  const n = $('whoName').value.trim();
+  if(n.length < 2){ $('whoMsg').textContent = 'Escreva seu nome.'; return; }
+  OP = n; OPFIELD = whoField; ui.field = whoField;
+  try{ localStorage.setItem(OPK, JSON.stringify({ name:OP, field:OPFIELD })); }catch(e){}
+  enter();
+};
+$('whoName').addEventListener('keydown', e => { if(e.key === 'Enter') $('whoGo').click(); });
+function enter(){
+  $('login').hidden = true; $('who').hidden = true; $('app').hidden = false;
+  if(!booted){ booted = true; boot(); } render();
+}
 onAuthStateChanged(auth, user => {
-  $('login').hidden = !!user; $('app').hidden = !user;
-  if(user){ WHO = user.email || ''; if(!booted){ booted = true; boot(); } render(); }
+  if(!user){ $('login').hidden = false; $('who').hidden = true; $('app').hidden = true; WHO = ''; return; }
+  WHO = user.email || '';
+  if(!OP) showWho(); else enter();
 });
 function boot(){
   loadStatic().then(() => { rebuild(); render(); });
@@ -138,7 +173,7 @@ function matchCard(m){
 function vJogos(){
   if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
   if(!ui.day){ const t = new Date().toISOString().slice(0, 10); ui.day = t === '2026-12-13' ? '2026-12-13' : '2026-12-12'; }
-  if(ui.field == null){ const u = (WHO || '').split('@')[0].toLowerCase(); ui.field = u === 'spac1' ? 'Grand Stand' : u === 'spac2' ? 'Campo 2' : 'all'; }
+  if(ui.field == null) ui.field = OPFIELD || 'all';
   const list = MATCHES.filter(m => m.data === ui.day && (ui.cat === 'all' || m.categoria === ui.cat) && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
   const liveAll = MATCHES.filter(m => m.status === 'ao_vivo' && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
   const next = list.filter(m => m.status === 'agendado'), done = list.filter(m => m.status === 'encerrado');
@@ -220,7 +255,7 @@ function drawOverlay(){
   if(ui.confirm === 'finish') conf = `<div class="confirm"><b>Encerrar com ${m.scoreA ?? 0} × ${m.scoreB ?? 0}?</b><p>${esc(s.A.label)} ${m.scoreA ?? 0} · ${m.scoreB ?? 0} ${esc(s.B.label)}. A tabela e as chaves são atualizadas na hora.</p><div class="row2"><button class="big-btn" data-confirm-no>Voltar</button><button class="big-btn stop" data-confirm-yes>Encerrar</button></div></div>`;
   ov.innerHTML = `<div class="ovbox">
     <div class="ovbar"><button class="back" data-close>← Jogos</button><span>${esc(m.horario || '')} · ${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span></div>
-    <div class="ovsub">${esc(CAT_SHORT[m.categoria] || '')} · ${esc(m.rotulo || '')}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
+    <div class="ovsub">${esc(CAT_SHORT[m.categoria] || '')} · ${esc(m.rotulo || '')}${m.ultimoPor ? ` · última alteração: ${esc(m.ultimoPor)} às ${hm(m.ultimoEm)}` : ''}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
     ${unresolved.length ? `<div class="warn"><b>Times ainda não definidos.</b> ${unresolved.map(k => `<label>${k === 'A' ? 'Lado A' : 'Lado B'} (${esc(s[k].label)})<select data-setteam="${k}"><option value="">Escolher time…</option>${catTeams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
     <div class="board">
       <div class="bt">${crest(s.A.team)}<b>${esc(s.A.label)}</b></div>
@@ -289,7 +324,7 @@ function vAvisos(){
     <div class="chips scroll">${AVISO_PRONTOS.map((t, i) => `<button class="chip sm" data-tpl="${i}">${esc(t.slice(0, 28))}…</button>`).join('')}</div>
     <button class="big-btn go" id="annGo">Publicar aviso</button>
     <h2 class="sh">Publicados</h2>
-    ${ANN.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(a => `<div class="card"><p>${esc(a.text)}</p><div class="cf"><span>${new Date(a.createdAt || 0).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span><button class="lnk danger" data-delann="${a.id}">Remover</button></div></div>`).join('') || '<p class="mut">Nenhum aviso publicado.</p>'}`;
+    ${ANN.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(a => `<div class="card"><p>${esc(a.text)}</p><div class="cf"><span>${new Date(a.createdAt || 0).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} · no site: LIONS BOARD${a.criadoPor ? ' · feito por ' + esc(a.criadoPor) : ''}</span><button class="lnk danger" data-delann="${a.id}">Remover</button></div></div>`).join('') || '<p class="mut">Nenhum aviso publicado.</p>'}`;
 }
 
 // ---------- SÚMULAS ----------
@@ -382,7 +417,7 @@ function vAjustes(){
       <button class="big-btn danger" id="resetScores">Zerar todos os placares</button></div>
     ${vTimes()}
     <div class="card"><b>Atalhos</b><div class="links"><a class="lnk" href="../" target="_blank" rel="noopener">Abrir o site →</a><a class="lnk" href="avancado.html">Painel avançado (editar tudo) →</a></div></div>
-    <div class="card"><div class="ch"><b>Conta</b><span class="mut">${esc(WHO)}</span></div><button class="big-btn" id="logout">Sair</button></div>`;
+    <div class="card"><div class="ch"><b>Você</b><span class="mut">${esc(OP)}</span></div><p class="mut">Cuida de: ${OPFIELD === 'Grand Stand' ? 'Campo 1 · Main' : OPFIELD === 'Campo 2' ? 'Campo 2 · Lions' : 'os dois campos'}. Seu nome fica registrado em cada alteração.</p><button class="big-btn" id="changeWho">Trocar nome ou campo</button><button class="big-btn" id="logout">Sair</button></div>`;
 }
 async function importTeams(){
   setSetup('Corrigindo a lista de times…');
@@ -471,12 +506,13 @@ function bind(){
   v.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ui.cat = b.dataset.cat; render(); });
   v.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); });
   v.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { $('annText').value = AVISO_PRONTOS[+b.dataset.tpl]; $('annText').focus(); });
-  const ag = $('annGo'); if(ag) ag.onclick = async () => { const t = $('annText').value.trim(); if(!t){ toast('Escreva a mensagem primeiro.'); return; } await act(() => addDoc(collection(db, 'announcements'), { text:t, createdAt:Date.now() }), 'Aviso publicado'); $('annText').value = ''; };
+  const ag = $('annGo'); if(ag) ag.onclick = async () => { const t = $('annText').value.trim(); if(!t){ toast('Escreva a mensagem primeiro.'); return; } await act(() => addDoc(collection(db, 'announcements'), { text:t, createdAt:Date.now(), autor:'LIONS BOARD' }), 'Aviso publicado'); $('annText').value = ''; };
   v.querySelectorAll('[data-delann]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'announcements', b.dataset.delann)), 'Aviso removido')));
   v.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { ui.sumFilter = b.dataset.sf; render(); });
   v.querySelectorAll('[data-sok]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sok), { status:'aprovada' }), 'Súmula aprovada'));
   v.querySelectorAll('[data-sreopen]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sreopen), { status:'pendente' })));
   v.querySelectorAll('[data-sdel]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'sumulas', b.dataset.sdel)), 'Súmula excluída')));
+  const cw = $('changeWho'); if(cw) cw.onclick = () => showWho();
   const rs = $('resetScores'); if(rs) twoTap(rs, () => act(resetScores));
   const sa = $('syncAll'); if(sa) sa.onclick = async () => { sa.disabled = true; await act(syncAll); sa.disabled = false; };
   const it = $('impTeams'); if(it) it.onclick = async () => { it.disabled = true; await act(importTeams); it.disabled = false; };
