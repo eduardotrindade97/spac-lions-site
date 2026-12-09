@@ -1,6 +1,6 @@
 // Central do Organizador — painel simples para o dia do torneio.
 // Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Súmulas e Ajustes.
-import { createEngine, refLabel, syncSchedule } from "./engine.js";
+import { createEngine, refLabel, syncSchedule, saldoMax } from "./engine.js";
 import { collection, doc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { db, auth, CATS } from "./firebase-init.js";
@@ -23,7 +23,7 @@ const TIPO_LABEL = { try:'Try', conversao:'Conversão', penal:'Penal', drop:'Dro
 
 let TEAMS = [], MATCHES = [], RAWM = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
 let ENG = null;
-const ui = { tab:'jogos', day:null, cat:'all', field:null, open:null, side:'A', sumFilter:'esc', picker:null, confirm:null };
+const ui = { tab:'jogos', day:null, cat:'all', field:null, tcat:null, open:null, side:'A', sumFilter:'esc', picker:null, confirm:null };
 
 // ---------- utilidades ----------
 function normCampo(c){
@@ -156,8 +156,8 @@ function draw(){
   $('topLive').innerHTML = live ? `<i class="dot live"></i>${live} ao vivo` : '';
   const pend = SUMS.filter(s => !s.tipo && (s.status || 'pendente') === 'pendente').length;
   $('nbSum').hidden = !pend; $('nbSum').textContent = pend;
-  $('topTitle').textContent = { jogos:'Jogos', avisos:'Avisos', sumulas:'Súmulas', ajustes:'Ajustes' }[ui.tab];
-  $('view').innerHTML = ui.tab === 'jogos' ? vJogos() : ui.tab === 'avisos' ? vAvisos() : ui.tab === 'sumulas' ? vSumulas() : vAjustes();
+  $('topTitle').textContent = { jogos:'Jogos', tabelas:'Tabelas e grupos', avisos:'Avisos', sumulas:'Súmulas', ajustes:'Ajustes' }[ui.tab];
+  $('view').innerHTML = ui.tab === 'jogos' ? vJogos() : ui.tab === 'tabelas' ? vTabelas() : ui.tab === 'avisos' ? vAvisos() : ui.tab === 'sumulas' ? vSumulas() : vAjustes();
   bind();
   drawOverlay();
 }
@@ -178,12 +178,46 @@ function vJogos(){
   const list = MATCHES.filter(m => m.data === ui.day && (ui.cat === 'all' || m.categoria === ui.cat) && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
   const liveAll = MATCHES.filter(m => m.status === 'ao_vivo' && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
   const next = list.filter(m => m.status === 'agendado'), done = list.filter(m => m.status === 'encerrado');
+  const nxt = next[0], rest = next.slice(1);
+  const ready = nxt && sides(nxt).A.team && sides(nxt).B.team;
   return `<div class="chips">${[['2026-12-12', 'Sábado 12'], ['2026-12-13', 'Domingo 13']].map(([v, l]) => `<button class="chip${ui.day === v ? ' on' : ''}" data-day="${v}">${l}</button>`).join('')}</div>
-    <div class="chips scroll">${[['all', 'Todas'], ...CATS.map(c => [c, CAT_SHORT[c]])].map(([v, l]) => `<button class="chip sm${ui.cat === v ? ' on' : ''}" data-cat="${esc(v)}">${esc(l)}</button>`).join('')}</div>
     <div class="chips">${[['all', 'Os dois campos'], ['Grand Stand', 'Campo 1 · Main'], ['Campo 2', 'Campo 2 · Lions']].map(([v, l]) => `<button class="chip sm${ui.field === v ? ' on' : ''}" data-field="${v}">${l}</button>`).join('')}</div>
+    <select class="sel" data-catsel aria-label="Categoria"><option value="all">Todas as categorias</option>${CATS.map(c => `<option value="${esc(c)}"${ui.cat === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <p class="sumline"><b>${liveAll.length}</b> ao vivo · <b>${next.length}</b> a seguir · <b>${done.length}</b> encerrados</p>
     ${liveAll.length ? `<h2 class="sh">Ao vivo agora</h2><div class="mcs">${liveAll.map(matchCard).join('')}</div>` : ''}
-    <h2 class="sh">A seguir <small>${next.length}</small></h2><div class="mcs">${next.map(matchCard).join('') || '<p class="mut">Nenhum jogo a seguir neste filtro.</p>'}</div>
+    ${nxt ? `<h2 class="sh">Próximo jogo</h2><div class="mcs">${matchCard(nxt)}</div>
+      ${ready ? `<button class="big-btn go" data-quick="${nxt.id}">▶ Iniciar este jogo</button>` : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>'}` : ''}
+    ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!nxt ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}
     ${done.length ? `<details class="dn"><summary>Encerrados <small>${done.length}</small></summary><div class="mcs">${done.slice().reverse().map(matchCard).join('')}</div></details>` : ''}`;
+}
+
+// ---------- TABELAS E GRUPOS ----------
+function vTabelas(){
+  if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em <b>Sincronizar tudo</b>.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
+  if(!ui.tcat || !CATS.includes(ui.tcat)) ui.tcat = CATS[0];
+  const cat = ui.tcat, t = ENG.tables(cat), gn = Object.keys(t.groups);
+  const row = (r, i, dest) => `<tr${dest ? ` class="dz ${dest[0]}"` : ''}><td class="n"><div class="nw"><span class="pos">${i + 1}</span>${crest(r.team)}<span class="nm">${esc(r.team.name)}</span></div>${r.tb && r.j ? `<em class="tb" title="Desempate">${esc(r.tb)}</em>` : ''}</td><td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.saldo > 0 ? '+' : ''}${r.saldo}</td><td><b>${r.pts}</b></td></tr>`;
+  const head = d => `<tr><th>Time</th><th>J</th><th>V</th><th>E</th><th>D</th><th>Sld</th><th>Pts</th></tr>`;
+  const cards = gn.map(g => `<div class="card gcard"><div class="ch"><b>${g === 'Único' ? 'Classificação' : 'Grupo ' + esc(g)}</b><span class="mut">${t.groups[g].length} times</span></div>
+      <table class="gt">${head(false)}${t.groups[g].map((r, i) => row(r, i, null)).join('')}</table></div>`).join('');
+  let rank = '';
+  if(gn.length > 1 && cat === 'Masculino Adulto'){
+    const r = ENG.ranking(cat);
+    rank = `<div class="card gcard"><div class="ch"><b>Ranking único</b><span class="mut">${t.complete ? 'definido' : 'parcial'}</span></div>
+      <div class="lg"><i class="o"></i>Ouro direto (1º–3º)<i class="p"></i>Oitavas (4º–13º)<i class="s"></i>Shield (14º–16º)</div><table class="gt">${head(true)}${r.list.map((x, i) => row(x, i, x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['shd', 'Shield'])).join('')}</table></div>`;
+  }
+  const ko = MATCHES.filter(m => m.categoria === cat && m.fase !== 'grupo' && !m.cond).sort(byTime);
+  const secs = {};
+  ko.forEach(m => { const r = m.rotulo || ''; const k = r.includes(' · ') ? r.split(' · ')[0] : 'Fase final'; (secs[k] = secs[k] || []).push(m); });
+  const kr = m => { const s = sides(m), live = m.status === 'ao_vivo', done = m.status === 'encerrado';
+    const lb = (m.rotulo || '').includes(' · ') ? m.rotulo.split(' · ').slice(1).join(' · ') : (m.rotulo || '');
+    const sc = (live || done) ? `${m.scoreA ?? 0} – ${m.scoreB ?? 0}` : 'vs';
+    return `<button class="kr${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}"><span class="kh">${esc(DAY[m.data] || '')} ${esc(m.horario || '')}</span><span class="kl">${esc(lb)}</span><span class="kt"><span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span><i>${sc}</i><span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></span></button>`; };
+  const koHtml = Object.keys(secs).map(k => `<div class="card gcard"><div class="ch"><b>${esc(k)}</b></div><div class="krs">${secs[k].map(kr).join('')}</div></div>`).join('');
+  return `<div class="chips scroll">${CATS.map(c => `<button class="chip sm${ui.tcat === c ? ' on' : ''}" data-tabcat="${esc(c)}">${esc(CAT_SHORT[c] || c)}</button>`).join('')}</div>
+    <p class="sumline"><b>${t.done}</b> de <b>${t.total}</b> jogos de grupo encerrados · saldo máx. ±${saldoMax(cat)} por jogo</p>
+    ${rank}${cards}${koHtml ? `<h2 class="sh">Mata-mata e fase final</h2>${koHtml}` : ''}
+    <p class="mut">Tudo se calcula sozinho pelos placares. Toque num jogo para abrir.</p>`;
 }
 
 // ---------- jogo aberto ----------
@@ -503,6 +537,14 @@ function bind(){
   const v = $('view');
   v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ui.open = b.dataset.open; ui.side = 'A'; ui.picker = null; ui.confirm = null; render(); });
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ui.day = b.dataset.day; render(); });
+  v.querySelectorAll('[data-tabcat]').forEach(x => x.onclick = () => { ui.tcat = x.dataset.tabcat; render(); });
+  const cs = v.querySelector('[data-catsel]'); if(cs) cs.onchange = () => { ui.cat = cs.value; render(); };
+  v.querySelectorAll('[data-quick]').forEach(x => x.onclick = async () => {
+    const m = MATCHES.find(y => y.id === x.dataset.quick); if(!m) return;
+    x.disabled = true;
+    await act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), 'Jogo iniciado');
+    ui.open = m.id; ui.side = 'A'; ui.picker = null; ui.confirm = null; render();
+  });
   v.querySelectorAll('[data-field]').forEach(b => b.onclick = () => { ui.field = b.dataset.field; render(); });
   v.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ui.cat = b.dataset.cat; render(); });
   v.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); });

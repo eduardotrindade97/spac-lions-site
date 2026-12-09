@@ -25,7 +25,7 @@ const DAY_LONG = { '2026-12-12':'Sábado 12/12', '2026-12-13':'Domingo 13/12' };
 let TEAMS_DB = [], MATCHES_DB = [], ANNOUNCEMENTS = [], SCORERS = [], SUMULAS = [], EVENTS = [];
 let STATIC = null, SEED = [];
 let TEAMS = [], MATCHES = [], ENG = null, DELAYS = {};
-let filters = { agDay:'all', agCat:'all', agCampo:'all', agTeam:getMyTeam(), artCat:'all', muralCat:'all' };
+let filters = { agDay:'all', agCat:'all', agCampo:'all', agTeam:null, artCat:'all', muralCat:'all' };
 let crestTargetTeamId = null;
 
 // ---------- utilidades ----------
@@ -187,6 +187,7 @@ function winnerOf(m){
 
 // ---------- MEU TIME ----------
 function getMyTeam(){ try{ return localStorage.getItem('spac_myteam') || ''; }catch(e){ return ''; } }
+const agTeamVal = () => filters.agTeam === null ? getMyTeam() : filters.agTeam;   // vazio = todos; null = segue o Meu time
 function setMyTeam(v){ try{ v ? localStorage.setItem('spac_myteam', v) : localStorage.removeItem('spac_myteam'); }catch(e){} }
 function teamOptions(sel){
   const opts = TEAMS.slice().sort((x, y) => x.name.localeCompare(y.name, 'pt-BR')).map(t => { const v = t.categoria + '|' + t.name; return `<option value="${esc(v)}"${sel === v ? ' selected' : ''}>${esc(t.name)} · ${esc(catShort(t.categoria))}</option>`; });
@@ -227,7 +228,7 @@ function renderInicio(){
     }
     mine.innerHTML = `<div class="sechead"><h2>Meu time</h2><span class="sub">seus jogos em um toque</span></div>
       <select class="sel big-sel" id="mineSel">${teamOptions(cur)}</select>${list}`;
-    document.getElementById('mineSel').onchange = e => { setMyTeam(e.target.value); renderInicio(); };
+    document.getElementById('mineSel').onchange = e => { setMyTeam(e.target.value); filters.agTeam = null; renderInicio(); };
   }
   const nxt = MATCHES.filter(m => m.status === 'agendado').sort(byTime)[0];
   const sp = document.getElementById('spot');
@@ -340,7 +341,7 @@ function renderAgenda(){
   const chip = (key, val, label) => `<button class="chip${filters[key] === val ? ' on' : ''}" data-f="${key}" data-v="${esc(val)}">${label}</button>`;
   f.innerHTML = chip('agDay', 'all', 'Os dois dias') + chip('agDay', '2026-12-12', 'Sábado 12/12') + chip('agDay', '2026-12-13', 'Domingo 13/12') +
     `<select class="sel" data-fs="agCat"><option value="all">Todas as categorias</option>${CATS_UI.map(c => `<option value="${esc(c.cat)}"${filters.agCat === c.cat ? ' selected' : ''}>${esc(c.tab)}</option>`).join('')}</select>` +
-    `<select class="sel" data-fs="agTeam">${teamOptions(filters.agTeam || '')}</select>` +
+    `<select class="sel" data-fs="agTeam">${teamOptions(agTeamVal())}</select>` +
     `<select class="sel" data-fs="agCampo"><option value="all">Os dois campos</option>${FIELDS.map(x => `<option value="${x}"${filters.agCampo === x ? ' selected' : ''}>${FIELD_NAME[x]}</option>`).join('')}</select>`;
   f.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filters[b.dataset.f] = b.dataset.v; renderAgenda(); });
   f.querySelectorAll('[data-fs]').forEach(s => s.onchange = () => { filters[s.dataset.fs] = s.value; renderAgenda(); });
@@ -349,7 +350,7 @@ function renderAgenda(){
   if(filters.agDay !== 'all') list = list.filter(m => m.data === filters.agDay);
   if(filters.agCat !== 'all') list = list.filter(m => m.categoria === filters.agCat);
   if(filters.agCampo !== 'all') list = list.filter(m => normalizeCampo(m.campo) === filters.agCampo);
-  if(filters.agTeam){ const ids = new Set(myMatches(filters.agTeam).map(m => m.id)); list = list.filter(m => ids.has(m.id)); }
+  if(agTeamVal()){ const ids = new Set(myMatches(agTeamVal()).map(m => m.id)); list = list.filter(m => ids.has(m.id)); }
   list.sort(byTime);
   let last = null, html = '';
   list.forEach(m => {
