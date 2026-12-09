@@ -104,7 +104,7 @@ function rebuild(){
 
 // ---------- peças visuais ----------
 function crest(team){
-  if(!team) return '<span class="crest none"></span>';
+  if(!team) return '<span class="crest none"><svg viewBox="0 0 24 24"><path d="M12 3l7 2.5v6c0 4.2-2.8 7.4-7 9.5-4.2-2.100-7-5.300-7-9.500v-6z"/></svg></span>';
   if(team.logoUrl) return `<span class="crest"><img src="${esc(team.logoUrl)}" alt=""></span>`;
   return `<span class="crest">${esc((team.name || '').slice(0, 2).toUpperCase())}</span>`;
 }
@@ -132,10 +132,15 @@ function matchRow(m, o = {}){
   if(o.cat) meta.push(`<b>${esc(catShort(m.categoria))}</b>`);
   meta.push(esc(m.rotulo || ''));
   if(o.field !== false && m.campo) meta.push(esc(fieldName(m.campo)));
-  return `<div class="m${live ? ' live' : ''}">
-    <div class="when">${when}${small ? `<small>${small}</small>` : ''}</div>
-    <div class="body"><div class="vs">${sideHtml(s.A)}${scoreHtml(m)}${sideHtml(s.B, true)}</div>
-    <div class="meta">${meta.filter(Boolean).join('<span>·</span>')}</div></div></div>`;
+  const chips = [];
+  if(live) chips.push('<span class="tag live"><span class="dot live"></span>Ao vivo</span>');
+  else if(done) chips.push('<span class="tag">Encerrado</span>');
+  if(o.cat) chips.push(`<span class="tag gold">${esc(catShort(m.categoria))}</span>`);
+  const info = [m.rotulo, (o.field !== false && m.campo) ? fieldName(m.campo) : ''].filter(Boolean).map(esc).join(' · ');
+  return `<div class="m${live ? ' live' : ''}${done ? ' done' : ''}">
+    <div class="mh"><div class="when">${when}${small ? `<small>${small}</small>` : ''}</div><div class="chips">${chips.join('')}</div></div>
+    <div class="vs">${sideHtml(s.A)}${scoreHtml(m)}${sideHtml(s.B, true)}</div>
+    ${info ? `<div class="meta">${info}</div>` : ''}</div>`;
 }
 function catShort(cat){ const c = CATS_UI.find(c => c.cat === cat); return c ? c.tab : cat; }
 
@@ -165,6 +170,16 @@ function renderInicio(){
       <div class="meta" style="justify-content:center">${esc(m.rotulo || '')}</div></div>`;
   }).join('');
 
+  const nxt = MATCHES.filter(m => m.status === 'agendado').sort(byTime)[0];
+  const sp = document.getElementById('spot');
+  if(sp){
+    if(nxt){
+      const s = ENG.sides(nxt);
+      sp.innerHTML = `<div class="spot"><div class="spot-top"><span class="eyebrow">Próximo jogo</span><span>${esc(DAY_NAME[nxt.data] || '')} · ${esc(nxt.horario || '')} · ${esc(fieldName(nxt.campo))}</span></div>
+        <div class="vs big">${sideHtml(s.A)}<div class="sc x">vs</div>${sideHtml(s.B, true)}</div>
+        <div class="spot-foot">${esc(catShort(nxt.categoria))}${nxt.rotulo ? ' · ' + esc(nxt.rotulo) : ''}</div></div>`;
+    } else sp.innerHTML = '';
+  }
   document.getElementById('nextFields').innerHTML = FIELDS.map(f => {
     const list = MATCHES.filter(m => normalizeCampo(m.campo) === f && m.status === 'agendado').sort(byTime).slice(0, 5);
     return `<div><div class="fhead"><h3>${FIELD_NAME[f]}</h3><span>${f === 'Grand Stand' ? 'campo 1 · transmissão' : 'campo 2'}</span></div>
@@ -178,7 +193,8 @@ function renderInicio(){
     const n = TEAMS.filter(t => t.categoria === c.cat).length;
     const days = [...new Set(MATCHES.filter(m => m.categoria === c.cat).map(m => DAY_NAME[m.data]))];
     const dias = days.length === 2 ? 'sáb e dom' : (days[0] ? (days[0] === 'Sáb' ? 'sábado' : 'domingo') : '');
-    return `<button class="catcard" data-go="#/c/${c.slug}/grupos"><h3>${c.l1} ${c.l2}</h3><p>${n} times${dias ? ' · ' + dias : ''}</p></button>`;
+    const cr = TEAMS.filter(t => t.categoria === c.cat && t.logoUrl).slice(0, 6).map(t => crest(t)).join('');
+    return `<button class="catcard cc-${c.slug}" data-go="#/c/${c.slug}/grupos"><div class="cc-top"><h3>${c.l1}<span>${c.l2}</span></h3><i class="cc-arrow">→</i></div><div class="cc-crests">${cr}</div><p>${n} times${dias ? ' · ' + dias : ''}</p></button>`;
   }).join('');
 }
 
@@ -246,7 +262,7 @@ function renderGroups(c){
   if(keys.length === 0 || keys.every(k => !t.groups[k].length)) return html + '<p class="empty">Nenhum time cadastrado nessa categoria ainda.</p>';
   const multi = keys.length > 1;
   html += `<div class="sec"><div class="sechead"><h2>${multi ? 'Grupos' : 'Classificação'}</h2><span class="sub">vitória 3 · empate 2 · derrota 1</span></div>
-    <div class="groups">${keys.map(k => groupCard(multi ? `<small>GRUPO</small>${k}` : 'Tabela', t.groups[k], t.done > 0)).join('')}</div></div>`;
+    <div class="groups">${keys.map(k => groupCard(multi ? `<small>GRUPO</small><em>${k}</em>` : 'Tabela', t.groups[k], t.done > 0)).join('')}</div></div>`;
 
   if(c.slug === 'masculino'){
     const r = ENG.ranking(cat);
@@ -292,7 +308,8 @@ function renderCat(slug, tab){
   const tabs = [['grupos', c.slug === 'm17' || c.slug === 'f15' ? 'Série' : 'Grupos'], ['jogos', 'Cronograma'], ['regras', 'Regulamento']];
   const body = tab === 'jogos' ? renderCronoCat(c) : tab === 'regras' ? `<div class="reg">${REGS[slug]()}</div>` : renderGroups(c);
   v.innerHTML = `<div class="cathead"><div class="eyebrow">Categoria</div><h1 class="big">${c.l1}<span>${c.l2}</span></h1>
-    <div class="facts"><span><b>${teams.length}</b>times</span><span><b>${ms.length}</b>jogos</span>${dias ? `<span><b>${dias}</b></span>` : ''}</div></div>
+    <div class="facts"><span><b>${teams.length}</b>times</span><span><b>${ms.length}</b>jogos</span>${dias ? `<span><b>${dias}</b></span>` : ''}</div>
+    <div class="roster">${teams.map(t => `<div class="rt" title="${esc(t.name)}">${crest(t)}<span>${esc(t.name)}</span></div>`).join('')}</div></div>
     <div class="seg">${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-go="#/c/${slug}/${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
 }
 
