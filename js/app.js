@@ -355,7 +355,7 @@ function renderCat(slug, tab){
 const TIPO = { try:'try', conversao:'conv.', penal_try:'penal try', drop:'drop', penal:'penal' };
 function eventsOf(matchId, teamId){
   const by = {};
-  EVENTS.filter(e => e.matchId === matchId && (!teamId || e.teamId === teamId)).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)).forEach(e => {
+  EVENTS.filter(e => e.matchId === matchId && e.playerName && (!teamId || e.teamId === teamId)).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)).forEach(e => {
     const o = by[e.playerName] || (by[e.playerName] = { name:e.playerName, pts:0, tipos:{} });
     o.pts += e.pontos || 0; o.tipos[e.tipo] = (o.tipos[e.tipo] || 0) + 1;
   });

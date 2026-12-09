@@ -1,0 +1,357 @@
+// Central do Organizador — painel simples para o dia do torneio.
+// Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Súmulas e Ajustes.
+import { createEngine, refLabel } from "./engine.js";
+import { collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { db, auth, CATS } from "./firebase-init.js";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const DAY = { '2026-12-12':'Sáb', '2026-12-13':'Dom' };
+const FIELD = { 'Grand Stand':'Main Ground', 'Campo 2':'Lions Field' };
+const CAT_SHORT = { 'Masculino Adulto':'Masculino', 'Feminino Adulto':'Feminino', 'Vets':'Vets +35', 'Universitário Masculino':'Universitário', 'Juvenil M17':'M17', 'Juvenil F15':'F15', 'Juvenil M13':'M13' };
+const SCORE_TYPES = [
+  { id:'try', label:'Try', pts:5 },
+  { id:'conversao', label:'Conversão', pts:2 },
+  { id:'penal', label:'Penal', pts:3 },
+  { id:'drop', label:'Drop', pts:3 },
+  { id:'penal_try', label:'Penal try', pts:5 }
+];
+const TIPO_LABEL = { try:'Try', conversao:'Conversão', penal:'Penal', drop:'Drop', penal_try:'Penal try' };
+
+let TEAMS = [], MATCHES = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
+let ENG = null;
+const ui = { tab:'jogos', day:null, cat:'all', open:null, side:'A', sumFilter:'pendente', picker:null, confirm:null };
+
+// ---------- utilidades ----------
+function normCampo(c){
+  const k = String(c || '').trim().toLowerCase().replace(/\s+/g, '');
+  if(['campo1', 'grandstand', 'grandground', 'mainground'].includes(k)) return 'Grand Stand';
+  if(['campo2', 'lionsfield'].includes(k)) return 'Campo 2';
+  return c || '';
+}
+const byTime = (a, b) => (a.data || '').localeCompare(b.data || '') || (a.horario || '').localeCompare(b.horario || '');
+const hm = ts => ts ? new Date(ts).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }) : '--:--';
+function toTs(data, horario){
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(horario || '').trim());
+  if(!m || !data) return null;
+  const d = new Date(data + 'T00:00:00-03:00'); d.setHours(+m[1], +m[2], 0, 0); return d.getTime();
+}
+function crest(t){
+  if(!t) return '<span class="cr none"></span>';
+  const src = t.logoUrl ? (/^(data:|https?:)/.test(t.logoUrl) ? t.logoUrl : '../' + t.logoUrl) : '';
+  return src ? `<span class="cr"><img src="${esc(src)}" alt=""></span>` : `<span class="cr">${esc((t.name || '').slice(0, 2).toUpperCase())}</span>`;
+}
+function rebuild(){
+  const teams = TEAMS.map(t => ({ ...t }));
+  ENG = createEngine(teams, MATCHES.map(m => ({ ...m, refA:m.refA || null, refB:m.refB || null })));
+}
+const sides = m => ENG.sides({ ...m, refA:m.refA || null, refB:m.refB || null });
+function toast(msg, undo){
+  const el = $('toast'); el.hidden = false;
+  el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button id="toastUndo">Desfazer</button>' : ''}`;
+  if(undo) $('toastUndo').onclick = async () => { el.hidden = true; await undo(); };
+  clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, undo ? 7000 : 3200);
+}
+async function act(fn, ok){
+  try{ const r = await fn(); if(ok) toast(ok); return r; }
+  catch(e){ console.error(e); toast('Não consegui salvar: ' + (e.message || 'erro de conexão')); }
+}
+// botão de dois toques para ações que apagam
+function twoTap(btn, run){
+  btn.onclick = () => {
+    if(btn.dataset.armed){ run(); return; }
+    btn.dataset.armed = '1'; btn.dataset.txt = btn.textContent; btn.textContent = 'Toque de novo para confirmar'; btn.classList.add('armed');
+    setTimeout(() => { if(btn.isConnected){ delete btn.dataset.armed; btn.textContent = btn.dataset.txt; btn.classList.remove('armed'); } }, 3500);
+  };
+}
+
+// ---------- login ----------
+$('loginBtn').onclick = async () => {
+  $('loginMsg').textContent = 'Entrando…';
+  try{ await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginPass').value); }
+  catch(e){ $('loginMsg').textContent = 'E-mail ou senha incorretos.'; }
+};
+$('loginPass').addEventListener('keydown', e => { if(e.key === 'Enter') $('loginBtn').click(); });
+let booted = false, WHO = '';
+onAuthStateChanged(auth, user => {
+  $('login').hidden = !!user; $('app').hidden = !user;
+  if(user){ WHO = user.email || ''; if(!booted){ booted = true; boot(); } render(); }
+});
+function boot(){
+  const sub = (n, set) => onSnapshot(collection(db, n), snap => { set(snap.docs.map(d => ({ id:d.id, ...d.data() }))); rebuild(); render(); }, err => console.error(n, err));
+  sub('teams', v => TEAMS = v); sub('matches', v => MATCHES = v); sub('announcements', v => ANN = v);
+  sub('scorers', v => SCORERS = v); sub('sumulas', v => SUMS = v); sub('matchEvents', v => EVENTS = v);
+}
+
+// ---------- navegação ----------
+$('nav').onclick = e => {
+  const b = e.target.closest('[data-t]'); if(!b) return;
+  ui.tab = b.dataset.t; ui.open = null; ui.picker = null; render();
+  window.scrollTo(0, 0);
+};
+
+// ---------- render ----------
+function keepInputs(fn){
+  const saved = {}; document.querySelectorAll('#view input,#view textarea,#ov input,#ov textarea,#ov select').forEach(el => { if(el.id) saved[el.id] = el.value; });
+  const act = document.activeElement && document.activeElement.id;
+  fn();
+  Object.entries(saved).forEach(([id, v]) => { const el = $(id); if(el && v !== '' && el.tagName !== 'SELECT') el.value = v; });
+  if(act && $(act) && $(act).tagName !== 'SELECT') $(act).focus();
+}
+function render(){ keepInputs(draw); }
+function draw(){
+  if($('app').hidden) return;
+  if(!ENG) rebuild();
+  document.querySelectorAll('#nav [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === ui.tab));
+  const live = MATCHES.filter(m => m.status === 'ao_vivo').length;
+  $('topLive').innerHTML = live ? `<i class="dot live"></i>${live} ao vivo` : '';
+  const pend = SUMS.filter(s => (s.status || 'pendente') === 'pendente').length;
+  $('nbSum').hidden = !pend; $('nbSum').textContent = pend;
+  $('topTitle').textContent = { jogos:'Jogos', avisos:'Avisos', sumulas:'Súmulas', ajustes:'Ajustes' }[ui.tab];
+  $('view').innerHTML = ui.tab === 'jogos' ? vJogos() : ui.tab === 'avisos' ? vAvisos() : ui.tab === 'sumulas' ? vSumulas() : vAjustes();
+  bind();
+  drawOverlay();
+}
+
+// ---------- JOGOS ----------
+function matchCard(m){
+  const s = sides(m), live = m.status === 'ao_vivo', done = m.status === 'encerrado';
+  const sc = (live || done) ? `<div class="mc-sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>` : '<div class="mc-sc x">vs</div>';
+  return `<button class="mc${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}">
+    <div class="mc-top"><b>${esc(m.horario || '--:--')}</b><span>${esc(DAY[m.data] || '')} · ${esc(FIELD[normCampo(m.campo)] || '')}</span><em class="chip-s">${esc(CAT_SHORT[m.categoria] || m.categoria)}</em>${live ? '<em class="chip-s lv"><i class="dot live"></i>Ao vivo</em>' : ''}${done ? '<em class="chip-s">Encerrado</em>' : ''}</div>
+    <div class="mc-vs"><div class="mc-t">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div>${sc}<div class="mc-t">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div></div>
+    <div class="mc-foot">${esc(m.rotulo || '')}</div></button>`;
+}
+function vJogos(){
+  if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
+  if(!ui.day){ const t = new Date().toISOString().slice(0, 10); ui.day = t === '2026-12-13' ? '2026-12-13' : '2026-12-12'; }
+  const list = MATCHES.filter(m => m.data === ui.day && (ui.cat === 'all' || m.categoria === ui.cat)).sort(byTime);
+  const liveAll = MATCHES.filter(m => m.status === 'ao_vivo').sort(byTime);
+  const next = list.filter(m => m.status === 'agendado'), done = list.filter(m => m.status === 'encerrado');
+  return `<div class="chips">${[['2026-12-12', 'Sábado 12'], ['2026-12-13', 'Domingo 13']].map(([v, l]) => `<button class="chip${ui.day === v ? ' on' : ''}" data-day="${v}">${l}</button>`).join('')}</div>
+    <div class="chips scroll">${[['all', 'Todas'], ...CATS.map(c => [c, CAT_SHORT[c]])].map(([v, l]) => `<button class="chip sm${ui.cat === v ? ' on' : ''}" data-cat="${esc(v)}">${esc(l)}</button>`).join('')}</div>
+    ${liveAll.length ? `<h2 class="sh">Ao vivo agora</h2><div class="mcs">${liveAll.map(matchCard).join('')}</div>` : ''}
+    <h2 class="sh">A seguir <small>${next.length}</small></h2><div class="mcs">${next.map(matchCard).join('') || '<p class="mut">Nenhum jogo a seguir neste filtro.</p>'}</div>
+    ${done.length ? `<details class="dn"><summary>Encerrados <small>${done.length}</small></summary><div class="mcs">${done.slice().reverse().map(matchCard).join('')}</div></details>` : ''}`;
+}
+
+// ---------- jogo aberto ----------
+function rosterOf(teamId, data){
+  const subs = SUMS.filter(s => s.teamId === teamId && s.status === 'aprovada');
+  let names = [];
+  if(subs.length){ const pick = subs.find(s => s.data === data) || subs.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; names = (pick.atletas || []).map(parseAtleta); }
+  SCORERS.filter(s => s.teamId === teamId).forEach(s => { if(!names.some(n => n.name === s.name)) names.push({ name:s.name, number:'' }); });
+  return names;
+}
+function parseAtleta(raw){
+  const s = String(raw || '').trim(); const m = s.match(/^(.*?)\s*(?:[—–-]|#)\s*(\d{1,3})\s*$/);
+  return m ? { name:m[1].trim(), number:m[2] } : { name:s, number:'' };
+}
+function eventsOfMatch(id){ return EVENTS.filter(e => e.matchId === id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); }
+function resolvedTeamId(m, side){
+  const direct = side === 'A' ? m.teamAId : m.teamBId; if(direct) return direct;
+  const t = sides(m)[side].team; return t ? t.id : null;
+}
+async function addPoint(m, side, tipo, name){
+  const tp = SCORE_TYPES.find(t => t.id === tipo);
+  const teamId = resolvedTeamId(m, side);
+  if(!teamId){ toast('Defina primeiro quem joga neste lado.'); return; }
+  let scorerId = null;
+  if(name){
+    const ex = SCORERS.find(x => x.teamId === teamId && x.name === name);
+    scorerId = ex ? ex.id : (await addDoc(collection(db, 'scorers'), { name, teamId, points:0 })).id;
+    await updateDoc(doc(db, 'scorers', scorerId), { points:((ex && ex.points) || 0) + tp.pts });
+  }
+  const f = side === 'A' ? 'scoreA' : 'scoreB';
+  const patch = { [f]:(m[f] || 0) + tp.pts, [side === 'A' ? 'teamAId' : 'teamBId']:teamId };
+  if(m.status === 'agendado'){ patch.status = 'ao_vivo'; if(!m.startedAt) patch.startedAt = Date.now(); }
+  if(m[side === 'A' ? 'scoreB' : 'scoreA'] == null) patch[side === 'A' ? 'scoreB' : 'scoreA'] = 0;
+  await updateDoc(doc(db, 'matches', m.id), patch);
+  const ev = await addDoc(collection(db, 'matchEvents'), { matchId:m.id, teamSide:side, teamId, playerName:name || '', tipo, pontos:tp.pts, scorerId, createdAt:Date.now() });
+  return ev.id;
+}
+async function undoEvent(evId){
+  const ev = EVENTS.find(x => x.id === evId); if(!ev) return;
+  if(ev.scorerId){ const sc = SCORERS.find(x => x.id === ev.scorerId); if(sc) await updateDoc(doc(db, 'scorers', sc.id), { points:Math.max(0, (sc.points || 0) - ev.pontos) }); }
+  const m = MATCHES.find(x => x.id === ev.matchId);
+  if(m){ const f = ev.teamSide === 'A' ? 'scoreA' : 'scoreB'; await updateDoc(doc(db, 'matches', m.id), { [f]:Math.max(0, (m[f] || 0) - ev.pontos) }); }
+  await deleteDoc(doc(db, 'matchEvents', evId));
+}
+function renderOverlay(){ keepInputs(drawOverlay); }
+function drawOverlay(){
+  const ov = $('ov');
+  const m = ui.open ? MATCHES.find(x => x.id === ui.open) : null;
+  if(!m){ ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('lock'); return; }
+  ov.hidden = false; document.body.classList.add('lock');
+  if(ui.picker) $('toast').hidden = true;
+  const s = sides(m), live = m.status === 'ao_vivo', done = m.status === 'encerrado', sched = m.status === 'agendado';
+  const side = ui.side, st = s[side];
+  const evs = eventsOfMatch(m.id);
+  const unresolved = ['A', 'B'].filter(k => !s[k].team);
+  const catTeams = TEAMS.filter(t => t.categoria === m.categoria).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  const delay = (live && m.startedAt && toTs(m.data, m.horario)) ? Math.round((m.startedAt - toTs(m.data, m.horario)) / 60000) : null;
+  const main = sched ? `<button class="big-btn go" data-start>▶ Iniciar jogo</button>` : live ? `<button class="big-btn stop" data-finish>■ Encerrar jogo</button>` : `<button class="big-btn" data-reopen>Reabrir jogo</button>`;
+  let conf = '';
+  if(ui.confirm === 'finish') conf = `<div class="confirm"><b>Encerrar com ${m.scoreA ?? 0} × ${m.scoreB ?? 0}?</b><p>${esc(s.A.label)} ${m.scoreA ?? 0} · ${m.scoreB ?? 0} ${esc(s.B.label)}. A tabela e as chaves são atualizadas na hora.</p><div class="row2"><button class="big-btn" data-confirm-no>Voltar</button><button class="big-btn stop" data-confirm-yes>Encerrar</button></div></div>`;
+  ov.innerHTML = `<div class="ovbox">
+    <div class="ovbar"><button class="back" data-close>← Jogos</button><span>${esc(m.horario || '')} · ${esc(DAY[m.data] || '')} · ${esc(FIELD[normCampo(m.campo)] || '')}</span></div>
+    <div class="ovsub">${esc(CAT_SHORT[m.categoria] || '')} · ${esc(m.rotulo || '')}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
+    ${unresolved.length ? `<div class="warn"><b>Times ainda não definidos.</b> ${unresolved.map(k => `<label>${k === 'A' ? 'Lado A' : 'Lado B'} (${esc(s[k].label)})<select data-setteam="${k}"><option value="">Escolher time…</option>${catTeams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
+    <div class="board">
+      <div class="bt">${crest(s.A.team)}<b>${esc(s.A.label)}</b></div>
+      <div class="bs"><span>${m.scoreA ?? 0}</span><i>–</i><span>${m.scoreB ?? 0}</span></div>
+      <div class="bt">${crest(s.B.team)}<b>${esc(s.B.label)}</b></div>
+    </div>
+    ${conf || main}
+    ${(live || sched) && !conf ? `<div class="score">
+      <div class="seg2"><button class="${side === 'A' ? 'on' : ''}" data-side="A">${esc(s.A.label)}</button><button class="${side === 'B' ? 'on' : ''}" data-side="B">${esc(s.B.label)}</button></div>
+      <div class="types">${SCORE_TYPES.map(t => `<button class="type${t.id === 'penal_try' ? ' wide' : ''}" data-type="${t.id}"><b>+${t.pts}</b><span>${t.label}</span></button>`).join('')}</div>
+      <p class="hint">Toque no tipo de ponto de <b>${esc(st.label)}</b> e escolha quem pontuou.</p></div>` : ''}
+    <h3 class="sh sm">Lançamentos</h3>
+    <div class="evs">${evs.map(e => { const t = e.teamSide === 'A' ? s.A : s.B; return `<div class="ev"><div><b>+${e.pontos} ${esc(TIPO_LABEL[e.tipo] || e.tipo)}</b><span>${esc(e.playerName || 'Sem identificação')} · ${esc(t.label)} · ${hm(e.createdAt)}</span></div><button data-undo="${e.id}">Desfazer</button></div>`; }).join('') || '<p class="mut">Nenhum ponto lançado ainda.</p>'}</div>
+    <details class="more"><summary>Corrigir placar ou horário</summary>
+      <div class="row2"><label>${esc(s.A.label)}<input type="number" inputmode="numeric" id="fixA" value="${m.scoreA ?? ''}"></label><label>${esc(s.B.label)}<input type="number" inputmode="numeric" id="fixB" value="${m.scoreB ?? ''}"></label></div>
+      <button class="big-btn" data-fixscore>Salvar placar</button>
+      <div class="row2"><label>Horário previsto<input type="text" id="fixH" inputmode="numeric" placeholder="HH:MM" value="${esc(m.horario || '')}"></label><label>Campo<select id="fixC"><option value="Grand Stand"${normCampo(m.campo) === 'Grand Stand' ? ' selected' : ''}>Main Ground</option><option value="Campo 2"${normCampo(m.campo) === 'Campo 2' ? ' selected' : ''}>Lions Field</option></select></label></div>
+      <button class="big-btn" data-fixsched>Salvar horário e campo</button>
+      ${live && m.startedAt ? `<label>Início real (HH:MM)<input type="text" id="fixStart" inputmode="numeric" value="${hm(m.startedAt)}"></label><button class="big-btn" data-fixstart>Salvar início real</button>` : ''}
+    </details>
+    ${ui.picker ? pickerHtml(m, s) : ''}
+  </div>`;
+  bindOverlay(m, s);
+}
+function pickerHtml(m, s){
+  const { side, tipo } = ui.picker; const t = s[side].team; const tp = SCORE_TYPES.find(x => x.id === tipo);
+  const roster = t ? rosterOf(t.id, m.data) : [];
+  const pend = t ? SUMS.find(x => x.teamId === t.id && (x.status || 'pendente') === 'pendente') : null;
+  return `<div class="pk"><div class="pkbox"><div class="pkh"><div><b>+${tp.pts} ${tp.label}</b><span>${esc(s[side].label)}</span></div><button data-pkclose>Fechar</button></div>
+    <div class="pkl">${roster.map(a => `<button data-pick="${esc(a.name)}"><i>${esc(a.number || '·')}</i>${esc(a.name)}</button>`).join('') || `<p class="mut">${pend ? 'A súmula deste time ainda não foi aprovada. Aprove em Súmulas ou digite o nome abaixo.' : 'Nenhuma súmula aprovada deste time. Digite o nome abaixo ou lance sem identificar.'}</p>`}</div>
+    <div class="pkadd"><input id="pkName" placeholder="Outro jogador (nome)"><button data-pickname>Lançar</button></div>
+    <button class="skip" data-pick="">Lançar sem identificar o jogador</button></div></div>`;
+}
+function bindOverlay(m, s){
+  const ov = $('ov');
+  const q = sel => ov.querySelector(sel), qa = sel => ov.querySelectorAll(sel);
+  q('[data-close]').onclick = () => { ui.open = null; ui.picker = null; ui.confirm = null; render(); };
+  qa('[data-side]').forEach(b => b.onclick = () => { ui.side = b.dataset.side; renderOverlay(); });
+  qa('[data-type]').forEach(b => b.onclick = () => { ui.picker = { side:ui.side, tipo:b.dataset.type }; renderOverlay(); });
+  const start = q('[data-start]'); if(start) start.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), 'Jogo iniciado');
+  const fin = q('[data-finish]'); if(fin) fin.onclick = () => { ui.confirm = 'finish'; renderOverlay(); };
+  const no = q('[data-confirm-no]'); if(no) no.onclick = () => { ui.confirm = null; renderOverlay(); };
+  const yes = q('[data-confirm-yes]'); if(yes) yes.onclick = async () => { ui.confirm = null; await act(() => updateDoc(doc(db, 'matches', m.id), { status:'encerrado', finishedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), 'Jogo encerrado'); };
+  const re = q('[data-reopen]'); if(re) re.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo' }), 'Jogo reaberto');
+  qa('[data-undo]').forEach(b => b.onclick = () => act(() => undoEvent(b.dataset.undo), 'Ponto desfeito'));
+  qa('[data-setteam]').forEach(sel => sel.onchange = () => { if(sel.value) act(() => updateDoc(doc(db, 'matches', m.id), { [sel.dataset.setteam === 'A' ? 'teamAId' : 'teamBId']:sel.value }), 'Time definido'); });
+  const fs = q('[data-fixscore]'); if(fs) fs.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { scoreA:parseInt(q('#fixA').value) || 0, scoreB:parseInt(q('#fixB').value) || 0 }), 'Placar corrigido');
+  const fh = q('[data-fixsched]'); if(fh) fh.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { horario:q('#fixH').value.trim(), campo:q('#fixC').value }), 'Horário salvo');
+  const fst = q('[data-fixstart]'); if(fst) fst.onclick = () => { const ts = toTs(m.data, q('#fixStart').value); if(ts == null){ toast('Use o formato HH:MM, por exemplo 09:35'); return; } act(() => updateDoc(doc(db, 'matches', m.id), { startedAt:ts }), 'Início corrigido'); };
+  const pc = q('[data-pkclose]'); if(pc) pc.onclick = () => { ui.picker = null; renderOverlay(); };
+  const doPick = async name => {
+    const { side, tipo } = ui.picker; ui.picker = null; renderOverlay();
+    const tp = SCORE_TYPES.find(x => x.id === tipo);
+    const id = await act(() => addPoint(m, side, tipo, name));
+    if(id) toast(`+${tp.pts} ${tp.label}${name ? ' · ' + name : ''}`, () => act(() => undoEvent(id), 'Ponto desfeito'));
+  };
+  qa('[data-pick]').forEach(b => b.onclick = () => doPick(b.dataset.pick));
+  const pn = q('[data-pickname]'); if(pn) pn.onclick = () => { const v = q('#pkName').value.trim(); if(v) doPick(v); };
+}
+
+// ---------- AVISOS ----------
+const AVISO_PRONTOS = ['Jogos atrasados em 15 minutos.', 'Pausa para o almoço. Retomamos às 13h.', 'Atenção: troca de campo para o próximo jogo.', 'Pedimos aos times que enviem a súmula pelo site.', 'Jogo paralisado por chuva. Aguardem novas informações.'];
+function vAvisos(){
+  return `<label class="fl">Nova mensagem para todos<textarea id="annText" rows="3" placeholder="Escreva o aviso…"></textarea></label>
+    <div class="chips scroll">${AVISO_PRONTOS.map((t, i) => `<button class="chip sm" data-tpl="${i}">${esc(t.slice(0, 28))}…</button>`).join('')}</div>
+    <button class="big-btn go" id="annGo">Publicar aviso</button>
+    <h2 class="sh">Publicados</h2>
+    ${ANN.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(a => `<div class="card"><p>${esc(a.text)}</p><div class="cf"><span>${new Date(a.createdAt || 0).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</span><button class="lnk danger" data-delann="${a.id}">Remover</button></div></div>`).join('') || '<p class="mut">Nenhum aviso publicado.</p>'}`;
+}
+
+// ---------- SÚMULAS ----------
+function vSumulas(){
+  const f = ui.sumFilter;
+  const list = SUMS.filter(s => f === 'all' || (s.status || 'pendente') === f).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const tn = id => { const t = TEAMS.find(x => x.id === id); return t ? `${t.name} · ${CAT_SHORT[t.categoria] || ''}` : 'Time'; };
+  return `<div class="chips">${[['pendente', 'Pendentes'], ['aprovada', 'Aprovadas'], ['all', 'Todas']].map(([v, l]) => `<button class="chip${f === v ? ' on' : ''}" data-sf="${v}">${l}</button>`).join('')}</div>
+    ${list.map(s => `<div class="card"><div class="ch"><b>${esc(tn(s.teamId))}</b><em class="chip-s${s.status === 'aprovada' ? ' ok' : ''}">${s.status === 'aprovada' ? 'Aprovada' : 'Pendente'}</em></div>
+      <p class="mut">${DAY[s.data] || ''} · responsável: ${esc(s.responsavel || '')}${s.telefone ? ' · ' + esc(s.telefone) : ''}</p>
+      <ol class="ats">${(s.atletas || []).map(a => `<li>${esc(a)}</li>`).join('')}</ol>
+      <div class="cf">${s.status === 'aprovada' ? `<button class="lnk" data-sreopen="${s.id}">Voltar para pendente</button>` : `<button class="big-btn go sm" data-sok="${s.id}">Aprovar</button>`}<button class="lnk danger" data-sdel="${s.id}">Excluir</button></div></div>`).join('') || '<p class="mut">Nenhuma súmula neste filtro.</p>'}`;
+}
+
+// ---------- AJUSTES ----------
+let SEED = null, SCHED = null;
+async function loadStatic(){
+  if(!SEED){ try{ SEED = await (await fetch('../data/seed-teams.json', { cache:'no-store' })).json(); } catch(e){ SEED = []; } }
+  if(!SCHED){ try{ SCHED = await (await fetch('../data/tournament.json', { cache:'no-store' })).json(); } catch(e){ SCHED = { groups:{}, matches:[] }; } }
+}
+function vAjustes(){
+  loadStatic().then(() => { if(ui.tab === 'ajustes' && !ui.setupShown){ ui.setupShown = true; render(); } });
+  const nTeams = SEED ? SEED.length : 39, nMatches = SCHED ? SCHED.matches.length : 86;
+  const haveT = SEED ? SEED.filter(t => TEAMS.some(x => x.categoria === t.categoria && x.name === t.name)).length : TEAMS.length;
+  const haveM = SCHED ? SCHED.matches.filter(m => MATCHES.some(x => x.key === m.key)).length : MATCHES.length;
+  const ready = haveT >= nTeams && haveM >= nMatches;
+  return `<div class="card setup"><div class="ch"><b>Preparar o torneio</b><em class="chip-s${ready ? ' ok' : ''}">${ready ? 'Pronto' : 'Falta fazer'}</em></div>
+    <p class="mut">Você só faz isso uma vez. Pode tocar de novo sem medo: nada é duplicado.</p>
+    <div class="step"><div class="sn">1</div><div class="sb"><b>Times</b><span>${haveT} de ${nTeams} cadastrados</span></div><button class="big-btn sm${haveT >= nTeams ? '' : ' go'}" id="impTeams">${haveT >= nTeams ? 'Atualizar' : 'Importar'}</button></div>
+    <div class="step"><div class="sn">2</div><div class="sb"><b>Cronograma</b><span>${haveM} de ${nMatches} jogos criados</span></div><button class="big-btn sm${haveM >= nMatches ? '' : ' go'}" id="impSched"${haveT < nTeams ? ' disabled' : ''}>${haveM >= nMatches ? 'Atualizar' : 'Importar'}</button></div>
+    <div class="login-msg" id="setupMsg"></div></div>
+    <div class="card"><b>Atalhos</b><div class="links"><a class="lnk" href="../" target="_blank" rel="noopener">Abrir o site →</a><a class="lnk" href="avancado.html">Painel avançado (editar tudo) →</a></div></div>
+    <div class="card"><div class="ch"><b>Conta</b><span class="mut">${esc(WHO)}</span></div><button class="big-btn" id="logout">Sair</button></div>`;
+}
+async function importTeams(){
+  const msg = $('setupMsg'); msg.textContent = 'Importando times…';
+  const key = (n, c) => (c + '|' + n).toLowerCase();
+  const have = new Map(TEAMS.map(t => [key(t.name, t.categoria), t]));
+  let add = 0, upd = 0;
+  for(const t of SEED){
+    const ex = have.get(key(t.name, t.categoria));
+    if(!ex){ await addDoc(collection(db, 'teams'), { name:t.name, categoria:t.categoria, grupo:null, confirmado:true, logoUrl:t.logoUrl || null }); add++; }
+    else if(!ex.logoUrl && t.logoUrl){ await updateDoc(doc(db, 'teams', ex.id), { logoUrl:t.logoUrl }); upd++; }
+  }
+  msg.textContent = `Times: ${add} novos${upd ? `, ${upd} escudos completados` : ''}.`;
+}
+async function importSched(){
+  const msg = $('setupMsg'); msg.textContent = 'Importando cronograma…';
+  const find = (n, cat) => TEAMS.find(t => t.categoria === cat && t.name === n);
+  const missing = [];
+  Object.entries(SCHED.groups).forEach(([cat, gs]) => Object.values(gs).forEach(l => l.forEach(n => { if(!find(n, cat)) missing.push(n + ' (' + (CAT_SHORT[cat] || cat) + ')'); })));
+  if(missing.length){ msg.textContent = 'Importe os times primeiro. Faltam: ' + [...new Set(missing)].join(', '); return; }
+  let g = 0, added = 0;
+  for(const [cat, gs] of Object.entries(SCHED.groups)) for(const [grupo, list] of Object.entries(gs)) for(const n of list){
+    const t = find(n, cat); if(t && t.grupo !== grupo){ await updateDoc(doc(db, 'teams', t.id), { grupo }); g++; }
+  }
+  const byKey = {}; SCHED.matches.forEach(m => { byKey[m.key] = m; });
+  const have = new Set(MATCHES.map(m => m.key).filter(Boolean));
+  for(const m of SCHED.matches){
+    if(have.has(m.key)) continue;
+    const isRef = x => x.startsWith('@');
+    const tA = isRef(m.a) ? null : find(m.a, m.categoria), tB = isRef(m.b) ? null : find(m.b, m.categoria);
+    await addDoc(collection(db, 'matches'), { key:m.key, categoria:m.categoria, fase:m.fase, rotulo:m.rotulo, data:m.data, horario:m.horario, campo:m.campo,
+      teamAId:tA ? tA.id : null, teamBId:tB ? tB.id : null, refA:isRef(m.a) ? m.a : null, refB:isRef(m.b) ? m.b : null,
+      teamAName:isRef(m.a) ? refLabel(m.a, byKey) : null, teamBName:isRef(m.b) ? refLabel(m.b, byKey) : null,
+      cond:!!m.cond, status:'agendado', scoreA:null, scoreB:null });
+    added++;
+  }
+  msg.textContent = `Cronograma: ${added} jogos criados, ${g} times com grupo definido.`;
+}
+
+// ---------- ligações das telas ----------
+function bind(){
+  const v = $('view');
+  v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ui.open = b.dataset.open; ui.side = 'A'; ui.picker = null; ui.confirm = null; render(); });
+  v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ui.day = b.dataset.day; render(); });
+  v.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ui.cat = b.dataset.cat; render(); });
+  v.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); });
+  v.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { $('annText').value = AVISO_PRONTOS[+b.dataset.tpl]; $('annText').focus(); });
+  const ag = $('annGo'); if(ag) ag.onclick = async () => { const t = $('annText').value.trim(); if(!t){ toast('Escreva a mensagem primeiro.'); return; } await act(() => addDoc(collection(db, 'announcements'), { text:t, createdAt:Date.now() }), 'Aviso publicado'); $('annText').value = ''; };
+  v.querySelectorAll('[data-delann]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'announcements', b.dataset.delann)), 'Aviso removido')));
+  v.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { ui.sumFilter = b.dataset.sf; render(); });
+  v.querySelectorAll('[data-sok]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sok), { status:'aprovada' }), 'Súmula aprovada'));
+  v.querySelectorAll('[data-sreopen]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sreopen), { status:'pendente' })));
+  v.querySelectorAll('[data-sdel]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'sumulas', b.dataset.sdel)), 'Súmula excluída')));
+  const it = $('impTeams'); if(it) it.onclick = async () => { it.disabled = true; await act(importTeams); it.disabled = false; };
+  const is = $('impSched'); if(is) is.onclick = async () => { is.disabled = true; await act(importSched); is.disabled = false; };
+  const lo = $('logout'); if(lo) lo.onclick = () => signOut(auth);
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && ui.open){ if(ui.picker){ ui.picker = null; renderOverlay(); } else { ui.open = null; render(); } } });

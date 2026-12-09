@@ -12,7 +12,7 @@ real é um domínio próprio, se e quando você quiser um (R$40–90/ano).
 - **Dados do torneio:** `data/tournament.json` (86 jogos, grupos e horários)
   e `js/engine.js`, que monta tabelas, ranking e preenche as chaves
   (oitavas, Ouro, Prata, Bronze, Shield) sozinho conforme os placares.
-- **Painel do organizador:** `admin/index.html` — uma página separada, com
+- **Painel do organizador:** `admin/index.html` (Central do Organizador: Jogos, Avisos, Súmulas e Ajustes; o painel completo antigo continua em `admin/avancado.html`) — uma página separada, com
   login próprio. Só quem você cadastrar como usuário no Firebase consegue
   entrar e editar qualquer coisa.
 - **Importação dos times:** `admin/migrate.html` — roda uma vez só, carrega
@@ -94,7 +94,7 @@ seguir o passo a passo de lá (leva uns minutos, é só apontar o DNS).
 
 ## Passo 6 — Importar o cronograma
 
-1. No `/admin/`, aba de jogos, clique em **"Importar cronograma"**.
+1. No `/admin/`, aba **Ajustes**, toque em **Importar** nos passos 1 (times) e 2 (cronograma).
 2. Isso grava o grupo de cada time e cria os 86 jogos (sábado e domingo),
    sem duplicar se rodar de novo. Os jogos de mata-mata nascem com
    referências ("1º do ranking", "vencedor de…") e o site resolve os times
