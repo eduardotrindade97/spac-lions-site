@@ -135,15 +135,15 @@
    "rotulo": "Grupo C · Rodada 2"
   },
   {
-   "key": "MA-GD1",
+   "key": "MA-GD2",
    "fase": "grupo",
-   "a": "SPAC Baa-Baas",
+   "a": "Wellington",
    "b": "Parrilla",
    "campo": "Campo 2",
    "horario": "08:50",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
-   "rotulo": "Grupo D · Rodada 1"
+   "rotulo": "Grupo D · Rodada 2"
   },
   {
    "key": "MA-GE2",
@@ -234,15 +234,15 @@
    "rotulo": "Grupo C · Rodada 1"
   },
   {
-   "key": "MA-GD2",
+   "key": "MA-GD1",
    "fase": "grupo",
-   "a": "Wellington",
+   "a": "SPAC Baa-Baas",
    "b": "Parrilla",
    "campo": "Grand Stand",
    "horario": "10:25",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
-   "rotulo": "Grupo D · Rodada 2"
+   "rotulo": "Grupo D · Rodada 1"
   },
   {
    "key": "MA-GE1",
@@ -333,37 +333,15 @@
    "rotulo": "Grupo C · Rodada 3"
   },
   {
-   "key": "FA-R32",
-   "fase": "grupo",
-   "a": "Curitiba",
-   "b": "Rio Branco",
-   "campo": "Campo 2",
-   "horario": "12:30",
-   "data": "2026-12-12",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 3"
-  },
-  {
    "key": "MA-GD3",
    "fase": "grupo",
    "a": "Wellington",
    "b": "SPAC Baa-Baas",
-   "campo": "Grand Stand",
-   "horario": "12:50",
+   "campo": "Campo 2",
+   "horario": "12:30",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Grupo D · Rodada 3"
-  },
-  {
-   "key": "FA-R31",
-   "fase": "grupo",
-   "a": "União Feminino",
-   "b": "Pasteur",
-   "campo": "Campo 2",
-   "horario": "12:50",
-   "data": "2026-12-12",
-   "categoria": "Feminino Adulto",
-   "rotulo": "Rodada 3"
   },
   {
    "key": "MA-GE3",
@@ -371,18 +349,18 @@
    "a": "Cansaders",
    "b": "Marlene RFC",
    "campo": "Grand Stand",
-   "horario": "13:10",
+   "horario": "12:50",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Grupo E · Rodada 3"
   },
   {
-   "key": "FA-R33",
+   "key": "FA-R32",
    "fase": "grupo",
-   "a": "Poli",
-   "b": "Spac Rugby",
+   "a": "Curitiba",
+   "b": "Rio Branco",
    "campo": "Campo 2",
-   "horario": "13:10",
+   "horario": "12:50",
    "data": "2026-12-12",
    "categoria": "Feminino Adulto",
    "rotulo": "Rodada 3"
@@ -393,7 +371,7 @@
    "a": "@rank:4",
    "b": "@rank:13",
    "campo": "Grand Stand",
-   "horario": "13:30",
+   "horario": "13:10",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 4º × 13º"
@@ -404,7 +382,7 @@
    "a": "@rank:5",
    "b": "@rank:12",
    "campo": "Campo 2",
-   "horario": "13:30",
+   "horario": "13:10",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 5º × 12º"
@@ -415,7 +393,7 @@
    "a": "@rank:6",
    "b": "@rank:11",
    "campo": "Grand Stand",
-   "horario": "13:50",
+   "horario": "13:30",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 6º × 11º"
@@ -426,7 +404,7 @@
    "a": "@rank:7",
    "b": "@rank:10",
    "campo": "Campo 2",
-   "horario": "13:50",
+   "horario": "13:30",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 7º × 10º"
@@ -437,7 +415,7 @@
    "a": "@rank:8",
    "b": "@rank:9",
    "campo": "Grand Stand",
-   "horario": "14:10",
+   "horario": "13:50",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "Oitavas · 8º × 9º"
@@ -448,10 +426,32 @@
    "a": "@rank:14",
    "b": "@rank:15",
    "campo": "Campo 2",
-   "horario": "14:10",
+   "horario": "13:50",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
    "rotulo": "14º × 15º · confronto direto do Shield"
+  },
+  {
+   "key": "FA-R31",
+   "fase": "grupo",
+   "a": "União Feminino",
+   "b": "Pasteur",
+   "campo": "Grand Stand",
+   "horario": "14:10",
+   "data": "2026-12-12",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Rodada 3"
+  },
+  {
+   "key": "FA-R33",
+   "fase": "grupo",
+   "a": "Poli",
+   "b": "Spac Rugby",
+   "campo": "Campo 2",
+   "horario": "14:10",
+   "data": "2026-12-12",
+   "categoria": "Feminino Adulto",
+   "rotulo": "Rodada 3"
   },
   {
    "key": "VE-GA3",
