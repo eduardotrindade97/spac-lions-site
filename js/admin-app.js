@@ -23,7 +23,7 @@ const TIPO_LABEL = { try:'Try', conversao:'Conversão', penal:'Penal', drop:'Dro
 
 let TEAMS = [], MATCHES = [], RAWM = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
 let ENG = null;
-const ui = { tab:'jogos', day:null, cat:'all', open:null, side:'A', sumFilter:'esc', picker:null, confirm:null };
+const ui = { tab:'jogos', day:null, cat:'all', field:null, open:null, side:'A', sumFilter:'esc', picker:null, confirm:null };
 
 // ---------- utilidades ----------
 function normCampo(c){
@@ -77,8 +77,10 @@ function twoTap(btn, run){
 // ---------- login ----------
 $('loginBtn').onclick = async () => {
   $('loginMsg').textContent = 'Entrando…';
-  try{ await signInWithEmailAndPassword(auth, $('loginEmail').value.trim(), $('loginPass').value); }
-  catch(e){ $('loginMsg').textContent = 'E-mail ou senha incorretos.'; }
+  let u = $('loginEmail').value.trim();
+  if(u && !u.includes('@')) u = u.toLowerCase() + '@spaclions.app';   // usuário simples (spac1, spac2) vira e-mail interno
+  try{ await signInWithEmailAndPassword(auth, u, $('loginPass').value); }
+  catch(e){ $('loginMsg').textContent = 'Usuário ou senha incorretos.'; }
 };
 $('loginPass').addEventListener('keydown', e => { if(e.key === 'Enter') $('loginBtn').click(); });
 let booted = false, WHO = '';
@@ -136,11 +138,13 @@ function matchCard(m){
 function vJogos(){
   if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
   if(!ui.day){ const t = new Date().toISOString().slice(0, 10); ui.day = t === '2026-12-13' ? '2026-12-13' : '2026-12-12'; }
-  const list = MATCHES.filter(m => m.data === ui.day && (ui.cat === 'all' || m.categoria === ui.cat)).sort(byTime);
-  const liveAll = MATCHES.filter(m => m.status === 'ao_vivo').sort(byTime);
+  if(ui.field == null){ const u = (WHO || '').split('@')[0].toLowerCase(); ui.field = u === 'spac1' ? 'Grand Stand' : u === 'spac2' ? 'Campo 2' : 'all'; }
+  const list = MATCHES.filter(m => m.data === ui.day && (ui.cat === 'all' || m.categoria === ui.cat) && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
+  const liveAll = MATCHES.filter(m => m.status === 'ao_vivo' && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
   const next = list.filter(m => m.status === 'agendado'), done = list.filter(m => m.status === 'encerrado');
   return `<div class="chips">${[['2026-12-12', 'Sábado 12'], ['2026-12-13', 'Domingo 13']].map(([v, l]) => `<button class="chip${ui.day === v ? ' on' : ''}" data-day="${v}">${l}</button>`).join('')}</div>
     <div class="chips scroll">${[['all', 'Todas'], ...CATS.map(c => [c, CAT_SHORT[c]])].map(([v, l]) => `<button class="chip sm${ui.cat === v ? ' on' : ''}" data-cat="${esc(v)}">${esc(l)}</button>`).join('')}</div>
+    <div class="chips">${[['all', 'Os dois campos'], ['Grand Stand', 'Campo 1 · Main'], ['Campo 2', 'Campo 2 · Lions']].map(([v, l]) => `<button class="chip sm${ui.field === v ? ' on' : ''}" data-field="${v}">${l}</button>`).join('')}</div>
     ${liveAll.length ? `<h2 class="sh">Ao vivo agora</h2><div class="mcs">${liveAll.map(matchCard).join('')}</div>` : ''}
     <h2 class="sh">A seguir <small>${next.length}</small></h2><div class="mcs">${next.map(matchCard).join('') || '<p class="mut">Nenhum jogo a seguir neste filtro.</p>'}</div>
     ${done.length ? `<details class="dn"><summary>Encerrados <small>${done.length}</small></summary><div class="mcs">${done.slice().reverse().map(matchCard).join('')}</div></details>` : ''}`;
@@ -463,6 +467,7 @@ function bind(){
   const v = $('view');
   v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ui.open = b.dataset.open; ui.side = 'A'; ui.picker = null; ui.confirm = null; render(); });
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ui.day = b.dataset.day; render(); });
+  v.querySelectorAll('[data-field]').forEach(b => b.onclick = () => { ui.field = b.dataset.field; render(); });
   v.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ui.cat = b.dataset.cat; render(); });
   v.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); });
   v.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { $('annText').value = AVISO_PRONTOS[+b.dataset.tpl]; $('annText').focus(); });
