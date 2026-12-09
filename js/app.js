@@ -22,7 +22,7 @@ const DAY_NAME = { '2026-12-12':'Sáb', '2026-12-13':'Dom' };
 const DAY_LONG = { '2026-12-12':'Sábado 12/12', '2026-12-13':'Domingo 13/12' };
 
 // ---------- estado ----------
-let TEAMS_DB = [], MATCHES_DB = [], ANNOUNCEMENTS = [], SCORERS = [], SUMULAS = [];
+let TEAMS_DB = [], MATCHES_DB = [], ANNOUNCEMENTS = [], SCORERS = [], SUMULAS = [], EVENTS = [];
 let STATIC = null, SEED = [];
 let TEAMS = [], MATCHES = [], ENG = null, DELAYS = {};
 let filters = { agDay:'all', agCat:'all', agCampo:'all', agTeam:getMyTeam(), artCat:'all', muralCat:'all' };
@@ -119,7 +119,8 @@ function crest(team){
   return `<span class="crest">${esc((team.name || '').slice(0, 2).toUpperCase())}</span>`;
 }
 function sideHtml(s, right){
-  return `<div class="tm${right ? ' r' : ''}${s.team ? '' : ' pend'}">${crest(s.team)}<span>${esc(s.label)}</span></div>`;
+  const go = s.team ? ` data-team="${esc(s.team.categoria + '|' + s.team.name)}" role="link" tabindex="0"` : '';
+  return `<div class="tm${right ? ' r' : ''}${s.team ? ' lk' : ' pend'}"${go}>${crest(s.team)}<span>${esc(s.label)}</span></div>`;
 }
 function scoreHtml(m){
   if(m.status === 'agendado') return '<div class="sc x">vs</div>';
@@ -264,7 +265,7 @@ function renderAgenda(){
 // ---------- CATEGORIA ----------
 function groupCard(title, rows, played){
   return `<div class="gcard"><h3>${title}</h3><table class="tbl"><tr><th>Time</th><th>J</th><th>V</th><th>E</th><th>D</th><th>Sld</th><th>Pts</th></tr>
-    ${rows.map((r, i) => `<tr class="${r.team.name === 'Spac Rugby' ? 'home' : ''}"><td class="n"><div><span class="pos">${played ? i + 1 : '·'}</span>${crest(r.team)}<span>${esc(r.team.name)}</span></div></td>
+    ${rows.map((r, i) => `<tr class="${r.team.name === 'Spac Rugby' ? 'home' : ''}"><td class="n"><div class="lk" data-team="${esc(r.team.categoria + '|' + r.team.name)}"><span class="pos">${played ? i + 1 : '·'}</span>${crest(r.team)}<span>${esc(r.team.name)}</span></div></td>
     <td>${r.j}</td><td>${r.v}</td><td>${r.e}</td><td>${r.d}</td><td>${r.saldo > 0 ? '+' : ''}${r.saldo}</td><td class="p">${r.pts}</td></tr>`).join('')}</table></div>`;
 }
 function stageBlock(cls, title, ms){
@@ -306,7 +307,7 @@ function renderGroups(c){
     html += `<div class="sec"><div class="sechead"><h2>Ranking único</h2><span class="sub">${t.complete ? 'definido' : 'parcial'}</span></div>`;
     if(!played) html += '<p class="empty">O ranking dos 15 times aparece assim que os primeiros jogos de grupo terminarem. Os 3 primeiros vão direto às quartas do Ouro; do 4º ao 13º jogam as oitavas; 14º e 15º vão ao Shield.</p>';
     else html += `<div class="rank"><table class="tbl"><tr><th>Time</th><th>Pts</th><th>Sld</th><th>PM</th><th style="text-align:left">Destino</th></tr>
-      ${r.list.map(x => { const z = x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['sh', 'Shield']; return `<tr><td class="n"><div><span class="pos">${x.pos}</span>${crest(x.team)}<span>${esc(x.team.name)}</span></div></td><td class="p">${x.pts}</td><td>${x.saldo > 0 ? '+' : ''}${x.saldo}</td><td>${x.pf}</td><td style="text-align:left"><span class="chipz ${z[0]}">${z[1]}</span></td></tr>`; }).join('')}</table></div>
+      ${r.list.map(x => { const z = x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['sh', 'Shield']; return `<tr><td class="n"><div class="lk" data-team="${esc(x.team.categoria + '|' + x.team.name)}"><span class="pos">${x.pos}</span>${crest(x.team)}<span>${esc(x.team.name)}</span></div></td><td class="p">${x.pts}</td><td>${x.saldo > 0 ? '+' : ''}${x.saldo}</td><td>${x.pf}</td><td style="text-align:left"><span class="chipz ${z[0]}">${z[1]}</span></td></tr>`; }).join('')}</table></div>
       <p class="note">Desempate: saldo de pontos (limitado a ±20 por jogo), pontos marcados e ranking do sorteio. ${t.complete ? 'Quando há empate que essas regras não resolvem, a organização define o confronto.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
     html += '</div>';
   }
@@ -345,8 +346,47 @@ function renderCat(slug, tab){
   const body = tab === 'jogos' ? renderCronoCat(c) : tab === 'regras' ? `<div class="reg">${REGS[slug]()}</div>` : renderGroups(c);
   v.innerHTML = `<div class="cathead"><div class="eyebrow">Categoria</div><h1 class="big">${c.l1}<span>${c.l2}</span></h1>
     <div class="facts"><span><b>${teams.length}</b>times</span><span><b>${ms.length}</b>jogos</span>${dias ? `<span><b>${dias}</b></span>` : ''}</div>
-    <div class="roster">${teams.map(t => `<div class="rt" title="${esc(t.name)}">${crest(t)}<span>${esc(t.name)}</span></div>`).join('')}</div></div>
+    <div class="roster">${teams.map(t => `<div class="rt lk" data-team="${esc(t.categoria + '|' + t.name)}" title="${esc(t.name)}">${crest(t)}<span>${esc(t.name)}</span></div>`).join('')}</div></div>
     <div class="seg">${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-go="#/c/${slug}/${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+}
+
+
+// ---------- PÁGINA DO TIME ----------
+const TIPO = { try:'try', conversao:'conv.', penal_try:'penal try', drop:'drop', penal:'penal' };
+function eventsOf(matchId, teamId){
+  const by = {};
+  EVENTS.filter(e => e.matchId === matchId && (!teamId || e.teamId === teamId)).sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0)).forEach(e => {
+    const o = by[e.playerName] || (by[e.playerName] = { name:e.playerName, pts:0, tipos:{} });
+    o.pts += e.pontos || 0; o.tipos[e.tipo] = (o.tipos[e.tipo] || 0) + 1;
+  });
+  return Object.values(by).sort((x, y) => y.pts - x.pts);
+}
+function scorersLine(list){
+  return list.map(o => `<span class="sp"><b>${esc(o.name)}</b> ${Object.entries(o.tipos).map(([t, n]) => (n > 1 ? n + ' ' : '') + (TIPO[t] || t)).join(', ')}</span>`).join('');
+}
+function renderTeam(cat, name){
+  const v = document.getElementById('teamView');
+  const t = TEAMS.find(x => x.categoria === cat && x.name === name);
+  if(!t){ v.innerHTML = '<p class="empty">Time não encontrado.</p>'; return; }
+  const c = CATS_UI.find(x => x.cat === cat) || {};
+  const tb = ENG.tables(cat);
+  let row = null, gk = null;
+  Object.keys(tb.groups).forEach(k => tb.groups[k].forEach((r, i) => { if(r.team.id === t.id){ row = r; gk = { k, pos:i + 1, n:tb.groups[k].length }; } }));
+  const ms = MATCHES.filter(m => { if(m.categoria !== cat) return false; const s = ENG.sides(m); return (s.A.team && s.A.team.id === t.id) || (s.B.team && s.B.team.id === t.id); }).sort(byTime);
+  const live = ms.filter(m => m.status === 'ao_vivo'), up = ms.filter(m => m.status === 'agendado'), done = ms.filter(m => m.status === 'encerrado');
+  const sc = SCORERS.filter(s => s.teamId === t.id && (s.points || 0) > 0).sort((x, y) => (y.points || 0) - (x.points || 0));
+  const card = m => { const e = (m.status === 'agendado') ? [] : eventsOf(m.id, t.id); return `<div class="mwrap">${matchRow(m, { day:true })}${e.length ? `<div class="sps"><span class="eyebrow">Pontuadores</span>${scorersLine(e)}</div>` : ''}</div>`; };
+  const nxt = up[0];
+  v.innerHTML = `<button class="back" data-go="#/c/${c.slug || 'masculino'}/grupos">← ${esc(c.l1 || '')} ${esc(c.l2 || '')}</button>
+    <div class="thero"><div class="tcrest">${crest(t)}</div><div><div class="eyebrow">${esc(cat)}${gk && Object.keys(tb.groups).length > 1 ? ' · Grupo ' + esc(gk.k) : ''}</div><h1 class="big">${esc(t.name)}</h1></div></div>
+    ${row ? `<div class="tstats"><div><b>${row.j}</b><span>jogos</span></div><div><b>${row.v}</b><span>vitórias</span></div><div><b>${row.e}</b><span>empates</span></div><div><b>${row.d}</b><span>derrotas</span></div><div><b>${row.saldo > 0 ? '+' : ''}${row.saldo}</b><span>saldo</span></div><div class="gold"><b>${row.pts}</b><span>pontos</span></div></div>` : ''}
+    ${live.length ? `<div class="sec"><div class="sechead"><h2>Ao vivo</h2></div><div class="mlist">${live.map(card).join('')}</div></div>` : ''}
+    <div class="sec"><div class="sechead"><h2>Próximos jogos</h2><span class="sub">${up.length ? up.length + (up.length > 1 ? ' jogos' : ' jogo') : ''}</span></div>
+      <div class="mlist">${up.map(card).join('') || '<p class="empty">Nenhum jogo pela frente por enquanto. Os próximos confrontos aparecem aqui assim que as fases forem definidas.</p>'}</div></div>
+    <div class="sec"><div class="sechead"><h2>Resultados</h2></div>
+      <div class="mlist">${done.slice().reverse().map(card).join('') || '<p class="empty">Os resultados aparecem aqui assim que os jogos terminarem.</p>'}</div></div>
+    <div class="sec"><div class="sechead"><h2>Pontuadores</h2><span class="sub">pontos no torneio</span></div>
+      ${sc.map((s, i) => `<div class="art-row"><span class="r">${i + 1}</span><div>${esc(s.name)}</div><span class="p">${s.points || 0}</span></div>`).join('') || '<p class="empty">Os pontuadores aparecem aqui assim que a súmula começar a ser lançada.</p>'}</div>`;
 }
 
 // ---------- ARTILHARIA e TIMES ----------
@@ -367,7 +407,7 @@ function renderMural(){
   if(filters.muralCat !== 'all') list = list.filter(t => t.categoria === filters.muralCat);
   list.sort((a, b) => a.name.localeCompare(b.name));
   const el = document.getElementById('muralGrid');
-  el.innerHTML = list.map(t => `<div class="mural-card">${crest(t)}<div class="mural-name">${esc(t.name)}</div><div class="mural-cat">${esc(catShort(t.categoria))}</div>${String(t.id).startsWith('seed|') ? '' : `<button class="mural-upload" data-upload-crest="${t.id}">${t.logoUrl ? 'trocar escudo' : 'enviar escudo'}</button>`}</div>`).join('') || '<p class="empty">Nenhum time cadastrado ainda.</p>';
+  el.innerHTML = list.map(t => `<div class="mural-card lk" data-team="${esc(t.categoria + '|' + t.name)}">${crest(t)}<div class="mural-name">${esc(t.name)}</div><div class="mural-cat">${esc(catShort(t.categoria))}</div>${String(t.id).startsWith('seed|') ? '' : `<button class="mural-upload" data-upload-crest="${t.id}">${t.logoUrl ? 'trocar escudo' : 'enviar escudo'}</button>`}</div>`).join('') || '<p class="empty">Nenhum time cadastrado ainda.</p>';
   el.querySelectorAll('[data-upload-crest]').forEach(b => b.onclick = () => openCrestSheet(b.dataset.uploadCrest));
 }
 function renderAvisos(){
@@ -392,6 +432,7 @@ function route(){
   const params = new URLSearchParams(q || '');
   let screen = p[0] || 'inicio', active = 'inicio';
   if(screen === 'c'){ screen = 'cat'; active = p[1]; }
+  else if(screen === 't'){ screen = 'team'; const tc = CATS_UI.find(x => x.cat === decodeURIComponent(p[1] || '')); active = tc ? tc.slug : ''; }
   else if(['agenda', 'mapa', 'times', 'artilharia', 'sumula', 'avisos'].includes(screen)) active = '';
   else screen = 'inicio';
   if(screen === 'agenda' && params.get('campo')) filters.agCampo = params.get('campo');
@@ -401,6 +442,7 @@ function route(){
   if(screen === 'inicio') renderInicio();
   else if(screen === 'agenda') renderAgenda();
   else if(screen === 'cat') renderCat(p[1], p[2] || 'grupos');
+  else if(screen === 'team') renderTeam(decodeURIComponent(p[1] || ''), decodeURIComponent(p[2] || ''));
   else if(screen === 'artilharia') renderArtilharia();
   else if(screen === 'times') renderMural();
   else if(screen === 'avisos') renderAvisos();
@@ -412,6 +454,8 @@ function route(){
 }
 window.addEventListener('hashchange', route);
 document.addEventListener('click', e => {
+  const tm = e.target.closest('[data-team]');
+  if(tm && !e.target.closest('[data-upload-crest]')){ const [c, n] = tm.dataset.team.split('|'); location.hash = '#/t/' + encodeURIComponent(c) + '/' + encodeURIComponent(n); return; }
   const b = e.target.closest('[data-go]');
   if(!b) return;
   document.getElementById('moreSheet').classList.remove('open');
@@ -698,5 +742,6 @@ onSnapshot(collection(db,'teams'), snap=>{ TEAMS_DB = snap.docs.map(d=>({id:d.id
 onSnapshot(collection(db,'matches'), snap=>{ MATCHES_DB = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 onSnapshot(collection(db,'announcements'), snap=>{ ANNOUNCEMENTS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 onSnapshot(collection(db,'scorers'), snap=>{ SCORERS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
+onSnapshot(collection(db,'matchEvents'), snap=>{ EVENTS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 onSnapshot(collection(db,'sumulas'), snap=>{ SUMULAS = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
 renderAll();

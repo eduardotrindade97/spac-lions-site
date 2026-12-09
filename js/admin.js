@@ -1,4 +1,4 @@
-import { refLabel } from "./engine.js";
+import { refLabel, createEngine } from "./engine.js";
 import {
   collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -356,7 +356,16 @@ async function findOrCreateScorerId(name, teamId){
 async function scorePoint(matchId, teamSide, playerName, tipo, pontos){
   const m = MATCHES.find(x=>x.id===matchId);
   if(!m) return;
-  const teamId = teamSide==='A' ? m.teamAId : m.teamBId;
+  let teamId = teamSide==='A' ? m.teamAId : m.teamBId;
+  if(!teamId){
+    // fase final: o time vem do ranking / vencedor de outro jogo; resolve e grava no jogo
+    try{
+      const s = createEngine(TEAMS, MATCHES).sides(m);
+      const t = (teamSide==='A' ? s.A : s.B).team;
+      if(t){ teamId = t.id; await updateDoc(doc(db,'matches',matchId), { [teamSide==='A' ? 'teamAId' : 'teamBId']: t.id }); }
+    }catch(e){}
+  }
+  if(!teamId){ alert('Este jogo ainda não tem os dois times definidos. Escolha o time no jogo (lista de jogos).'); return; }
   const scorerId = await findOrCreateScorerId(playerName, teamId);
   const scorer = SCORERS.find(x=>x.id===scorerId);
   await updateDoc(doc(db,'scorers',scorerId), { points: (scorer?.points||0) + pontos });
