@@ -2,7 +2,7 @@ import {
   collection, doc, addDoc, updateDoc, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db, EVENT_DATE } from "./firebase-init.js";
-import { syncSchedule, createEngine } from "./engine.js";
+import { syncSchedule, createEngine, saldoMax } from "./engine.js";
 import { REGS } from "./regs.js";
 
 // ---------- categorias e campos ----------
@@ -409,7 +409,7 @@ function renderGroups(c){
     if(!played) html += '<p class="empty">O ranking dos 15 times aparece assim que os primeiros jogos de grupo terminarem. Os 3 primeiros vão direto às quartas do Ouro; do 4º ao 13º jogam as oitavas; 14º e 15º vão ao Shield.</p>';
     else html += `<div class="rank"><table class="tbl"><tr><th>Time</th><th>Pts</th><th>Sld</th><th>PM</th><th style="text-align:left">Destino</th></tr>
       ${r.list.map(x => { const z = x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['sh', 'Shield']; return `<tr><td class="n"><div class="lk" data-team="${esc(x.team.categoria + '|' + x.team.name)}"><span class="pos">${x.pos}</span>${crest(x.team)}<span>${esc(x.team.name)}</span></div></td><td class="p">${x.pts}</td><td>${x.saldo > 0 ? '+' : ''}${x.saldo}</td><td>${x.pf}</td><td style="text-align:left"><span class="chipz ${z[0]}">${z[1]}</span></td></tr>`; }).join('')}</table></div>
-      <p class="note">Desempate: saldo de pontos (limitado a ±20 por jogo), pontos marcados, confronto direto e ordem do sorteio. ${t.complete ? 'Tudo é calculado sozinho.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
+      <p class="note">Desempate: saldo de pontos (limitado a ±${saldoMax(c.cat)} por jogo), pontos marcados, confronto direto e ordem do sorteio. ${t.complete ? 'Tudo é calculado sozinho.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
     html += '</div>';
   }
 
