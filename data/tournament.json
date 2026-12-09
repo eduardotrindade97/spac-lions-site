@@ -366,15 +366,15 @@
    "rotulo": "Semifinal 1"
   },
   {
-   "key": "VE-56",
-   "fase": "terceiro",
-   "a": "@g:A:3",
-   "b": "@g:B:3",
+   "key": "MA-GA3",
+   "fase": "grupo",
+   "a": "Spac Rugby",
+   "b": "Xavantes",
    "campo": "Grand Stand",
-   "horario": "13:15",
+   "horario": "13:30",
    "data": "2026-12-12",
-   "categoria": "Vets",
-   "rotulo": "5º lugar"
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo A · Rodada 3"
   },
   {
    "key": "VE-S2",
@@ -388,26 +388,15 @@
    "rotulo": "Semifinal 2"
   },
   {
-   "key": "MA-GC3",
-   "fase": "grupo",
-   "a": "Golden Caps",
-   "b": "Tigres de bengala",
+   "key": "VE-56",
+   "fase": "terceiro",
+   "a": "@g:A:3",
+   "b": "@g:B:3",
    "campo": "Grand Stand",
-   "horario": "13:40",
+   "horario": "13:50",
    "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo C · Rodada 3"
-  },
-  {
-   "key": "MA-GA3",
-   "fase": "grupo",
-   "a": "Spac Rugby",
-   "b": "Xavantes",
-   "campo": "Grand Stand",
-   "horario": "14:00",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Grupo A · Rodada 3"
+   "categoria": "Vets",
+   "rotulo": "5º lugar"
   },
   {
    "key": "VE-3",
@@ -421,15 +410,15 @@
    "rotulo": "3º lugar"
   },
   {
-   "key": "MA-GE3",
+   "key": "MA-GC3",
    "fase": "grupo",
-   "a": "Cansaders",
-   "b": "Marlene RFC",
+   "a": "Golden Caps",
+   "b": "Tigres de bengala",
    "campo": "Grand Stand",
-   "horario": "14:20",
+   "horario": "14:15",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
-   "rotulo": "Grupo E · Rodada 3"
+   "rotulo": "Grupo C · Rodada 3"
   },
   {
    "key": "FA-R32",
@@ -443,78 +432,12 @@
    "rotulo": "Rodada 3"
   },
   {
-   "key": "MA-O1",
-   "fase": "oitavas",
-   "a": "@rank:4",
-   "b": "@rank:13",
-   "campo": "Grand Stand",
-   "horario": "14:40",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Oitavas · 4º × 13º"
-  },
-  {
-   "key": "MA-O2",
-   "fase": "oitavas",
-   "a": "@rank:5",
-   "b": "@rank:12",
-   "campo": "Campo 2",
-   "horario": "14:45",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Oitavas · 5º × 12º"
-  },
-  {
-   "key": "MA-O3",
-   "fase": "oitavas",
-   "a": "@rank:6",
-   "b": "@rank:11",
-   "campo": "Grand Stand",
-   "horario": "15:00",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Oitavas · 6º × 11º"
-  },
-  {
-   "key": "MA-O4",
-   "fase": "oitavas",
-   "a": "@rank:7",
-   "b": "@rank:10",
-   "campo": "Campo 2",
-   "horario": "15:05",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Oitavas · 7º × 10º"
-  },
-  {
-   "key": "MA-O5",
-   "fase": "oitavas",
-   "a": "@rank:8",
-   "b": "@rank:9",
-   "campo": "Grand Stand",
-   "horario": "15:20",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "Oitavas · 8º × 9º"
-  },
-  {
-   "key": "MA-EX",
-   "fase": "shield",
-   "a": "@rank:14",
-   "b": "@rank:15",
-   "campo": "Campo 2",
-   "horario": "15:25",
-   "data": "2026-12-12",
-   "categoria": "Masculino Adulto",
-   "rotulo": "14º × 15º · confronto direto do Shield"
-  },
-  {
    "key": "VE-F",
    "fase": "final",
    "a": "@w:VE-S1",
    "b": "@w:VE-S2",
    "campo": "Grand Stand",
-   "horario": "15:40",
+   "horario": "14:35",
    "data": "2026-12-12",
    "categoria": "Vets",
    "rotulo": "Final"
@@ -525,10 +448,87 @@
    "a": "Poli",
    "b": "Spac Rugby",
    "campo": "Campo 2",
-   "horario": "15:45",
+   "horario": "14:45",
    "data": "2026-12-12",
    "categoria": "Feminino Adulto",
    "rotulo": "Rodada 3"
+  },
+  {
+   "key": "MA-GE3",
+   "fase": "grupo",
+   "a": "Cansaders",
+   "b": "Marlene RFC",
+   "campo": "Grand Stand",
+   "horario": "15:00",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Grupo E · Rodada 3"
+  },
+  {
+   "key": "MA-O1",
+   "fase": "oitavas",
+   "a": "@rank:4",
+   "b": "@rank:13",
+   "campo": "Grand Stand",
+   "horario": "15:20",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Oitavas · 4º × 13º"
+  },
+  {
+   "key": "MA-O2",
+   "fase": "oitavas",
+   "a": "@rank:5",
+   "b": "@rank:12",
+   "campo": "Campo 2",
+   "horario": "15:20",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Oitavas · 5º × 12º"
+  },
+  {
+   "key": "MA-O3",
+   "fase": "oitavas",
+   "a": "@rank:6",
+   "b": "@rank:11",
+   "campo": "Grand Stand",
+   "horario": "15:40",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Oitavas · 6º × 11º"
+  },
+  {
+   "key": "MA-O4",
+   "fase": "oitavas",
+   "a": "@rank:7",
+   "b": "@rank:10",
+   "campo": "Campo 2",
+   "horario": "15:40",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Oitavas · 7º × 10º"
+  },
+  {
+   "key": "MA-O5",
+   "fase": "oitavas",
+   "a": "@rank:8",
+   "b": "@rank:9",
+   "campo": "Grand Stand",
+   "horario": "16:00",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "Oitavas · 8º × 9º"
+  },
+  {
+   "key": "MA-EX",
+   "fase": "shield",
+   "a": "@rank:14",
+   "b": "@rank:15",
+   "campo": "Campo 2",
+   "horario": "16:00",
+   "data": "2026-12-12",
+   "categoria": "Masculino Adulto",
+   "rotulo": "14º × 15º · confronto direto do Shield"
   },
   {
    "key": "FA-R41",

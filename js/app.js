@@ -263,7 +263,7 @@ function renderAgendaRules(){
     <li><b>Sem choque:</b> nenhum time joga duas partidas ao mesmo tempo, nem em campos diferentes.</li>
     <li><b>Pausa:</b> no sábado, das 12:00 às 12:30, nos dois campos, e nenhum jogo atravessa a pausa. No domingo não há pausa, porque são muitos times, categorias e jogos.</li>
     <li><b>Campos:</b> os cabeças de chave (SPAC, Cruzeirinho, Golden Caps e Cansaders no Masculino; SPAC e PSP no Vets) jogam todos os jogos de grupo no Main Ground. No domingo, todas as semifinais, finais e disputas de 3º lugar também são no Main Ground.</li>
-    <li><b>Time da casa:</b> o SPAC Rugby (Masculino Adulto) joga seus dois jogos de grupo às 11:00 e às 14:00, no Main Ground.</li>
+    <li><b>Time da casa:</b> o SPAC Rugby (Masculino Adulto) joga seus dois jogos de grupo às 11:00 e às 13:30, no Main Ground.</li>
     <li><b>Primeiro jogo:</b> os campos abrem às 08:00 e a ordem das rodadas é montada para ninguém esperar mais de cerca de 3h pelo primeiro jogo.</li>
     <li><b>Atrasos:</b> se um jogo atrasar, os horários previstos dos seguintes no mesmo campo são atualizados aqui, e a organização pode encurtar a pausa.</li>
     <li><b>Fim:</b> os dois dias terminam até as 17:00. Previsão: sábado ${dayEnd('2026-12-12')} e domingo ${dayEnd('2026-12-13')}.</li></ul></details>`;
