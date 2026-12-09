@@ -264,7 +264,7 @@ function renderAgendaRules(){
     <li><b>Sem buracos:</b> cada campo joga em sequência, sem intervalos vazios entre os jogos.</li>
     <li><b>Pausa:</b> no sábado, cada campo para 30 minutos por volta do meio-dia. No domingo não há pausa, porque são muitos times, categorias e jogos.</li>
     <li><b>Campos:</b> os cabeças de chave (SPAC, Cruzeirinho, Golden Caps e Cansaders no Masculino; SPAC e PSP no Vets) jogam os jogos de grupo no Main Ground. No domingo, todas as semifinais, finais e disputas de 3º lugar também são no Main Ground.</li>
-    <li><b>Fechamento do domingo:</b> o Main Ground fecha o dia com a disputa de 3º lugar do Feminino, o 3º lugar e a final do Feminino, e por último a final do Masculino Ouro.</li>
+    <li><b>Domingo no Main Ground:</b> os 15 últimos jogos do campo são só os decisivos: todas as semifinais, finais e disputas de 3º lugar do Masculino, o 3º lugar e a final do Feminino e Rugby FGV × PUC, do Universitário. Antes disso entram as quartas do Ouro, jogos do Feminino e poucos jogos do Universitário e do Juvenil (no máximo um por time). O resto fica no Lions Field. O dia fecha com a final do Masculino Ouro.</li>
     <li><b>Time da casa:</b> o SPAC Rugby (Masculino Adulto) joga seus dois jogos de grupo no Main Ground, o primeiro no fim da manhã e o segundo no começo da tarde.</li>
     <li><b>Primeiro jogo:</b> os campos abrem às 08:00 e ninguém espera mais de cerca de 3h pelo primeiro jogo.</li>
     <li><b>Tabelas automáticas:</b> a classificação sai sozinha pelos placares. Empate em pontos, saldo e pontos marcados é decidido pelo confronto direto e, por fim, pela ordem do sorteio. Se as oitavas colocarem dois times do mesmo grupo frente a frente, a chave se ajusta sozinha com a menor troca possível.</li>
