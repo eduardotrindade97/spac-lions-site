@@ -1,314 +1,314 @@
 [
- {
-  "id": "r01",
-  "name": "SPAC",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/spac.png"
- },
- {
-  "id": "r02",
-  "name": "Golden Caps",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/golden.png"
- },
- {
-  "id": "r03",
-  "name": "Cruzeirinho",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/cruzeirinho.png"
- },
- {
-  "id": "r04",
-  "name": "Lasanha Rugby",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/lasanha.png"
- },
- {
-  "id": "r05",
-  "name": "Marlene RFC",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/marlene.png"
- },
- {
-  "id": "r06",
-  "name": "Wellington",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/wellington.png"
- },
- {
-  "id": "r07",
-  "name": "Brainrot Rugby",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/brainrot.png"
- },
- {
-  "id": "r08",
-  "name": "Coroinhas",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": null
- },
- {
-  "id": "r09",
-  "name": "Niteroi Rugby",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/niteroi.png"
- },
- {
-  "id": "r10",
-  "name": "Tigres de bengala",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/tigres.png"
- },
- {
-  "id": "r11",
-  "name": "Cansaders",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/cansaders.png"
- },
- {
-  "id": "r12",
-  "name": "Mauá AllStars",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/maua.png"
- },
- {
-  "id": "r13",
-  "name": "Parrilla",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/parrilla.png"
- },
- {
-  "id": "r14",
-  "name": "Xavantes",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/xavantes.png"
- },
- {
-  "id": "r15",
-  "name": "União Feminino",
-  "categoria": "Feminino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/uniao.png"
- },
- {
-  "id": "r16",
-  "name": "SPAC",
-  "categoria": "Feminino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/spac.png"
- },
- {
-  "id": "r17",
-  "name": "Rio Branco",
-  "categoria": "Feminino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/riobranco.png"
- },
- {
-  "id": "r18",
-  "name": "Pasteur",
-  "categoria": "Feminino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/pasteur.png"
- },
- {
-  "id": "r19",
-  "name": "Curitiba",
-  "categoria": "Feminino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/curitiba.png"
- },
- {
-  "id": "r20",
-  "name": "Poli",
-  "categoria": "Feminino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/poli.png"
- },
- {
-  "id": "r21",
-  "name": "SPAC",
-  "categoria": "Vets",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/spac.png"
- },
- {
-  "id": "r22",
-  "name": "PSP Vets",
-  "categoria": "Vets",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/psp.png"
- },
- {
-  "id": "r23",
-  "name": "Velho Oeste Rugby",
-  "categoria": "Vets",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/velhooeste.png"
- },
- {
-  "id": "r24",
-  "name": "Sao Bacon",
-  "categoria": "Vets",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/saobacon.png"
- },
- {
-  "id": "r25",
-  "name": "ComDores Rugby - União",
-  "categoria": "Vets",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/comdores.png"
- },
- {
-  "id": "r26",
-  "name": "Band",
-  "categoria": "Vets",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/band.png"
- },
- {
-  "id": "r27",
-  "name": "Rugby FGV",
-  "categoria": "Universitário Masculino",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/fgv.png"
- },
- {
-  "id": "r28",
-  "name": "Espm Masc",
-  "categoria": "Universitário Masculino",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/espm.png"
- },
- {
-  "id": "r29",
-  "name": "Leprechaus Rugby",
-  "categoria": "Universitário Masculino",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/leprechauns.png"
- },
- {
-  "id": "r30",
-  "name": "San Fran",
-  "categoria": "Universitário Masculino",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/sanfran.png"
- },
- {
-  "id": "r31",
-  "name": "PUC",
-  "categoria": "Universitário Masculino",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": null
- },
- {
-  "id": "r32",
-  "name": "SPAC",
-  "categoria": "Juvenil M17",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/spac.png"
- },
- {
-  "id": "r33",
-  "name": "URA",
-  "categoria": "Juvenil M17",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": null
- },
- {
-  "id": "r34",
-  "name": "SPAC",
-  "categoria": "Juvenil F15",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/spac.png"
- },
- {
-  "id": "r35",
-  "name": "Pasteur",
-  "categoria": "Juvenil F15",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/pasteur.png"
- },
- {
-  "id": "r36",
-  "name": "SPAC",
-  "categoria": "Juvenil M13",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/spac.png"
- },
- {
-  "id": "r37",
-  "name": "URA",
-  "categoria": "Juvenil M13",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": null
- },
- {
-  "id": "r38",
-  "name": "Pasteur",
-  "categoria": "Juvenil M13",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/pasteur.png"
- },
- {
-  "id": "r39",
-  "name": "SPAC Baa-Baas",
-  "categoria": "Masculino Adulto",
-  "grupo": null,
-  "confirmado": true,
-  "logoUrl": "assets/logos/spac.png"
- }
+  {
+    "id": "r01",
+    "name": "SPAC",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/spac.png"
+  },
+  {
+    "id": "r02",
+    "name": "Golden Caps",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/golden.png"
+  },
+  {
+    "id": "r03",
+    "name": "Cruzeirinho",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/cruzeirinho.png"
+  },
+  {
+    "id": "r04",
+    "name": "Lasanha Rugby",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/lasanha.png"
+  },
+  {
+    "id": "r05",
+    "name": "Marlene RFC",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/marlene.png"
+  },
+  {
+    "id": "r06",
+    "name": "Wellington",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/wellington.png"
+  },
+  {
+    "id": "r07",
+    "name": "Brainrot Rugby",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/brainrot.png"
+  },
+  {
+    "id": "r08",
+    "name": "Coroinhas",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": null
+  },
+  {
+    "id": "r09",
+    "name": "Niteroi Rugby",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/niteroi.png"
+  },
+  {
+    "id": "r10",
+    "name": "Tigres de bengala",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/tigres.png"
+  },
+  {
+    "id": "r11",
+    "name": "Cansaders",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/cansaders.png"
+  },
+  {
+    "id": "r12",
+    "name": "Mauá AllStars",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/maua.png"
+  },
+  {
+    "id": "r13",
+    "name": "Parrilla",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/parrilla.png"
+  },
+  {
+    "id": "r14",
+    "name": "Xavantes",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/xavantes.png"
+  },
+  {
+    "id": "r15",
+    "name": "União Feminino",
+    "categoria": "Feminino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/uniao.png"
+  },
+  {
+    "id": "r16",
+    "name": "SPAC",
+    "categoria": "Feminino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/spac.png"
+  },
+  {
+    "id": "r17",
+    "name": "Rio Branco",
+    "categoria": "Feminino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/riobranco.png"
+  },
+  {
+    "id": "r18",
+    "name": "Pasteur",
+    "categoria": "Feminino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/pasteur.png"
+  },
+  {
+    "id": "r19",
+    "name": "Curitiba",
+    "categoria": "Feminino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/curitiba.png"
+  },
+  {
+    "id": "r20",
+    "name": "Poli",
+    "categoria": "Feminino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/poli.png"
+  },
+  {
+    "id": "r21",
+    "name": "SPAC",
+    "categoria": "Vets",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/spac.png"
+  },
+  {
+    "id": "r22",
+    "name": "PSP Vets",
+    "categoria": "Vets",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/psp.png"
+  },
+  {
+    "id": "r23",
+    "name": "Velho Oeste Rugby",
+    "categoria": "Vets",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/velhooeste.png"
+  },
+  {
+    "id": "r24",
+    "name": "Sao Bacon",
+    "categoria": "Vets",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/saobacon.png"
+  },
+  {
+    "id": "r25",
+    "name": "ComDores Rugby - União",
+    "categoria": "Vets",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/comdores.png"
+  },
+  {
+    "id": "r26",
+    "name": "Band",
+    "categoria": "Vets",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/band.png"
+  },
+  {
+    "id": "r27",
+    "name": "Rugby FGV",
+    "categoria": "Universitário Masculino",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/fgv.png"
+  },
+  {
+    "id": "r28",
+    "name": "Espm Masc",
+    "categoria": "Universitário Masculino",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/espm.png"
+  },
+  {
+    "id": "r29",
+    "name": "Leprechaus Rugby",
+    "categoria": "Universitário Masculino",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/leprechauns.png"
+  },
+  {
+    "id": "r30",
+    "name": "San Fran",
+    "categoria": "Universitário Masculino",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/sanfran.png"
+  },
+  {
+    "id": "r31",
+    "name": "PUC",
+    "categoria": "Universitário Masculino",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": null
+  },
+  {
+    "id": "r32",
+    "name": "SPAC",
+    "categoria": "Juvenil M17",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/spac.png"
+  },
+  {
+    "id": "r33",
+    "name": "URA",
+    "categoria": "Juvenil M17",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/ura.png"
+  },
+  {
+    "id": "r34",
+    "name": "SPAC",
+    "categoria": "Juvenil F15",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/spac.png"
+  },
+  {
+    "id": "r35",
+    "name": "Pasteur",
+    "categoria": "Juvenil F15",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/pasteur.png"
+  },
+  {
+    "id": "r36",
+    "name": "SPAC",
+    "categoria": "Juvenil M13",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/spac.png"
+  },
+  {
+    "id": "r37",
+    "name": "URA",
+    "categoria": "Juvenil M13",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/ura.png"
+  },
+  {
+    "id": "r38",
+    "name": "Pasteur",
+    "categoria": "Juvenil M13",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/pasteur.png"
+  },
+  {
+    "id": "r39",
+    "name": "SPAC Baa-Baas",
+    "categoria": "Masculino Adulto",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": "assets/logos/spac.png"
+  }
 ]
