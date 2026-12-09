@@ -514,7 +514,7 @@ async function importTeams(){
   for(const s of SEED){
     const ex = live.find(t => t.categoria === s.categoria && norm(t.name) === norm(s.name));
     if(!ex){ await addDoc(collection(db, 'teams'), { name:s.name, categoria:s.categoria, grupo:null, confirmado:true, logoUrl:s.logoUrl || null }); add++; }
-    else if(!ex.logoUrl && s.logoUrl){ await updateDoc(doc(db, 'teams', ex.id), { logoUrl:s.logoUrl }); fill++; }
+    else if(s.logoUrl && (!ex.logoUrl || (/^assets\/logos\//.test(ex.logoUrl) && ex.logoUrl !== s.logoUrl))){ await updateDoc(doc(db, 'teams', ex.id), { logoUrl:s.logoUrl }); fill++; }
   }
   const extra = live.filter(t => !SEED.some(s => s.categoria === t.categoria && norm(s.name) === norm(t.name)));
   setSetup(`Lista corrigida: ${ren} renomeado(s), ${merged} repetido(s) unificado(s), ${add} novo(s)${fill ? `, ${fill} escudo(s) completado(s)` : ''}.${extra.length ? ` Atenção: ${extra.map(t => t.name).join(', ')} não está na lista oficial. Veja em Times cadastrados.` : ''}`);

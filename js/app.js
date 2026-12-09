@@ -93,7 +93,10 @@ function rebuild(){
   const fix = id => IDMAP[id] || id;
   if(dbTeams.length){
     base = dbTeams.map(t => { const raw = ALIAS[t.name] || t.name; const sd = seedBy[t.categoria + '|' + nrm(raw)]; const name = sd ? sd.name : raw;
-      return { ...t, name, logoUrl: t.logoUrl || (sd && sd.logoUrl) || null }; });
+      // escudo do cadastro oficial vence um caminho antigo da pasta de escudos (ex.: placeholder); upload manual (data URL) nunca é trocado
+      const own = t.logoUrl, off = sd && sd.logoUrl;
+      const logoUrl = (own && !(off && /^assets\/logos\//.test(own) && own !== off)) ? own : (off || own || null);
+      return { ...t, name, logoUrl }; });
     // times do cadastro oficial que ainda não existem no Firebase aparecem mesmo assim
     const have = new Set(base.map(t => t.categoria + '|' + nrm(t.name)));
     SEED.forEach(t => { if(!have.has(t.categoria + '|' + nrm(t.name))) base.push({ ...t, id:'seed|' + t.categoria + '|' + t.name }); });
