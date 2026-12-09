@@ -446,8 +446,7 @@ function renderCat(slug, tab){
   const tabs = [['grupos', c.slug === 'm17' || c.slug === 'f15' ? 'Série' : 'Grupos'], ['jogos', 'Cronograma'], ['regras', 'Regulamento']];
   const body = tab === 'jogos' ? renderCronoCat(c) : tab === 'regras' ? `<div class="reg">${REGS[slug]()}</div>` : renderGroups(c);
   v.innerHTML = `<div class="cathead"><div class="eyebrow">Categoria</div><h1 class="big">${c.l1}<span>${c.l2}</span></h1>
-    <div class="facts"><span><b>${teams.length}</b>times</span><span><b>${ms.length}</b>jogos</span>${dias ? `<span><b>${dias}</b></span>` : ''}</div>
-    <div class="roster">${teams.map(t => `<div class="rt lk" data-team="${esc(t.categoria + '|' + t.name)}" title="${esc(t.name)}">${crest(t)}<span>${esc(t.name)}</span></div>`).join('')}</div></div>
+    <div class="facts"><span><b>${teams.length}</b>times</span><span><b>${ms.length}</b>jogos</span>${dias ? `<span><b>${dias}</b></span>` : ''}</div></div>
     <div class="seg">${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-go="#/c/${slug}/${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
 }
 
