@@ -11,7 +11,7 @@ const CATS = [
   { cat:'Juvenil F15', l1:'Juvenil', l2:'F15', c:'#f08fc0' },
   { cat:'Juvenil M13', l1:'Juvenil', l2:'M13', c:'#f2c35a' }
 ];
-const CFG = { def:{ squad:14, game:12, sup:2 }, 'Vets':{ squad:16, game:15, sup:2 } };
+const CFG = { def:{ squad:14, game:12, sup:2 }, 'Vets':{ squad:18, game:15, sup:2 } };
 const cfgOf = cat => CFG[cat] || CFG.def;
 const DAY = { '2026-12-12':'Sáb', '2026-12-13':'Dom' };
 const ALIAS = { 'SPAC B':'SPAC Baa-Baas', 'SPAC Convidados':'SPAC Baa-Baas', 'SPAC Guests':'SPAC Baa-Baas', 'Wellington Ratos':'Wellington', 'Spac Rugby':'SPAC', 'Spac':'SPAC', 'SPAC Rugby':'SPAC' };
@@ -103,7 +103,11 @@ function head(team){ const ci = CATS.find(c => c.cat === team.categoria) || { l1
 function viewForm(app, team){
   const cfg = cfgOf(team.categoria), el = elencoOf(team), lock = !!el && !S.editAll, nT = cfg.squad;
   const dr = !el || S.editAll ? loadDraft(team.id) : null;
-  const rows = Array.from({ length:nT + cfg.sup }, (_, i) => (dr && dr.rows && dr.rows[i]) || (el && el.atletas[i]) || { name:'', number:'' });
+  // inscritos e suplentes ficam em blocos separados, mesmo que o tamanho do elenco mude entre um envio e outro
+  const pad = (arr, n) => Array.from({ length:n }, (_, i) => arr[i] || { name:'', number:'' });
+  const oldN = dr && dr.rows ? (dr.nT || Math.max(0, dr.rows.length - cfg.sup)) : nT;  // rascunho antigo não guardava nT
+  const rows = dr && dr.rows ? [...pad(dr.rows.slice(0, oldN), nT), ...pad(dr.rows.slice(oldN), cfg.sup)]
+    : [...pad(el ? el.atletas.filter(a => !a.suplente) : [], nT), ...pad(el ? el.atletas.filter(a => a.suplente) : [], cfg.sup)];
   const rowH = (r, i, sup) => `<div class="row${sup ? ' sup' : ''}${S.errF.includes(i) ? ' bad' : ''}"><i>${i + 1}</i><input class="sn" placeholder="${sup ? 'Nome do suplente' : 'Nome do jogador'}" value="${esc(r.name)}" autocomplete="off" autocapitalize="words"${!sup && lock ? ' readonly' : ''}><input class="sj n" inputmode="numeric" maxlength="2" placeholder="Nº" value="${esc(r.number)}"${!sup && lock ? ' readonly' : ''}></div>`;
   app.innerHTML = `<div class="view">${head(team)}
     ${el ? `<div class="tabs"><button class="on">Elenco</button><button data-tab="jogo">Escalar o jogo</button></div>` : '<p class="eyebrow">3 · Cadastre o elenco</p>'}
@@ -119,7 +123,7 @@ function viewForm(app, team){
     <div class="dock"><div><button class="btn" id="send">${el ? 'Atualizar elenco' : 'Enviar elenco'}</button></div></div>`;
   const names = [...app.querySelectorAll('.sn')], nums = [...app.querySelectorAll('.sj')];
   const upd = () => { const n = names.slice(0, nT).filter((x, i) => x.value.trim() && nums[i].value.trim()).length; $('pc').textContent = n; $('pb').style.width = Math.round(n / nT * 100) + '%'; $('pm').textContent = n >= cfg.game ? '✓ mínimo atingido' : 'faltam ' + (cfg.game - n) + ' para o mínimo'; };
-  const draft = () => { if(!lock) saveDraft(team.id, { rows:names.map((x, i) => ({ name:x.value, number:nums[i].value })), resp:$('resp').value, tel:$('tel').value }); else { const d = { rows:names.map((x, i) => ({ name:x.value, number:nums[i].value })), resp:$('resp').value, tel:$('tel').value }; saveDraft(team.id, d); } };
+  const draft = () => saveDraft(team.id, { nT, rows:names.map((x, i) => ({ name:x.value, number:nums[i].value })), resp:$('resp').value, tel:$('tel').value });
   app.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { upd(); draft(); }));
   nums.forEach(n => n.addEventListener('input', () => { n.value = n.value.replace(/\D/g, '').slice(0, 2); }));
   upd();
