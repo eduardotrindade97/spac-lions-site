@@ -341,6 +341,7 @@ function renderAgendaRules(){
   const html = `<details class="rules-box"><summary>Como montamos o cronograma</summary><ul>
     <li><b>Duração:</b> 20 minutos por jogo de sevens e 25 minutos por jogo do Vets (10 a side), do início de um jogo ao início do próximo no mesmo campo.</li>
     <li><b>Descanso:</b> nenhum time entra em campo com menos de 60 minutos de descanso entre o fim de um jogo e o começo do seguinte. Isso vale também entre as fases: quem avança ou cai (oitavas, quartas, semifinais) só volta a jogar depois dos 60 minutos. Testamos o cronograma contra 3.000 combinações de resultados.</li>
+    <li><b>Exceção, Universitário:</b> com 6 times, dois triangulares e 12 jogos no domingo, alguns times voltam a campo com 40 minutos de descanso (por exemplo, nas últimas rodadas do Ouro e do Prata). É a única categoria com essa exceção.</li>
     <li><b>Sem choque:</b> nenhum time joga duas partidas ao mesmo tempo, nem em campos diferentes.</li>
     <li><b>Sem buracos:</b> cada campo joga em sequência, sem intervalos vazios entre os jogos.</li>
     <li><b>Pausa:</b> no sábado, cada campo para 30 minutos por volta do meio-dia. No domingo não há pausa, porque são muitos times, categorias e jogos.</li>
