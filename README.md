@@ -116,7 +116,7 @@ migrados.
 - **Lançar placar ao vivo:** aba "Placar ao vivo" — escolha o jogo, e toque
   nos botões de pontuação dos atletas (puxados automaticamente da súmula
   aprovada daquele time). Atualiza na hora pra quem estiver no site.
-- **Aprovar súmula enviada por um time:** aba "Elencos".
+- **Ver os elencos enviados:** aba "Elencos" do painel — por categoria, com a contagem enviados/total, o elenco de cada time ao tocar, e um botão que copia a lista de quem ainda não enviou. Escalações por jogo e súmulas antigas ficam nos botões ao lado.
 - **Time enviando o próprio escudo:** na aba "Times" do site público, o
   próprio representante do clube toca em "enviar escudo" — não precisa de
   login nenhum pra isso.

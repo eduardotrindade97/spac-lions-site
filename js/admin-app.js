@@ -23,7 +23,7 @@ const TIPO_LABEL = { try:'Try', conversao:'Conversão', penal:'Penal', drop:'Dro
 
 let TEAMS = [], MATCHES = [], RAWM = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
 let ENG = null;
-const ui = { tab:'jogos', day:null, cat:'all', field:null, tcat:null, open:null, side:'A', sumFilter:'esc', picker:null, confirm:null };
+const ui = { tab:'jogos', day:null, cat:'all', field:null, tcat:null, open:null, side:'A', sumFilter:'elenco', sumCat:'all', sumOpen:null, picker:null, confirm:null };
 
 // ---------- utilidades ----------
 function normCampo(c){
@@ -196,8 +196,8 @@ function draw(){
   document.querySelectorAll('#nav [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === ui.tab));
   const live = MATCHES.filter(m => m.status === 'ao_vivo').length;
   $('topLive').innerHTML = live ? `<i class="dot live"></i>${live} ao vivo` : '';
-  const pend = SUMS.filter(s => !s.tipo && (s.status || 'pendente') === 'pendente').length;
-  $('nbSum').hidden = !pend; $('nbSum').textContent = pend;
+  const [eSent, eTot] = sumStats(elencoGroups());
+  $('nbSum').hidden = !eTot; $('nbSum').textContent = eSent + '/' + eTot;
   $('topTitle').textContent = { jogos:'Jogos', tabelas:'Tabelas e grupos', avisos:'Avisos', sumulas:'Elencos', ajustes:'Ajustes' }[ui.tab];
   $('view').innerHTML = ui.tab === 'jogos' ? vJogos() : ui.tab === 'tabelas' ? vTabelas() : ui.tab === 'avisos' ? vAvisos() : ui.tab === 'sumulas' ? vSumulas() : vAjustes();
   bind();
@@ -411,25 +411,92 @@ function lineChips(m){
   const s = sides(m);
   return [s.A, s.B].map(x => x.team ? `<span class="lu ${lineupDe(x.team, m) ? 'ok' : 'no'}">${lineupDe(x.team, m) ? '✓' : '○'} ${esc(x.label)}</span>` : '').join('');
 }
+const fmtWhen = ts => new Date(ts || 0).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+// Um item por time da categoria (times repetidos contam uma vez), com o elenco mais recente, se já chegou.
+function elencoGroups(){
+  const g = {};
+  TEAMS.forEach(t => { const k = t.categoria + '|' + norm(ALIAS[norm(t.name)] || t.name); (g[k] = g[k] || []).push(t); });
+  const out = {}; CATS.forEach(c => out[c] = []);
+  Object.values(g).forEach(list => {
+    const el = list.map(elencoDe).filter(Boolean).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0))[0] || null;
+    const rep = list.find(t => t.logoUrl) || list[0];
+    (out[rep.categoria] = out[rep.categoria] || []).push({ id:rep.id, team:rep, name:rep.name, el });
+  });
+  Object.values(out).forEach(l => l.sort((x, y) => (!!y.el - !!x.el) || x.name.localeCompare(y.name, 'pt-BR')));
+  return out;
+}
+const sumStats = G => { let s = 0, t = 0; Object.values(G).forEach(l => { t += l.length; s += l.filter(x => x.el).length; }); return [s, t]; };
+const waLink = tel => { let d = String(tel || '').replace(/\D/g, ''); if(d.length < 10) return ''; if(d.length <= 11) d = '55' + d; return 'https://wa.me/' + d; };
+function missingText(G){
+  const lines = [];
+  CATS.forEach(c => { const m = (G[c] || []).filter(x => !x.el).map(x => x.name); if(m.length) lines.push(`${CAT_SHORT[c] || c}: ${m.join(', ')}`); });
+  return lines.length ? `Ainda não recebemos o elenco de:\n${lines.join('\n')}\n\nEnvio: https://spac-lions-site.vercel.app/elenco/` : '';
+}
+async function copyText(txt){
+  try{ await navigator.clipboard.writeText(txt); return true; }catch(e){}
+  try{ const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }catch(e){ return false; }
+}
 function vSumulas(){
   const f = ui.sumFilter;
+  const G = elencoGroups(), [sent, total] = sumStats(G);
+  const legacy = SUMS.filter(s => !s.tipo).length;
   const tn = id => { const t = TEAMS.find(x => x.id === id); return t ? `${t.name} · ${CAT_SHORT[t.categoria] || ''}` : 'Time'; };
   const docs = SUMS.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const list = docs.filter(s => f === 'all' ? true : f === 'esc' ? s.tipo === 'jogo' : f === 'elenco' ? s.tipo === 'elenco' : !s.tipo);
-  const nextGames = MATCHES.filter(m => m.status === 'agendado' && (sides(m).A.team || sides(m).B.team)).sort(byTime).filter(m => m.data >= '2026-12-12').slice(0, 8);
   const lis = (arr) => `<ol class="ats">${arr.map(a => { const x = normAtl(a); return `<li>${x.number ? `<b>${esc(x.number)}</b> ` : ''}${esc(x.name)}${x.suplente ? ' <small class="mut">(suplente)</small>' : ''}</li>`; }).join('')}</ol>`;
-  const card = s => {
-    const del = `<button class="lnk danger" data-sdel="${s.id}">Excluir</button>`;
-    if(s.tipo === 'jogo') return `<div class="card"><div class="ch"><b>${esc(s.teamName || tn(s.teamId))}</b><em class="chip-s ok">Escalação</em></div><p class="mut">${esc(s.matchLabel || '')} · ${(s.atletas || []).length} atletas · enviada ${new Date(s.createdAt || 0).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })}</p>${lis(s.atletas || [])}<div class="cf">${del}</div></div>`;
-    if(s.tipo === 'elenco') return `<div class="card"><div class="ch"><b>${esc(s.teamName || tn(s.teamId))}</b><em class="chip-s">Elenco</em></div><p class="mut">${(s.atletas || []).length} atletas · responsável: ${esc(s.responsavel || '')}${s.telefone ? ' · ' + esc(s.telefone) : ''}</p>${lis(s.atletas || [])}<div class="cf">${del}</div></div>`;
-    return `<div class="card"><div class="ch"><b>${esc(tn(s.teamId))}</b><em class="chip-s${s.status === 'aprovada' ? ' ok' : ''}">${s.status === 'aprovada' ? 'Aprovada' : 'Pendente'} · antiga</em></div>
+  const del = id => `<button class="lnk danger" data-sdel="${id}">Excluir</button>`;
+  const head = `<div class="chips seg3">${[['elenco', 'Elencos', ''], ['esc', 'Escalações', ''], ...(legacy ? [['antigas', 'Antigas', String(legacy)]] : [])].map(([v, l, c]) => `<button class="chip${f === v ? ' on' : ''}" data-sf="${v}">${l}${c ? `<span class="ct">${c}</span>` : ''}</button>`).join('')}</div>`;
+
+  if(f === 'esc'){
+    const nextGames = MATCHES.filter(m => m.status === 'agendado' && (sides(m).A.team || sides(m).B.team)).sort(byTime).filter(m => m.data >= '2026-12-12').slice(0, 8);
+    const list = docs.filter(s => s.tipo === 'jogo');
+    const card = s => `<div class="card"><div class="ch"><b>${esc(s.teamName || tn(s.teamId))}</b><em class="chip-s ok">Escalação</em></div><p class="mut">${esc(s.matchLabel || '')} · ${(s.atletas || []).length} atletas · enviada ${fmtWhen(s.createdAt)}</p>${lis(s.atletas || [])}<div class="cf"><span></span>${del(s.id)}</div></div>`;
+    return `${head}
+      <h2 class="sh">Próximos jogos <small>escalações</small></h2>
+      <div class="card">${nextGames.map(m => `<div class="lurow"><b>${esc(DAY[m.data] || '')} ${esc(m.horario || '')}</b><span>${lineChips(m)}</span></div>`).join('') || '<p class="mut">Sem jogos com times definidos.</p>'}</div>
+      ${list.map(card).join('') || '<p class="mut">Nenhuma escalação enviada ainda. Sem escalação, valem os inscritos do elenco.</p>'}`;
+  }
+  if(f === 'antigas'){
+    const list = docs.filter(s => !s.tipo);
+    const card = s => `<div class="card"><div class="ch"><b>${esc(tn(s.teamId))}</b><em class="chip-s${s.status === 'aprovada' ? ' ok' : ''}">${s.status === 'aprovada' ? 'Aprovada' : 'Pendente'} · antiga</em></div>
       <p class="mut">${DAY[s.data] || ''} · responsável: ${esc(s.responsavel || '')}${s.telefone ? ' · ' + esc(s.telefone) : ''}</p>${lis(s.atletas || [])}
-      <div class="cf">${s.status === 'aprovada' ? `<button class="lnk" data-sreopen="${s.id}">Voltar para pendente</button>` : `<button class="big-btn go sm" data-sok="${s.id}">Aprovar</button>`}${del}</div></div>`;
+      <div class="cf">${s.status === 'aprovada' ? `<button class="lnk" data-sreopen="${s.id}">Voltar para pendente</button>` : `<button class="big-btn go sm" data-sok="${s.id}">Aprovar</button>`}${del(s.id)}</div></div>`;
+    return `${head}${list.map(card).join('') || '<p class="mut">Nada por aqui.</p>'}`;
+  }
+
+  // ---- Elencos: por categoria, com x/y de enviados ----
+  if(!total) return `${head}<div class="card"><p class="mut">Nenhum time cadastrado ainda. Vá em <b>Ajustes</b> e toque em <b>Sincronizar tudo</b>.</p></div>`;
+  if(ui.sumCat !== 'all' && !CATS.includes(ui.sumCat)) ui.sumCat = 'all';
+  const cats = ui.sumCat === 'all' ? CATS : [ui.sumCat];
+  const row = x => {
+    const el = x.el, open = ui.sumOpen === x.id;
+    const tit = el ? el.atletas.filter(a => !a.suplente) : [], sup = el ? el.atletas.filter(a => a.suplente) : [];
+    const wa = el ? waLink(el.telefone) : '';
+    return `<div class="erow-w${open ? ' open' : ''}">
+      <button class="erow${el ? '' : ' wait'}" ${el ? `data-sopen="${x.id}" aria-expanded="${open}"` : 'disabled'}>
+        ${crest(x.team)}<span class="nm">${esc(x.name)}</span>
+        ${el ? `<em class="chip-s ok">✓ ${tit.length}${sup.length ? ' + ' + sup.length : ''}</em><svg class="chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>` : '<em class="chip-s">aguardando</em>'}
+      </button>
+      ${open && el ? `<div class="edet">
+        <p class="mut">Enviado ${fmtWhen(el.createdAt)} · responsável: ${esc(el.responsavel || '—')}${el.telefone ? ' · ' + esc(el.telefone) : ''}</p>
+        ${lis(tit)}
+        ${sup.length ? `<p class="es-sub">Suplentes</p>${lis(sup)}` : ''}
+        <div class="cf">${wa ? `<a class="lnk" href="${wa}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : '<span></span>'}${del(el.id)}</div>
+      </div>` : ''}
+    </div>`;
   };
-  return `<h2 class="sh">Próximos jogos <small>escalações</small></h2>
-    <div class="card">${nextGames.map(m => `<div class="lurow"><b>${esc(DAY[m.data] || '')} ${esc(m.horario || '')}</b><span>${lineChips(m)}</span></div>`).join('') || '<p class="mut">Sem jogos com times definidos.</p>'}</div>
-    <div class="chips">${[['esc', 'Escalações'], ['elenco', 'Elencos'], ['antigas', 'Antigas'], ['all', 'Todas']].map(([v, l]) => `<button class="chip${f === v ? ' on' : ''}" data-sf="${v}">${l}</button>`).join('')}</div>
-    ${list.map(card).join('') || '<p class="mut">Nada por aqui ainda.</p>'}`;
+  const block = c => { const l = G[c] || []; if(!l.length) return ''; const s = l.filter(x => x.el).length;
+    return `<h3 class="sh sm es-h">${esc(CAT_SHORT[c] || c)} <small class="${s === l.length ? 'okc' : ''}">${s}/${l.length}</small></h3><div class="erows">${l.map(row).join('')}</div>`; };
+  const orphans = ui.sumCat === 'all' ? SUMS.filter(s => s.tipo === 'elenco' && !TEAMS.some(t => sameTeamDoc(s, t))) : [];
+  const pct = total ? Math.round(sent / total * 100) : 0;
+  return `${head}
+    <div class="card esum">
+      <div class="es-top"><b class="es-n">${sent}<small>/${total}</small></b><span>elencos recebidos</span></div>
+      <div class="es-bar"><i style="width:${pct}%"></i></div>
+      ${sent < total ? '<button class="lnk" data-copymiss>Copiar lista de quem ainda não enviou</button>' : '<p class="mut">Todos os elencos foram recebidos.</p>'}
+    </div>
+    <div class="chips scroll">${[['all', 'Todas', sent + '/' + total], ...CATS.map(c => { const l = G[c] || []; return [c, CAT_SHORT[c] || c, l.filter(x => x.el).length + '/' + l.length]; })].map(([v, l, n]) => { const [s, t] = n.split('/'); return `<button class="chip sm${ui.sumCat === v ? ' on' : ''}${v !== 'all' && +t && s === t ? ' done' : ''}" data-scat="${esc(v)}">${esc(l)}<span class="ct">${n}</span></button>`; }).join('')}</div>
+    ${cats.map(block).join('')}
+    ${orphans.length ? `<h3 class="sh sm es-h">Sem time na lista <small>${orphans.length}</small></h3><div class="erows">${orphans.map(s => `<div class="erow-w"><div class="erow"><span class="nm">${esc(s.teamName || 'Time')} <small class="mut">${esc(CAT_SHORT[s.categoria] || s.categoria || '')}</small></span><em class="chip-s">${(s.atletas || []).length} atletas</em>${del(s.id)}</div></div>`).join('')}</div>` : ''}`;
 }
 
 // ---------- TIMES (corrigir categoria ou remover) ----------
@@ -596,6 +663,9 @@ function bind(){
   const ag = $('annGo'); if(ag) ag.onclick = async () => { const t = $('annText').value.trim(); if(!t){ toast('Escreva a mensagem primeiro.'); return; } await act(() => addDoc(collection(db, 'announcements'), { text:t, createdAt:Date.now(), autor:'LIONS BOARD' }), 'Aviso publicado'); $('annText').value = ''; };
   v.querySelectorAll('[data-delann]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'announcements', b.dataset.delann)), 'Aviso removido')));
   v.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { ui.sumFilter = b.dataset.sf; render(); });
+  v.querySelectorAll('[data-scat]').forEach(b => b.onclick = () => { ui.sumCat = b.dataset.scat; ui.sumOpen = null; render(); });
+  v.querySelectorAll('[data-sopen]').forEach(b => b.onclick = () => { ui.sumOpen = ui.sumOpen === b.dataset.sopen ? null : b.dataset.sopen; render(); });
+  const cm = v.querySelector('[data-copymiss]'); if(cm) cm.onclick = async () => { const t = missingText(elencoGroups()); toast(t && await copyText(t) ? 'Lista copiada. Cole no WhatsApp.' : 'Não consegui copiar.'); };
   v.querySelectorAll('[data-sok]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sok), { status:'aprovada' }), 'Súmula aprovada'));
   v.querySelectorAll('[data-sreopen]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sreopen), { status:'pendente' })));
   v.querySelectorAll('[data-sdel]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'sumulas', b.dataset.sdel)), 'Súmula excluída')));
