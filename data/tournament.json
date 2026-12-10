@@ -205,11 +205,11 @@
    "fase": "grupo",
    "a": "Wellington",
    "b": "SPAC Baa-Baas",
-   "campo": "Campo 2",
-   "horario": "09:50",
+   "campo": "Grand Stand",
+   "horario": "11:10",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
-   "rotulo": "Grupo D · Rodada 2"
+   "rotulo": "Grupo D · Rodada 3"
   },
   {
    "key": "VE-GA3",
@@ -282,11 +282,11 @@
    "fase": "grupo",
    "a": "SPAC Baa-Baas",
    "b": "Parrilla",
-   "campo": "Grand Stand",
-   "horario": "11:10",
+   "campo": "Campo 2",
+   "horario": "09:50",
    "data": "2026-12-12",
    "categoria": "Masculino Adulto",
-   "rotulo": "Grupo D · Rodada 3"
+   "rotulo": "Grupo D · Rodada 2"
   },
   {
    "key": "MA-GE1",
