@@ -7,10 +7,7 @@ const CATS = [
   { cat:'Feminino Adulto', l1:'Feminino', l2:'Adulto', c:'#e8768f' },
   { cat:'Vets', l1:'Vets', l2:'+35', c:'#8cb7ff' },
   { cat:'Universitário Masculino', l1:'Universitário', l2:'Masculino', c:'#56d6cc' },
-  { cat:'Juvenil M17', l1:'Juvenil', l2:'M17', c:'#a58bff' },
-  { cat:'Juvenil F15', l1:'Juvenil', l2:'F15', c:'#f08fc0' },
-  { cat:'Juvenil M13', l1:'Juvenil', l2:'M13', c:'#f2c35a' }
-];
+];   // os juvenis (M17, F15, M13) não usam esta página
 // squad = máximo de atletas na lista · game = quantos entram por jogo · min = mínimo para enviar · sup = vagas de suplente
 // Vets (flex): até 25 atletas numa lista só, 18 por jogo (rodízio livre); não usa o bloco de suplentes.
 const CFG = { def:{ squad:14, game:12, sup:2 }, 'Vets':{ squad:25, game:18, min:15, sup:0, flex:true } };
@@ -69,7 +66,9 @@ const go = patch => { Object.assign(S, patch); save(); render(true); window.scro
 let sig = '';
 function render(force){
   const app = $('app'); if(!STATIC || !SEED.length) return;
-  const team = S.teamId ? TEAMS.find(t => t.id === S.teamId) : null;
+  if(S.cat && !CATS.some(c => c.cat === S.cat)){ S.cat = null; S.teamId = null; save(); }   // escolha antiga guardada no aparelho (ex.: Juvenil)
+  let team = S.teamId ? TEAMS.find(t => t.id === S.teamId) : null;
+  if(team && !CATS.some(c => c.cat === team.categoria)){ team = null; S.cat = null; save(); }
   if(S.teamId && !team) S.teamId = null;
   const st = JSON.stringify([S.cat, S.teamId, S.tab, S.done, S.gameKey, S.err, S.editAll]);
   const s2 = st + '|' + SUMULAS.length + '|' + TEAMS.length;

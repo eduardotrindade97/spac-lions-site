@@ -422,9 +422,12 @@ function elencoGroups(){
     const rep = list.find(t => t.logoUrl) || list[0];
     (out[rep.categoria] = out[rep.categoria] || []).push({ id:rep.id, team:rep, name:rep.name, el });
   });
+  // Juvenis não enviam elenco pela página; só aparecem aqui se algum elenco já tiver chegado.
+  CATS.filter(c => /^Juvenil/.test(c)).forEach(c => { if(out[c] && !out[c].some(x => x.el)) delete out[c]; });
   Object.values(out).forEach(l => l.sort((x, y) => (!!y.el - !!x.el) || x.name.localeCompare(y.name, 'pt-BR')));
   return out;
 }
+const elCats = G => CATS.filter(c => G[c]);
 const sumStats = G => { let s = 0, t = 0; Object.values(G).forEach(l => { t += l.length; s += l.filter(x => x.el).length; }); return [s, t]; };
 const waLink = tel => { let d = String(tel || '').replace(/\D/g, ''); if(d.length < 10) return ''; if(d.length <= 11) d = '55' + d; return 'https://wa.me/' + d; };
 function missingText(G){
@@ -465,8 +468,8 @@ function vSumulas(){
 
   // ---- Elencos: por categoria, com x/y de enviados ----
   if(!total) return `${head}<div class="card"><p class="mut">Nenhum time cadastrado ainda. Vá em <b>Ajustes</b> e toque em <b>Sincronizar tudo</b>.</p></div>`;
-  if(ui.sumCat !== 'all' && !CATS.includes(ui.sumCat)) ui.sumCat = 'all';
-  const cats = ui.sumCat === 'all' ? CATS : [ui.sumCat];
+  if(ui.sumCat !== 'all' && !elCats(G).includes(ui.sumCat)) ui.sumCat = 'all';
+  const cats = ui.sumCat === 'all' ? elCats(G) : [ui.sumCat];
   const row = x => {
     const el = x.el, open = ui.sumOpen === x.id;
     const tit = el ? el.atletas.filter(a => !a.suplente) : [], sup = el ? el.atletas.filter(a => a.suplente) : [];
@@ -494,7 +497,7 @@ function vSumulas(){
       <div class="es-bar"><i style="width:${pct}%"></i></div>
       ${sent < total ? '<button class="lnk" data-copymiss>Copiar lista de quem ainda não enviou</button>' : '<p class="mut">Todos os elencos foram recebidos.</p>'}
     </div>
-    <div class="chips scroll">${[['all', 'Todas', sent + '/' + total], ...CATS.map(c => { const l = G[c] || []; return [c, CAT_SHORT[c] || c, l.filter(x => x.el).length + '/' + l.length]; })].map(([v, l, n]) => { const [s, t] = n.split('/'); return `<button class="chip sm${ui.sumCat === v ? ' on' : ''}${v !== 'all' && +t && s === t ? ' done' : ''}" data-scat="${esc(v)}">${esc(l)}<span class="ct">${n}</span></button>`; }).join('')}</div>
+    <div class="chips scroll">${[['all', 'Todas', sent + '/' + total], ...elCats(G).map(c => { const l = G[c] || []; return [c, CAT_SHORT[c] || c, l.filter(x => x.el).length + '/' + l.length]; })].map(([v, l, n]) => { const [s, t] = n.split('/'); return `<button class="chip sm${ui.sumCat === v ? ' on' : ''}${v !== 'all' && +t && s === t ? ' done' : ''}" data-scat="${esc(v)}">${esc(l)}<span class="ct">${n}</span></button>`; }).join('')}</div>
     ${cats.map(block).join('')}
     ${orphans.length ? `<h3 class="sh sm es-h">Sem time na lista <small>${orphans.length}</small></h3><div class="erows">${orphans.map(s => `<div class="erow-w"><div class="erow"><span class="nm">${esc(s.teamName || 'Time')} <small class="mut">${esc(CAT_SHORT[s.categoria] || s.categoria || '')}</small></span><em class="chip-s">${(s.atletas || []).length} atletas</em>${del(s.id)}</div></div>`).join('')}</div>` : ''}`;
 }
