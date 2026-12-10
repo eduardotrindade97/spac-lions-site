@@ -324,8 +324,8 @@ function dayEnd(day){
   return String(Math.floor(mx / 60)).padStart(2, '0') + ':' + String(mx % 60).padStart(2, '0');
 }
 function renderAgendaRules(){
-  const el = document.getElementById('agendaRules'); if(!el) return;
-  el.innerHTML = `<details class="rules-box"><summary>Como montamos o cronograma</summary><ul>
+  const el = document.getElementById('agendaRules'), el2 = document.getElementById('horRules'); if(!el && !el2) return;
+  const html = `<details class="rules-box"><summary>Como montamos o cronograma</summary><ul>
     <li><b>Duração:</b> 20 minutos por jogo de sevens e 25 minutos por jogo do Vets (10 a side), do início de um jogo ao início do próximo no mesmo campo.</li>
     <li><b>Descanso:</b> nenhum time entra em campo com menos de 60 minutos de descanso entre o fim de um jogo e o começo do seguinte. Isso vale também entre as fases: quem avança ou cai (oitavas, quartas, semifinais) só volta a jogar depois dos 60 minutos. Testamos o cronograma contra 3.000 combinações de resultados.</li>
     <li><b>Sem choque:</b> nenhum time joga duas partidas ao mesmo tempo, nem em campos diferentes.</li>
@@ -338,6 +338,7 @@ function renderAgendaRules(){
     <li><b>Tabelas automáticas:</b> a classificação sai sozinha pelos placares. Empate em pontos, saldo e pontos marcados é decidido pelo confronto direto e, por fim, pela ordem do sorteio. Se as oitavas colocarem dois times do mesmo grupo frente a frente, a chave se ajusta sozinha com a menor troca possível.</li>
     <li><b>Atrasos:</b> se um jogo atrasar, os horários previstos dos seguintes no mesmo campo são atualizados aqui, e a organização pode encurtar a pausa.</li>
     <li><b>Fim:</b> os dois dias terminam até as 17:00. Previsão: sábado ${dayEnd('2026-12-12')} e domingo ${dayEnd('2026-12-13')}.</li></ul></details>`;
+  if(el) el.innerHTML = html; if(el2) el2.innerHTML = html;
 }
 function agendaRowsFlat(){
   return MATCHES.slice().sort(byTime).map(m => {
@@ -628,29 +629,66 @@ function buildTabs(active){
 }
 const CAMPO_SLUG = { main:'Grand Stand', lions:'Campo 2' };
 function buildSubnav(active){
-  const items = [{ h:'#/agenda', l:'Agenda', k:'agenda' }, { h:'#/campo/main', l:'Main Ground <small class="cn">(Campo 1)</small>', k:'main' }, { h:'#/campo/lions', l:'Lions Field <small class="cn">(Campo 2)</small>', k:'lions' }];
+  const items = [{ h:'#/horarios', l:'Horários <small class="cn">(2 campos)</small>', k:'horarios' }, { h:'#/campo/main', l:'Main Ground <small class="cn">(Campo 1)</small>', k:'main' }, { h:'#/campo/lions', l:'Lions Field <small class="cn">(Campo 2)</small>', k:'lions' }, { h:'#/agenda', l:'Filtrar <small class="cn">(por time)</small>', k:'agenda' }];
   document.getElementById('subnav').innerHTML = items.map(t => `<button class="sub-tab${t.k === active ? ' on' : ''}" data-go="${t.h}">${t.l}</button>`).join('');
 }
+const hmin = h => { const [x, y] = String(h || '0:0').split(':'); return (+x || 0) * 60 + (+y || 0); };
+const dayJump = () => `<div class="dayjump noprint"><span>Ir para</span>${Object.keys(DAY_LONG).map(d => `<button type="button" data-jump="d-${d}">${DAY_LONG[d]}</button>`).join('')}</div>`;
 function renderCampo(slug){
   const campo = CAMPO_SLUG[slug] || CAMPO_SLUG.main;
   document.getElementById('campoTitle').innerHTML = `<i class="fdot ${campo === 'Grand Stand' ? 'f1' : 'f2'}"></i>${esc(FIELD_NAME[campo])} <small class="cn">(${FIELD_NUM[campo]})</small>`;
   const tvEl = document.getElementById('campoTv'); if(tvEl) tvEl.textContent = campo === 'Grand Stand' ? 'transmissão no domingo' : '';
-  const day = filters.campoDay || 'all', cat = filters.campoCat || 'all';
-  const f = document.getElementById('campoFilters');
-  f.innerHTML = daySeg(day, 'data-cd') + `<div class="pills one">${pillSel('Todas as categorias', cat, CATS_UI.map(c => [c.cat, c.tab]), 'data-cc', 'Categoria')}</div>`;
-  f.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { filters.campoDay = b.dataset.cd; renderCampo(slug); });
-  f.querySelector('[data-cc]').onchange = e => { filters.campoCat = e.target.value; renderCampo(slug); };
-  let list = MATCHES.filter(m => normalizeCampo(m.campo) === campo);
-  if(day !== 'all') list = list.filter(m => m.data === day);
-  if(cat !== 'all') list = list.filter(m => m.categoria === cat);
-  list.sort(byTime);
+  // tela sólida: sem filtros, os dois dias sempre na ordem dos horários
+  document.getElementById('campoFilters').innerHTML = dayJump() + LEGEND();
+  const list = MATCHES.filter(m => normalizeCampo(m.campo) === campo).sort(byTime);
   let html = '', last = null;
   list.forEach(m => {
-    if(m.data !== last){ last = m.data; html += `<div class="dayhead">${DAY_LONG[m.data] || m.data}</div>`; }
+    if(m.data !== last){ last = m.data; html += `<div class="dayhead" id="d-${esc(m.data)}">${DAY_LONG[m.data] || m.data} <small>${list.filter(x => x.data === m.data).length} jogos</small></div>`; }
     html += matchRow(m, { cat:true, field:false });
   });
   NOW_LIST = list;
   document.getElementById('campoBody').innerHTML = html ? `<div class="mlist">${html}</div>` : '<p class="empty">Nenhum jogo neste campo.</p>';
+}
+// ---------- HORÁRIOS: os dois campos lado a lado, sem filtros ----------
+// Junta o jogo do Main Ground e o do Lions Field que começam com até 10 min de diferença na mesma linha.
+function pairDay(day){
+  const get = c => MATCHES.filter(m => m.data === day && normalizeCampo(m.campo) === c).sort(byTime);
+  const M = get('Grand Stand'), L = get('Campo 2'), rows = []; let i = 0, j = 0;
+  while(i < M.length || j < L.length){
+    const a = M[i], b = L[j];
+    if(a && b && Math.abs(hmin(a.horario) - hmin(b.horario)) <= 10){ rows.push({ t:hmin(a.horario) <= hmin(b.horario) ? a.horario : b.horario, a, b }); i++; j++; }
+    else if(a && (!b || hmin(a.horario) < hmin(b.horario))){ rows.push({ t:a.horario, a, b:null }); i++; }
+    else { rows.push({ t:b.horario, a:null, b }); j++; }
+  }
+  return rows;
+}
+function hCell(m, t){
+  if(!m) return '<div class="hc empty" aria-hidden="true"></div>';
+  const s = ENG.sides(m), live = m.status === 'ao_vivo', done = m.status === 'encerrado', started = live || done, d = DELAYS[m.id];
+  const decided = done && m.scoreA != null && m.scoreB != null && m.scoreA !== m.scoreB;
+  const own = m.horario && m.horario !== t ? `<span class="own">${esc(m.horario)}</span>` : '';
+  const late = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `<span class="late">prev. ${fmtHM(d.estimatedTs)}</span>` : '';
+  return `<div class="hc k-${catSlug(m.categoria)}${live ? ' live' : ''}${done ? ' done' : ''}" data-mid="${esc(m.id)}">
+    <div class="hm">${own}<span class="ctag">${esc(catShort(m.categoria))}</span>${live ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}${late}</div>
+    ${m.rotulo ? `<div class="hp">${esc(m.rotulo)}</div>` : ''}
+    ${teamLine(s.A, started ? (m.scoreA ?? 0) : null, decided ? m.scoreA > m.scoreB : null)}${teamLine(s.B, started ? (m.scoreB ?? 0) : null, decided ? m.scoreB > m.scoreA : null)}</div>`;
+}
+function renderHorarios(){
+  renderAgendaRules();
+  const sv = document.getElementById('horJpg'); if(sv) sv.onclick = saveAgendaJpeg;
+  document.getElementById('horTop').innerHTML = dayJump() + LEGEND();
+  const days = [...new Set(MATCHES.map(m => m.data))].sort();
+  let html = '';
+  days.forEach(day => {
+    const rows = pairDay(day), n = rows.reduce((k, r) => k + (r.a ? 1 : 0) + (r.b ? 1 : 0), 0);
+    html += `<section class="hday" id="d-${esc(day)}">
+      <div class="hhead"><div class="hd">${DAY_LONG[day] || day} <small>${n} jogos · termina ${dayEnd(day)}</small></div>
+        <div class="hcols"><span></span><span><i class="fdot f1"></i>Main Ground <small class="cn">(Campo 1)</small>${MATCHES.some(m => m.data === day && isStream(m)) ? '<span class="tv">Transmissão</span>' : ''}</span><span><i class="fdot f2"></i>Lions Field <small class="cn">(Campo 2)</small></span></div></div>
+      ${rows.map(r => `<div class="hrow"><div class="ht">${esc(r.t || '--:--')}</div>${hCell(r.a, r.t)}${hCell(r.b, r.t)}</div>`).join('')}
+    </section>`;
+  });
+  NOW_LIST = MATCHES.slice().sort(byTime);
+  document.getElementById('horBody').innerHTML = html || '<p class="empty">Cronograma ainda não disponível.</p>';
 }
 // ---------- "agora": destaca o jogo em andamento / o próximo e dá um atalho para ele ----------
 let NOW_LIST = [], routeFresh = false;
@@ -659,7 +697,7 @@ function nowMatch(){ return NOW_LIST.find(m => m.status === 'ao_vivo') || NOW_LI
 function nowEl(){ const m = nowMatch(); if(!m) return null; return [...document.querySelectorAll('.screen.active [data-mid]')].find(e => e.dataset.mid === m.id) || null; }
 function updateNow(){
   const pill = document.getElementById('nowPill'); if(!pill) return;
-  const scr = document.querySelector('.screen.active'), onList = scr && (scr.id === 'screen-agenda' || scr.id === 'screen-campo');
+  const scr = document.querySelector('.screen.active'), onList = scr && (scr.id === 'screen-agenda' || scr.id === 'screen-campo' || scr.id === 'screen-horarios');
   document.querySelectorAll('.nowrow').forEach(e => e.classList.remove('nowrow'));
   const el = onList ? nowEl() : null, m = el ? nowMatch() : null;
   if(!el){ pill.classList.remove('show'); return; }
@@ -683,16 +721,18 @@ function route(){
   else if(screen === 't'){ screen = 'team'; const tc = CATS_UI.find(x => x.cat === decodeURIComponent(p[1] || '')); active = tc ? tc.slug : ''; }
   else if(screen === 'campo'){ active = ''; }
   else if(screen === 'kids'){ active = 'kids'; }
-  else if(['agenda', 'mapa', 'times', 'artilharia', 'avisos'].includes(screen)) active = '';
+  else if(['agenda', 'horarios', 'mapa', 'times', 'artilharia', 'avisos'].includes(screen)) active = '';
   else screen = 'inicio';
   if(screen === 'agenda' && params.get('campo')) filters.agCampo = params.get('campo');
   buildTabs(active);
   document.getElementById('subnav').hidden = screen === 'kids'; document.body.classList.toggle('on-kids', screen === 'kids');
-  buildSubnav(screen === 'agenda' ? 'agenda' : (screen === 'campo' ? (p[1] === 'lions' ? 'lions' : 'main') : ''));
-  document.querySelectorAll('.bnav [data-b]').forEach(b => b.classList.toggle('on', b.dataset.b === (screen === 'inicio' || screen === 'cat' ? 'inicio' : screen)));
+  buildSubnav(screen === 'agenda' ? 'agenda' : screen === 'horarios' ? 'horarios' : (screen === 'campo' ? (p[1] === 'lions' ? 'lions' : 'main') : ''));
+  const navKey = (screen === 'inicio' || screen === 'cat') ? 'inicio' : (['horarios', 'agenda', 'campo'].includes(screen) ? 'agenda' : screen);
+  document.querySelectorAll('.bnav [data-b]').forEach(b => b.classList.toggle('on', b.dataset.b === navKey));
   show(screen);
   if(screen === 'inicio') renderInicio();
   else if(screen === 'agenda') renderAgenda();
+  else if(screen === 'horarios') renderHorarios();
   else if(screen === 'campo') renderCampo(p[1]);
   else if(screen === 'cat') renderCat(p[1], p[2] || 'grupos');
   else if(screen === 'kids') renderKids(document.getElementById('kidsView'), p[1] || 'jogos');
@@ -710,7 +750,7 @@ function route(){
     window.scrollTo({ top: back ? SAVED_SCROLL[key] : 0 });
     lastRouteKey = key;
     // agenda/campo: se o torneio já começou, abre direto no jogo de agora
-    if(!back && (screen === 'agenda' || screen === 'campo') && MATCHES.some(m => m.status !== 'agendado')) requestAnimationFrame(() => { const el = nowEl(); if(el){ const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 120; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hh - 70 }); } updateNow(); });
+    if(!back && (screen === 'agenda' || screen === 'campo' || screen === 'horarios') && MATCHES.some(m => m.status !== 'agendado')) requestAnimationFrame(() => { const el = nowEl(); if(el){ const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 120; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hh - 70 }); } updateNow(); });
   }
   window.__fwd = false;
   document.querySelector('.top').classList.remove('compact'); syncHeader();
@@ -718,6 +758,8 @@ function route(){
 }
 window.addEventListener('hashchange', route);
 document.addEventListener('click', e => {
+  const jp = e.target.closest('[data-jump]');
+  if(jp){ const el = document.getElementById(jp.dataset.jump); if(el){ const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 120; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hh - 6, behavior:'smooth' }); } return; }
   const tm = e.target.closest('[data-team]');
   if(tm && !e.target.closest('[data-upload-crest]')){ const [c, n] = tm.dataset.team.split('|'); location.hash = '#/t/' + encodeURIComponent(c) + '/' + encodeURIComponent(n); return; }
   const b = e.target.closest('[data-go]');
@@ -731,7 +773,7 @@ document.getElementById('moreBtn2').onclick = () => document.getElementById('mor
 document.getElementById('moreClose').onclick = () => document.getElementById('moreSheet').classList.remove('open');
 // mapa: toque num campo abre a agenda daquele campo
 document.querySelectorAll('.map-hotspot').forEach(btn => btn.addEventListener('click', () => {
-  filters.agCampo = btn.dataset.campo; filters.agDay = 'all'; location.hash = '#/agenda?campo=' + encodeURIComponent(btn.dataset.campo);
+  window.__fwd = true; location.hash = '#/campo/' + (normalizeCampo(btn.dataset.campo) === 'Campo 2' ? 'lions' : 'main');
 }));
 setInterval(() => { if(document.getElementById('screen-inicio').classList.contains('active')) renderCountdown(); }, 60000);
 

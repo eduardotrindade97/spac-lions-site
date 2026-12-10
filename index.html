@@ -35,7 +35,7 @@
     <div class="top-in">
       <button class="brand" data-go="#/" aria-label="Início"><img src="assets/logo.png" alt="SPAC Lions SVNS 2026"></button>
       <div class="top-actions">
-        <button class="tbtn" data-go="#/agenda"><svg class="ico"><use href="#i-calendar"/></svg>Agenda</button>
+        <button class="tbtn" data-go="#/horarios"><svg class="ico"><use href="#i-calendar"/></svg>Agenda</button>
         <button class="tbtn" id="moreBtn" aria-label="Mais opções"><svg class="ico"><use href="#i-more"/></svg>Mais</button>
       </div>
     </div>
@@ -63,7 +63,7 @@
     </div>
     <div class="sec first" id="mine"></div>
     <div class="sec">
-      <div class="sechead sm"><h2>Próximos jogos</h2><button class="linkbtn" data-go="#/agenda">Agenda completa →</button></div>
+      <div class="sechead sm"><h2>Próximos jogos</h2><button class="linkbtn" data-go="#/horarios">Agenda completa →</button></div>
       <div class="fields" id="nextFields"></div>
     </div>
     <div class="sec" id="resSec" style="display:none">
@@ -77,9 +77,17 @@
     </div>
   </section>
 
-  <!-- ===== AGENDA COMPLETA ===== -->
+  <!-- ===== HORÁRIOS (os dois campos, sem filtros) ===== -->
+  <section class="screen" id="screen-horarios">
+    <div class="sechead sm"><h2>Horários</h2><div class="noprint dlbar"><button class="dlbtn" id="horJpg" type="button">Salvar imagem</button></div></div>
+    <div class="fsum noprint hortop" id="horTop"></div>
+    <div id="horBody"></div>
+    <div id="horRules" class="noprint"></div>
+  </section>
+
+  <!-- ===== AGENDA COM FILTROS ===== -->
   <section class="screen" id="screen-agenda">
-    <div class="sechead sm"><h2>Agenda completa</h2><div class="noprint dlbar"><button class="dlbtn" id="agendaJpg" type="button">Salvar imagem</button></div></div>
+    <div class="sechead sm"><h2>Filtrar agenda</h2><div class="noprint dlbar"><button class="dlbtn" id="agendaJpg" type="button">Salvar imagem</button></div></div>
     <div class="filters2 noprint" id="agendaFilters"></div>
     <div class="fsum noprint" id="agendaSum"></div>
     <table class="agenda"><thead><tr><th>Hora</th><th>Campo</th><th>Categoria</th><th>Jogo</th></tr></thead><tbody id="agendaBody"></tbody></table>
@@ -153,7 +161,7 @@
 
 <nav class="bnav" aria-label="Navegação">
   <button data-b="inicio" data-go="#/"><svg class="ico"><use href="#i-home"/></svg><span>Início</span></button>
-  <button data-b="agenda" data-go="#/agenda"><svg class="ico"><use href="#i-calendar"/></svg><span>Agenda</span></button>
+  <button data-b="agenda" data-go="#/horarios"><svg class="ico"><use href="#i-calendar"/></svg><span>Agenda</span></button>
   <button data-b="mapa" data-go="#/mapa"><svg class="ico"><use href="#i-pin"/></svg><span>Mapa</span></button>
   <button id="moreBtn2"><svg class="ico"><use href="#i-more"/></svg><span>Mais</span></button>
 </nav>
@@ -162,7 +170,7 @@
 <div class="sheet" id="moreSheet">
   <div class="sheet-box">
     <div class="sheet-head"><h3>Mais</h3><button class="sheet-close" id="moreClose" aria-label="Fechar">&times;</button></div>
-    <button class="sheet-item" data-go="#/agenda"><svg class="ico"><use href="#i-calendar"/></svg>Agenda completa</button>
+    <button class="sheet-item" data-go="#/horarios"><svg class="ico"><use href="#i-calendar"/></svg>Agenda completa</button>
     <button class="sheet-item" data-go="#/mapa"><svg class="ico"><use href="#i-pin"/></svg>Mapa do clube</button>
     <button class="sheet-item" data-go="#/kids/jogos"><svg class="ico"><use href="#i-star"/></svg>SPAC Lions Kids <small class="cn">(domingo)</small></button>
     <button class="sheet-item" data-go="#/times"><svg class="ico"><use href="#i-shirt"/></svg>Times e escudos</button>

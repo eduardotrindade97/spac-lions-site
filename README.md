@@ -13,6 +13,7 @@ real é um domínio próprio, se e quando você quiser um (R$40–90/ano).
 - **Dados do torneio:** `data/tournament.json` (86 jogos, grupos e horários)
   e `js/engine.js`, que monta tabelas, ranking e preenche as chaves
   (oitavas, Ouro, Prata, Bronze, Shield) sozinho conforme os placares.
+- **Horários (telas sólidas, sem filtro):** a subbarra do site tem `#/horarios` (os dois campos lado a lado, Main Ground e Lions Field, jogos que começam com até 10 min de diferença ficam na mesma linha), `#/campo/main` e `#/campo/lions` (um campo, os dois dias). `#/agenda` é a única com filtros (time, categoria, campo, dia) e fica no botão "Filtrar". O botão Agenda do menu, o link da Início e o mapa abrem as telas sólidas.
 - **Painel do organizador:** `admin/index.html` (Central do Organizador: Jogos, Avisos, Elencos e Ajustes; o painel completo antigo continua em `admin/avancado.html`) — uma página separada, com
   login próprio. Só quem você cadastrar como usuário no Firebase consegue
   entrar e editar qualquer coisa.
