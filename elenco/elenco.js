@@ -11,8 +11,11 @@ const CATS = [
   { cat:'Juvenil F15', l1:'Juvenil', l2:'F15', c:'#f08fc0' },
   { cat:'Juvenil M13', l1:'Juvenil', l2:'M13', c:'#f2c35a' }
 ];
-const CFG = { def:{ squad:14, game:12, sup:2 }, 'Vets':{ squad:18, game:15, sup:2 } };
+// squad = máximo de atletas na lista · game = quantos entram por jogo · min = mínimo para enviar · sup = vagas de suplente
+// Vets (flex): até 25 atletas numa lista só, 18 por jogo (rodízio livre); não usa o bloco de suplentes.
+const CFG = { def:{ squad:14, game:12, sup:2 }, 'Vets':{ squad:25, game:18, min:15, sup:0, flex:true } };
 const cfgOf = cat => CFG[cat] || CFG.def;
+const minOf = cfg => cfg.min || cfg.game;
 const DAY = { '2026-12-12':'Sáb', '2026-12-13':'Dom' };
 const ALIAS = { 'SPAC B':'SPAC Baa-Baas', 'SPAC Convidados':'SPAC Baa-Baas', 'SPAC Guests':'SPAC Baa-Baas', 'Wellington Ratos':'Wellington', 'Spac Rugby':'SPAC', 'Spac':'SPAC', 'SPAC Rugby':'SPAC' };
 const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -106,23 +109,24 @@ function viewForm(app, team){
   // inscritos e suplentes ficam em blocos separados, mesmo que o tamanho do elenco mude entre um envio e outro
   const pad = (arr, n) => Array.from({ length:n }, (_, i) => arr[i] || { name:'', number:'' });
   const oldN = dr && dr.rows ? (dr.nT || Math.max(0, dr.rows.length - cfg.sup)) : nT;  // rascunho antigo não guardava nT
-  const rows = dr && dr.rows ? [...pad(dr.rows.slice(0, oldN), nT), ...pad(dr.rows.slice(oldN), cfg.sup)]
+  const rows = !cfg.sup ? pad(dr && dr.rows ? dr.rows : (el ? el.atletas : []), nT)   // sem bloco de suplentes: todos os atletas (inclusive suplentes de envios antigos) na mesma lista
+    : dr && dr.rows ? [...pad(dr.rows.slice(0, oldN), nT), ...pad(dr.rows.slice(oldN), cfg.sup)]
     : [...pad(el ? el.atletas.filter(a => !a.suplente) : [], nT), ...pad(el ? el.atletas.filter(a => a.suplente) : [], cfg.sup)];
   const rowH = (r, i, sup) => `<div class="row${sup ? ' sup' : ''}${S.errF.includes(i) ? ' bad' : ''}"><i>${i + 1}</i><input class="sn" placeholder="${sup ? 'Nome do suplente' : 'Nome do jogador'}" value="${esc(r.name)}" autocomplete="off" autocapitalize="words"${!sup && lock ? ' readonly' : ''}><input class="sj n" inputmode="numeric" maxlength="2" placeholder="Nº" value="${esc(r.number)}"${!sup && lock ? ' readonly' : ''}></div>`;
   app.innerHTML = `<div class="view">${head(team)}
     ${el ? `<div class="tabs"><button class="on">Elenco</button><button data-tab="jogo">Escalar o jogo</button></div>` : '<p class="eyebrow">3 · Cadastre o elenco</p>'}
-    <div class="progress"><span><b id="pc">0</b> de ${nT} inscritos</span><span id="pm"></span></div><div class="pbar"><i id="pb"></i></div>
-    <div class="sec"><b>Inscritos</b><span>${nT} atletas${lock ? ' · <button class="link" id="unl">editar inscritos</button>' : ''}</span></div>
+    <div class="progress"><span><b id="pc">0</b> ${cfg.flex ? 'atletas · máximo ' + nT : 'de ' + nT + ' inscritos'}</span><span id="pm"></span></div><div class="pbar"><i id="pb"></i></div>
+    <div class="sec"><b>${cfg.flex ? 'Atletas' : 'Inscritos'}</b><span>${cfg.flex ? 'até ' + nT : nT + ' atletas'}${lock ? ' · <button class="link" id="unl">' + (cfg.flex ? 'editar elenco' : 'editar inscritos') + '</button>' : ''}</span></div>
     <div class="rows${lock ? ' lock' : ''}">${rows.slice(0, nT).map((r, i) => rowH(r, i, false)).join('')}</div>
-    <div class="sec sup"><b>Suplentes</b><span>${cfg.sup} vagas · livres para troca</span></div>
-    <div class="rows">${rows.slice(nT).map((r, i) => rowH(r, nT + i, true)).join('')}</div>
+    ${cfg.sup ? `<div class="sec sup"><b>Suplentes</b><span>${cfg.sup} vagas · livres para troca</span></div>
+    <div class="rows">${rows.slice(nT).map((r, i) => rowH(r, nT + i, true)).join('')}</div>` : ''}
     <div class="fld${S.errF.includes('resp') ? ' bad' : ''}"><label>Responsável pelo time</label><input id="resp" placeholder="Nome de quem está enviando" value="${esc((dr && dr.resp) || (el && el.responsavel) || '')}"></div>
     <div class="fld"><label>WhatsApp (opcional)</label><input id="tel" inputmode="tel" placeholder="(11) 90000-0000" value="${esc((dr && dr.tel) || (el && el.telefone) || '')}"></div>
     ${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}
-    <p class="lead" style="margin-top:18px;font-size:13px">${el ? 'Os suplentes podem ser trocados a qualquer momento, inclusive do 1º para o 2º dia.' : 'Depois de enviar, os suplentes continuam editáveis.'}</p></div>
+    <p class="lead" style="margin-top:18px;font-size:13px">${cfg.flex ? 'Cadastre quantos atletas quiser, até ' + nT + '. A cada jogo, o time escolhe os ' + cfg.game + ' da súmula (opcional). Você pode atualizar a lista a qualquer momento.' : el ? 'Os suplentes podem ser trocados a qualquer momento, inclusive do 1º para o 2º dia.' : 'Depois de enviar, os suplentes continuam editáveis.'}</p></div>
     <div class="dock"><div><button class="btn" id="send">${el ? 'Atualizar elenco' : 'Enviar elenco'}</button></div></div>`;
   const names = [...app.querySelectorAll('.sn')], nums = [...app.querySelectorAll('.sj')];
-  const upd = () => { const n = names.slice(0, nT).filter((x, i) => x.value.trim() && nums[i].value.trim()).length; $('pc').textContent = n; $('pb').style.width = Math.round(n / nT * 100) + '%'; $('pm').textContent = n >= cfg.game ? '✓ mínimo atingido' : 'faltam ' + (cfg.game - n) + ' para o mínimo'; };
+  const upd = () => { const n = names.slice(0, nT).filter((x, i) => x.value.trim() && nums[i].value.trim()).length; $('pc').textContent = n; $('pb').style.width = Math.min(100, Math.round(n / (cfg.flex ? cfg.game : nT) * 100)) + '%'; $('pm').textContent = n >= minOf(cfg) ? '✓ mínimo atingido' : 'faltam ' + (minOf(cfg) - n) + ' para o mínimo'; };
   const draft = () => saveDraft(team.id, { nT, rows:names.map((x, i) => ({ name:x.value, number:nums[i].value })), resp:$('resp').value, tel:$('tel').value });
   app.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { upd(); draft(); }));
   nums.forEach(n => n.addEventListener('input', () => { n.value = n.value.replace(/\D/g, '').slice(0, 2); }));
@@ -136,7 +140,7 @@ function viewForm(app, team){
     if(at.some(a => !a.name || !a.number)){ const ix = []; names.forEach((n, i) => { const nm = n.value.trim(), nu = nums[i].value.trim(); if((nm || nu) && !(nm && nu)) ix.push(i); }); return fail('Todo atleta precisa de nome e número da camisa.', ix); }
     const dup = {}; at.forEach(a => { dup[a.number] = (dup[a.number] || 0) + 1; });
     if(Object.values(dup).some(v => v > 1)){ const ix = []; names.forEach((n, i) => { if(dup[nums[i].value.trim()] > 1) ix.push(i); }); return fail('Há dois atletas com o mesmo número de camisa.', ix); }
-    if(at.filter(a => !a.suplente).length < cfg.game) return fail(`Cadastre pelo menos ${cfg.game} inscritos (os suplentes ficam à parte).`);
+    if(at.filter(a => !a.suplente).length < minOf(cfg)) return fail(cfg.flex ? `Cadastre pelo menos ${minOf(cfg)} atletas.` : `Cadastre pelo menos ${cfg.game} inscritos (os suplentes ficam à parte).`);
     if(!resp) return fail('Informe o nome do responsável.', ['resp']);
     $('send').disabled = true; $('send').textContent = 'Enviando…';
     try{
@@ -152,14 +156,14 @@ function viewDone(app, team){
     <p class="eyebrow">Tudo certo</p><h1>Elenco <em>enviado</em></h1><p class="lead">${esc(team.name)} já está inscrito no torneio. A organização recebeu os ${ins.length} inscritos${sup.length ? ' e ' + sup.length + ' suplentes' : ''}.</p>
     <div class="sum"><ol>${ins.map(a => `<li><b>${esc(a.number)}</b><span>${esc(a.name)}</span><small></small></li>`).join('')}${sup.map(a => `<li><b>${esc(a.number)}</b><span>${esc(a.name)}</span><small>suplente</small></li>`).join('')}</ol></div>
     <p class="lead" style="font-size:14px">Escalar os ${cfg.game} de cada jogo é opcional. Sem escalação, valem os ${ins.length} inscritos.</p></div>
-    <div class="dock"><div><button class="btn" id="d1">Escalar um jogo (opcional)</button><button class="btn ghost" id="d2">Trocar suplentes ou editar</button></div></div>`;
+    <div class="dock"><div><button class="btn" id="d1">Escalar um jogo (opcional)</button><button class="btn ghost" id="d2">${cfg.flex ? 'Editar o elenco' : 'Trocar suplentes ou editar'}</button></div></div>`;
   $('d1').onclick = () => go({ done:false, tab:'jogo', gameKey:null, sel:null });
   $('d2').onclick = () => go({ done:false, tab:'elenco' });
 }
 function viewJogo(app, team){
   const cfg = cfgOf(team.categoria), el = elencoOf(team);
   if(!el){ app.innerHTML = `<div class="view">${head(team)}<p class="empty">Cadastre o elenco primeiro.</p></div>`; return; }
-  const ins = el.atletas.map((a, i) => ({ a, i })).filter(x => !x.a.suplente), need = Math.min(cfg.game, ins.length);
+  const ins = el.atletas.map((a, i) => ({ a, i })).filter(x => !cfg.sup || !x.a.suplente), need = Math.min(cfg.game, ins.length);
   const games = teamGames(team).filter(m => m.status !== 'encerrado'), gk = m => m.key || m.id;
   const g = games.find(m => gk(m) === S.gameKey);
   const opp = m => { const s = ENG.sides(m); return s.A.team && s.A.team.id === team.id ? s.B.label : s.A.label; };
