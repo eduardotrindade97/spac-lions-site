@@ -1067,3 +1067,48 @@ body.bnav-hide .totop{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 @media(max-width:400px){.subnav{gap:5px}.sub-tab{padding:6px 6px}}
 @media(max-width:340px){.subnav{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.sub-tab{min-width:0}}
 @media(min-width:760px){.hc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 18px;padding:10px 16px 12px}.hc .hm,.hc .hp{grid-column:1/-1}.hc .tl{font-size:14px}}
+
+/* ===== FAQ do torneio ===== */
+.faqbar{margin-top:10px;border-color:var(--line);background:var(--card)}
+.faqbar:hover{border-color:rgba(255,255,255,.28)}
+.faqbar .kb-a{color:var(--soft)}
+.faq{max-width:760px;margin:0 auto}
+.faq-hero{padding:4px 2px 0}
+.faq-hero h1{margin-top:10px;font:600 clamp(3.4rem,17vw,5.6rem)/.88 var(--display);letter-spacing:.03em;text-transform:uppercase}
+.faq-hero h1 span{color:var(--gold)}
+.faq-sub{margin-top:12px;font-size:.95rem;color:var(--soft)}
+.faq-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+.fq{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:14px 14px 13px}
+.fq b{font:600 clamp(1.45rem,6.6vw,1.85rem)/1 var(--display);letter-spacing:.02em;color:var(--gold);white-space:nowrap}
+.fq span{font-size:.76rem;line-height:1.3;color:var(--muted)}
+.faq-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 2px 10px;font:500 11px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.faq-list{display:grid;gap:10px}
+.fs{border:1px solid var(--line);border-radius:20px;background:var(--card);overflow:hidden;scroll-margin-top:calc(var(--hdr-h,120px) + 14px);transition:border-color .25s var(--ease,ease)}
+.fs[open]{border-color:rgba(242,195,90,.3)}
+.fs summary{list-style:none;display:flex;align-items:center;gap:14px;min-height:64px;padding:13px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.fs summary::-webkit-details-marker{display:none}
+.fs summary:focus-visible{outline:2px solid rgba(242,195,90,.6);outline-offset:-2px;border-radius:20px}
+.fs-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:rgba(242,195,90,.1);color:var(--gold)}
+.fs-i .ico{width:20px;height:20px}
+.fs-t{flex:1;min-width:0}
+.fs-t b{display:block;font:600 1.22rem/1 var(--display);letter-spacing:.07em;text-transform:uppercase}
+.fs-t small{display:block;margin-top:5px;font-size:.78rem;line-height:1.3;color:var(--muted)}
+.fs[open] .fs-t small{display:none}
+.fs-c{flex:none;display:grid;place-items:center;width:24px;height:24px;color:var(--muted);transition:transform .28s var(--ease,ease),color .2s}
+.fs-c .ico{width:20px;height:20px}
+.fs[open] .fs-c{transform:rotate(180deg);color:var(--gold)}
+.fs-b{padding:0 16px 16px;animation:fsIn .3s var(--ease,ease)}
+.fs-b ul{list-style:none;display:grid;gap:12px;margin:0;padding:14px 0 0;border-top:1px solid var(--line2)}
+.fs-b li{text-wrap:pretty;position:relative;padding-left:18px;font-size:.97rem;line-height:1.5;color:var(--soft)}
+.fs-b li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:.85}
+.fs-b li b{font-weight:600;color:var(--ink)}
+.fs-b .kbtn{margin-top:16px}
+.kbtn.gold{border-color:rgba(242,195,90,.45);color:var(--gold);background:rgba(242,195,90,.08);cursor:pointer;font-family:var(--body)}
+.kbtn.gold:hover{border-color:rgba(242,195,90,.75);color:var(--gold)}
+.faq-end{margin-top:26px;border:1px solid rgba(242,195,90,.28);border-radius:22px;padding:22px 20px;text-align:center;background:linear-gradient(160deg,rgba(242,195,90,.1),rgba(242,195,90,.02))}
+.faq-end h3{font:600 1.7rem/1.05 var(--display);letter-spacing:.06em;text-transform:uppercase;text-wrap:balance}
+.faq-end p{margin-top:8px;font-size:.92rem;color:var(--soft)}
+.faq-end .kbtn{margin-top:16px}
+@keyframes fsIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(max-width:380px){.faq-quick{gap:8px}.fq{padding:12px 11px}.fq b{font-size:1.4rem}.fs summary{gap:12px;padding:12px 13px}.fs-b{padding:0 13px 14px}}
+@media(prefers-reduced-motion:reduce){.fs-b{animation:none}.fs-c{transition:none}}

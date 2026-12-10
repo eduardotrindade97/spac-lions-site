@@ -5,6 +5,7 @@ import { db, EVENT_DATE } from "./firebase-init.js";
 import { syncSchedule, createEngine, saldoMax, fieldDelays } from "./engine.js";
 import { REGS } from "./regs.js";
 import { renderKids } from "./kids.js";
+import { renderFaq } from "./faq.js";
 
 // ---------- categorias e campos ----------
 const CATS_UI = [
@@ -721,7 +722,7 @@ function route(){
   else if(screen === 't'){ screen = 'team'; const tc = CATS_UI.find(x => x.cat === decodeURIComponent(p[1] || '')); active = tc ? tc.slug : ''; }
   else if(screen === 'campo'){ active = ''; }
   else if(screen === 'kids'){ active = 'kids'; }
-  else if(['agenda', 'horarios', 'mapa', 'times', 'artilharia', 'avisos'].includes(screen)) active = '';
+  else if(['agenda', 'horarios', 'mapa', 'times', 'artilharia', 'avisos', 'faq'].includes(screen)) active = '';
   else screen = 'inicio';
   if(screen === 'agenda' && params.get('campo')) filters.agCampo = params.get('campo');
   buildTabs(active);
@@ -736,6 +737,7 @@ function route(){
   else if(screen === 'campo') renderCampo(p[1]);
   else if(screen === 'cat') renderCat(p[1], p[2] || 'grupos');
   else if(screen === 'kids') renderKids(document.getElementById('kidsView'), p[1] || 'jogos');
+  else if(screen === 'faq') renderFaq(document.getElementById('faqView'), p[1] || '');
   else if(screen === 'team') renderTeam(decodeURIComponent(p[1] || ''), decodeURIComponent(p[2] || ''));
   else if(screen === 'artilharia') renderArtilharia();
   else if(screen === 'times') renderMural();

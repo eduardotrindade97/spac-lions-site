@@ -10,6 +10,7 @@ real é um domínio próprio, se e quando você quiser um (R$40–90/ano).
   **Grupos**, **Cronograma** e **Regulamento** (one page visual). Em "Mais":
   Mapa, Times, Artilharia, Avisos.
 - **SPAC Lions Kids** (`#/kids`, aba "Kids" no topo): torneio infantil de domingo 13/12 (M7, M9, M11). Conteúdo fixo em `js/kids.js` (horários, regras, textos; não usa Firebase) e ilustrações em `assets/kids/`.
+- **FAQ do torneio** (`#/faq`; atalho na Início e em "Mais"): dúvidas frequentes (chegada, kit, comida e bebida, onde encontrar, jogos, domingo, 3º tempo). Conteúdo fixo em `js/faq.js` (não usa Firebase). Links diretos por assunto: `#/faq/chegada`, `#/faq/kit`, `#/faq/comida`, `#/faq/onde`, `#/faq/jogos`, `#/faq/domingo`, `#/faq/3-tempo`.
 - **Dados do torneio:** `data/tournament.json` (86 jogos, grupos e horários)
   e `js/engine.js`, que monta tabelas, ranking e preenche as chaves
   (oitavas, Ouro, Prata, Bronze, Shield) sozinho conforme os placares.
