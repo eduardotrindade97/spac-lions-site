@@ -157,15 +157,21 @@ function vets(){
 
 // ---------- Universitário ----------
 function universitario(){
-  return hero(EVENT, 'Universitário', 'Masculino', [['5', 'times'], ['10', 'jogos no domingo'], ['4', 'jogos por time']]) +
-  sec('Domingo', 'Pontos corridos', `
+  return hero(EVENT, 'Universitário', 'Masculino', [['6', 'times'], ['12', 'jogos no domingo'], ['4', 'jogos por time']]) +
+  sec('Domingo', 'Dois grupos e dois triangulares', `
     <div class="split"><div class="steps">
-      <div class="step"><b>1</b><p><strong>Todos contra todos:</strong> cada time enfrenta os outros 4 uma única vez.</p></div>
-      <div class="step"><b>2</b><p><strong>5 rodadas</strong> de 2 jogos. Em cada rodada, um time descansa.</p></div>
-      <div class="step"><b>3</b><p><strong>Sem final:</strong> o campeão é o líder da tabela ao fim da 5ª rodada.</p></div>
-    </div>${ring(5, C.blue)}</div>${rules(null, 30)}`) +
-  sec('Jogos por time', 'Quatro para todos', legend([L_SUN]) + rows([['Todos os 5 times', 'Um jogo contra cada adversário', d(4, 'o'), '4']])) +
-  `<div class="foot">Domingo 10 jogos · Main Ground e Lions Field</div>`;
+      <div class="step"><b>1</b><p><strong>2 grupos de 3</strong>, todos contra todos. Cada time joga 2 jogos, pela manhã.</p></div>
+      <div class="step"><b>2</b><p>A classificação dos grupos monta <strong>dois triangulares</strong>, Ouro e Prata. Cada time joga mais 2 jogos.</p></div>
+      <div class="step"><b>3</b><p><strong>Sem final:</strong> o campeão de cada taça é o líder do triangular.</p></div>
+    </div>${tri(C.blue)}</div>${rules(null, 30)}`) +
+  sec('Depois dos grupos', 'As duas taças', `<div class="cups">
+    ${cup('ouro', 'Ouro', '<b>3 times</b> · triangular', tri(C.gold), 'O 1º de cada grupo e o melhor 2º colocado. Todos contra todos, 2 jogos por time.', 'O melhor 2º sai por pontos, saldo, pontos marcados e ordem do sorteio.')}
+    ${cup('prata', 'Prata', '<b>3 times</b> · triangular', tri(C.silver), 'O pior 2º colocado e o 3º de cada grupo. Todos contra todos, 2 jogos por time.', 'Mesmo critério de desempate para escolher o pior 2º.')}
+  </div>`) +
+  sec('Jogos por time', 'Quatro para todos', legend([['background:var(--blue)', 'fase de grupos'], ['background:var(--gold)', 'Ouro'], ['background:var(--silver)', 'Prata']]) + rows([
+    ['1º de cada grupo e o melhor 2º', 'Jogam o Ouro', d(2) + U + d(2, 'o'), '4'],
+    ['Pior 2º e 3º de cada grupo', 'Jogam a Prata', d(2) + U + d(2, 'p'), '4']])) +
+  `<div class="foot">Domingo 12 jogos · Main Ground e Lions Field</div>`;
 }
 
 // ---------- Juvenil M17 / F15 (melhor de 3) ----------

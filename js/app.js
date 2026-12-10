@@ -103,9 +103,21 @@ function rebuild(){
     const have = new Set(base.map(t => t.categoria + '|' + nrm(t.name)));
     SEED.forEach(t => { if(!have.has(t.categoria + '|' + nrm(t.name))) base.push({ ...t, id:'seed|' + t.categoria + '|' + t.name }); });
   } else base = SEED.map(t => ({ ...t, id:'seed|' + t.categoria + '|' + t.name }));
-  TEAMS = base.map(t => ({ ...t, grupo: t.grupo || groupOf(t.categoria, t.name) }));
+  TEAMS = base.map(t => ({ ...t, grupo: groupOf(t.categoria, t.name) || t.grupo }));   // o cronograma oficial manda no grupo
   if(MATCHES_DB.length){
-    MATCHES = syncSchedule(MATCHES_DB.map(m => ({ ...m, teamAId:fix(m.teamAId), teamBId:fix(m.teamBId), refA:m.refA || null, refB:m.refB || null })), STATIC && STATIC.matches);
+    let dbm = MATCHES_DB.map(m => ({ ...m, teamAId:fix(m.teamAId), teamBId:fix(m.teamBId), refA:m.refA || null, refB:m.refB || null }));
+    const st = (STATIC && STATIC.matches) || [];
+    if(st.length){
+      const sk = new Set(st.map(s => s.key)), have = new Set(dbm.map(m => m.key).filter(Boolean));
+      // jogo antigo que saiu do cronograma oficial e ainda não começou não aparece mais
+      dbm = dbm.filter(m => !m.key || sk.has(m.key) || m.status !== 'agendado' || m.startedAt || m.scoreA != null || m.scoreB != null || m.horarioEditado);
+      // jogo do cronograma oficial que ainda não foi criado no Firebase aparece mesmo assim
+      st.filter(s => !have.has(s.key)).forEach(s => dbm.push({
+        id:'static|' + s.key, key:s.key, categoria:s.categoria, fase:s.fase, rotulo:s.rotulo, data:s.data, horario:s.horario, campo:s.campo, cond:!!s.cond,
+        status:'agendado', scoreA:null, scoreB:null, refA:s.a.startsWith('@') ? s.a : null, refB:s.b.startsWith('@') ? s.b : null,
+        teamAName:s.a.startsWith('@') ? null : s.a, teamBName:s.b.startsWith('@') ? null : s.b }));
+    }
+    MATCHES = syncSchedule(dbm, st);
   } else {
     MATCHES = ((STATIC && STATIC.matches) || []).map(m => ({
       id:'static|' + m.key, key:m.key, categoria:m.categoria, fase:m.fase, rotulo:m.rotulo, data:m.data,
@@ -333,7 +345,7 @@ function renderAgendaRules(){
     <li><b>Sem buracos:</b> cada campo joga em sequência, sem intervalos vazios entre os jogos.</li>
     <li><b>Pausa:</b> no sábado, cada campo para 30 minutos por volta do meio-dia. No domingo não há pausa, porque são muitos times, categorias e jogos.</li>
     <li><b>Campos:</b> os cabeças de chave (SPAC, Cruzeirinho, Golden Caps e Cansaders no Masculino; SPAC e PSP no Vets) jogam os jogos de grupo no Main Ground. No domingo, todas as semifinais, finais e disputas de 3º lugar também são no Main Ground.</li>
-    <li><b>Domingo no Main Ground:</b> os 15 últimos jogos do campo são só os decisivos: todas as semifinais, finais e disputas de 3º lugar do Masculino, o 3º lugar e a final do Feminino e Rugby FGV × PUC, do Universitário. Antes disso entram as quartas do Ouro, jogos do Feminino e poucos jogos do Universitário e do Juvenil (no máximo um por time). O resto fica no Lions Field. O dia fecha com a final do Masculino Ouro.</li>
+    <li><b>Domingo no Main Ground:</b> os 15 últimos jogos do campo são só os decisivos: todas as semifinais, finais e disputas de 3º lugar do Masculino, o 3º lugar e a final do Feminino e o primeiro jogo do Ouro do Universitário (13:00). Antes disso entram as quartas do Ouro, jogos do Feminino e poucos jogos do Universitário e do Juvenil. O resto fica no Lions Field. O dia fecha com a final do Masculino Ouro.</li>
     <li><b>Time da casa:</b> o SPAC Rugby (Masculino Adulto) joga seus dois jogos de grupo no Main Ground, o primeiro no fim da manhã e o segundo no começo da tarde.</li>
     <li><b>Primeiro jogo:</b> os campos abrem às 08:00 e ninguém espera mais de cerca de 3h pelo primeiro jogo.</li>
     <li><b>Tabelas automáticas:</b> a classificação sai sozinha pelos placares. Empate em pontos, saldo e pontos marcados é decidido pelo confronto direto e, por fim, pela ordem do sorteio. Se as oitavas colocarem dois times do mesmo grupo frente a frente, a chave se ajusta sozinha com a menor troca possível.</li>
@@ -476,6 +488,9 @@ function champBox(label, m){
   const w = winnerOf(m);
   return w ? `<div class="champ">${crest(w)}<div><span class="eyebrow">${label}</span><b>${esc(w.name)}</b></div></div>` : '';
 }
+function champTeam(label, team){
+  return team ? `<div class="champ">${crest(team)}<div><span class="eyebrow">${label}</span><b>${esc(team.name)}</b></div></div>` : '';
+}
 function renderGroups(c){
   const cat = c.cat;
   const t = ENG.tables(cat);
@@ -495,6 +510,7 @@ function renderGroups(c){
     html += champBox('Campeão do Ouro', ms.find(m => m.key === 'MA-OF')) + champBox('Campeão da Prata', ms.find(m => m.key === 'MA-PF')) + champBox('Campeão do Bronze', ms.find(m => m.key === 'MA-BF'));
   } else if(c.slug === 'feminino'){ html += champBox('Campeã', ms.find(m => m.key === 'FA-F')); }
   else if(c.slug === 'vets'){ html += champBox('Campeão', ms.find(m => m.key === 'VE-F')); }
+  else if(c.slug === 'universitario'){ const o = ENG.triangular(cat, 'ouro'), p = ENG.triangular(cat, 'prata'); html += champTeam('Campeão do Ouro', o && o.champion) + champTeam('Campeão da Prata', p && p.champion); }
 
   if(keys.length === 0 || keys.every(k => !t.groups[k].length)) return html + '<p class="empty">Nenhum time cadastrado nessa categoria ainda.</p>';
   const multi = keys.length > 1;
@@ -512,7 +528,19 @@ function renderGroups(c){
     html += '</div>';
   }
 
-  if(nonGroup.length){
+  if(c.slug === 'universitario'){
+    const tri = (k, nome) => {
+      const T = ENG.triangular(cat, k);
+      if(!T) return '';
+      return T.ready ? groupCard(`<small>TAÇA</small>${nome}`, T.rows, T.done > 0)
+        : `<div class="gcard"><h3><small>TAÇA</small>${nome}</h3><p class="empty">Os 3 times entram aqui quando os grupos terminarem.</p></div>`;
+    };
+    html += `<div class="sec"><div class="sechead sm"><h2>Fase final</h2><span class="sub">dois triangulares · os times entram sozinhos</span></div>
+      <p class="gcap">Ouro: 1º de cada grupo e o melhor 2º. Prata: o pior 2º e o 3º de cada grupo.</p>
+      <div class="groups">${tri('ouro', 'Ouro')}${tri('prata', 'Prata')}</div>
+      <div class="stages tri">${stageBlock('ouro', 'Ouro', nonGroup.filter(m => m.fase === 'ouro'))}${stageBlock('prata', 'Prata', nonGroup.filter(m => m.fase === 'prata'))}</div></div>`;
+  }
+  if(nonGroup.length && c.slug !== 'universitario'){
     const pick = f => nonGroup.filter(f);
     let stages = '';
     if(c.slug === 'masculino'){

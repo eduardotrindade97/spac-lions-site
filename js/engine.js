@@ -4,7 +4,8 @@
 //
 // Referências (campos refA/refB de cada jogo):
 //   @rank:N        N-ésimo colocado da categoria (ranking único no Masculino, tabela no Feminino)
-//   @g:G:P         P-ésimo colocado do grupo G (Vets)
+//   @g:G:P         P-ésimo colocado do grupo G (Vets, Universitário)
+//   @seg:1|2       melhor (1) ou pior (2) segundo colocado entre os grupos (Universitário)
 //   @w:CHAVE       vencedor do jogo CHAVE      @l:CHAVE  perdedor do jogo CHAVE
 //   @lo:N          N-ésimo melhor perdedor das oitavas (pelo ranking geral)
 
@@ -21,6 +22,7 @@ export function refLabel(ref, byKey){
   const [k, a, b] = ref.slice(1).split(':');
   if(k === 'rank') return `${a}º do ranking`;
   if(k === 'g') return `${b}º do Grupo ${a}`;
+  if(k === 'seg') return a === '1' ? 'Melhor 2º colocado' : 'Pior 2º colocado';
   if(k === 'lo') return a === '5' ? 'Pior perdedor das oitavas' : `${a}º melhor perdedor das oitavas`;
   if(k === 'w' || k === 'l'){
     const m = byKey && byKey[a];
@@ -141,6 +143,45 @@ export function createEngine(teams, matches, opts){
     return m.scoreA > m.scoreB ? { w:a, l:b } : { w:b, l:a };
   }
 
+  // ---- triangulares da fase final (Universitário): Ouro e Prata, 3 times, todos contra todos ----
+  function triangular(cat, fase){
+    const ck = 'tri' + fase + cat;
+    if(cache[ck] !== undefined) return cache[ck];
+    const gm = matches.filter(m => m.categoria === cat && m.fase === fase);
+    if(!gm.length) return cache[ck] = null;
+    const rows = {};
+    gm.forEach(m => { const sd = sides(m); [sd.A.team, sd.B.team].forEach(t => { if(t && !rows[t.id]) rows[t.id] = { team:t, id:t.id, grupo:fase, j:0, v:0, e:0, d:0, pf:0, pc:0, saldo:0, pts:0 }; }); });
+    let done = 0;
+    const fin = m => m.status === 'encerrado' && m.scoreA != null && m.scoreB != null;
+    gm.forEach(m => {
+      if(!fin(m)) return;
+      const sd = sides(m), a = sd.A.team, b = sd.B.team;
+      if(!a || !b || !rows[a.id] || !rows[b.id]) return;
+      done++;
+      const ra = rows[a.id], rb = rows[b.id];
+      ra.j++; rb.j++;
+      ra.pf += m.scoreA; ra.pc += m.scoreB; rb.pf += m.scoreB; rb.pc += m.scoreA;
+      const s = clampSaldo(m.scoreA - m.scoreB, cat);
+      ra.saldo += s; rb.saldo -= s;
+      if(m.scoreA > m.scoreB){ ra.v++; ra.pts += PTS.v; rb.d++; rb.pts += PTS.d; }
+      else if(m.scoreB > m.scoreA){ rb.v++; rb.pts += PTS.v; ra.d++; ra.pts += PTS.d; }
+      else { ra.e++; rb.e++; ra.pts += PTS.e; rb.pts += PTS.e; }
+    });
+    const h2h = (x, y) => {
+      for(const m of gm){
+        if(!fin(m)) continue;
+        const sd = sides(m), a = sd.A.team, b = sd.B.team;
+        if(!a || !b) continue;
+        if(a.id === x.id && b.id === y.id) return Math.sign(m.scoreA - m.scoreB);
+        if(a.id === y.id && b.id === x.id) return Math.sign(m.scoreB - m.scoreA);
+      }
+      return 0;
+    };
+    const list = settle(Object.values(rows), tables(cat).base, h2h);
+    const complete = done === gm.length;
+    return cache[ck] = { fase, rows:list, total:gm.length, done, complete, ready:list.length === 3, champion: complete && list.length ? list[0].team : null };
+  }
+
   function oitavasLosers(cat){
     const oit = matches.filter(m => m.categoria === cat && m.fase === 'oitavas');
     if(oit.length === 0) return null;
@@ -165,6 +206,15 @@ export function createEngine(teams, matches, opts){
       if(!t.complete) return null;
       const r = t.groups[a] && t.groups[a][parseInt(b, 10) - 1];
       return r ? r.team : null;
+    }
+    if(k === 'seg'){
+      // melhor/pior 2º colocado entre os grupos: pontos, saldo, pontos marcados e, por fim, a ordem do sorteio
+      const t = tables(cat);
+      if(!t.complete) return null;
+      const sec = Object.values(t.groups).map(l => l[1]).filter(Boolean).map(r => ({ ...r }));
+      if(sec.length < 2) return null;
+      const L = settle(sec, t.base, null);
+      return (a === '1' ? L[0] : L[L.length - 1]).team;
     }
     if(k === 'w' || k === 'l'){
       const r = result(byKey[a]);
@@ -248,7 +298,7 @@ export function createEngine(teams, matches, opts){
     return { A, B, wins:w, decided, winner: decided ? (w.a >= 2 ? A : B) : null, games: gm };
   }
 
-  return { tables, ranking, side, sides, series, resolve, direct, byKey };
+  return { tables, ranking, triangular, side, sides, series, resolve, direct, byKey };
 }
 
 // Horários do cronograma oficial valem para jogos que ainda não começaram e não foram editados à mão.

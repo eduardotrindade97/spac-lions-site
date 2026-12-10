@@ -79,9 +79,10 @@ function crest(t){
 }
 let SEED = null, SCHED = null;
 function rebuild(){
-  const teams = TEAMS.map(t => ({ ...t }));
-  const draw = {};
   const gr = (SCHED && SCHED.groups) || {};
+  const gof = (cat, name) => { const g = gr[cat]; if(!g) return null; for(const k in g) if(g[k].includes(name)) return k; return null; };
+  const teams = TEAMS.map(t => ({ ...t, grupo: gof(t.categoria, t.name) || t.grupo }));   // o cronograma oficial manda no grupo
+  const draw = {};
   Object.keys(gr).forEach(cat => Object.keys(gr[cat]).forEach((g, gi) => gr[cat][g].forEach((n, pi) => { draw[cat + '|' + n] = pi * 100 + gi; })));
   ENG = createEngine(teams, MATCHES.map(m => ({ ...m, cond:false, refA:m.refA || null, refB:m.refB || null })), { draw });
 }
@@ -250,6 +251,12 @@ function vTabelas(){
     rank = `<div class="card gcard"><div class="ch"><b>Ranking único</b><span class="mut">${t.complete ? 'definido' : 'parcial'}</span></div>
       <div class="lg"><i class="o"></i>Ouro direto (1º–3º)<i class="p"></i>Oitavas (4º–13º)<i class="s"></i>Shield (14º–16º)</div><table class="gt">${head(true)}${r.list.map((x, i) => row(x, i, x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['shd', 'Shield'])).join('')}</table></div>`;
   }
+  let tri = '';
+  ['ouro', 'prata'].forEach(k => {
+    const T = ENG.triangular(cat, k); if(!T) return;
+    tri += `<div class="card gcard"><div class="ch"><b>Taça ${k === 'ouro' ? 'Ouro' : 'Prata'}</b><span class="mut">${T.ready ? `${T.done} de ${T.total} jogos` : 'aguardando os grupos'}</span></div>
+      ${T.ready ? `<table class="gt">${head(false)}${T.rows.map((r, i) => row(r, i, null)).join('')}</table>` : '<p class="mut" style="padding:0 16px 14px">Os 3 times entram aqui quando os grupos terminarem.</p>'}</div>`;
+  });
   const ko = MATCHES.filter(m => m.categoria === cat && m.fase !== 'grupo' && !m.cond).sort(byTime);
   const secs = {};
   ko.forEach(m => { const r = m.rotulo || ''; const k = r.includes(' · ') ? r.split(' · ')[0] : 'Fase final'; (secs[k] = secs[k] || []).push(m); });
@@ -260,7 +267,7 @@ function vTabelas(){
   const koHtml = Object.keys(secs).map(k => `<div class="card gcard"><div class="ch"><b>${esc(k)}</b></div><div class="krs">${secs[k].map(kr).join('')}</div></div>`).join('');
   return `<div class="chips scroll">${CATS.map(c => `<button class="chip sm${ui.tcat === c ? ' on' : ''}" data-tabcat="${esc(c)}">${esc(CAT_SHORT[c] || c)}</button>`).join('')}</div>
     <p class="sumline"><b>${t.done}</b> de <b>${t.total}</b> jogos de grupo encerrados · saldo máx. ±${saldoMax(cat)} por jogo</p>
-    ${rank}${cards}${koHtml ? `<h2 class="sh">Mata-mata e fase final</h2>${koHtml}` : ''}
+    ${rank}${cards}${tri}${koHtml ? `<h2 class="sh">Mata-mata e fase final</h2>${koHtml}` : ''}
     <p class="mut">Tudo se calcula sozinho pelos placares. Toque num jogo para abrir.</p>`;
 }
 
@@ -553,11 +560,12 @@ function vAjustes(){
   const haveT = SEED ? SEED.filter(t => TEAMS.some(x => x.categoria === t.categoria && norm(ALIAS[norm(x.name)] || x.name) === norm(t.name))).length : TEAMS.length;
   const haveM = SCHED ? SCHED.matches.filter(m => MATCHES.some(x => x.key === m.key)).length : MATCHES.length;
   const stale = SCHED ? SCHED.matches.filter(m => { const ex = RAWM.find(x => x.key === m.key); return ex && ex.status === 'agendado' && !ex.startedAt && !ex.horarioEditado && (ex.horario !== m.horario || normCampo(ex.campo) !== m.campo || ex.data !== m.data || ex.rotulo !== m.rotulo || !!ex.cond !== !!m.cond); }).length : 0;
-  const ready = haveT >= nTeams && haveM >= nMatches && !stale;
+  const old = SCHED ? RAWM.filter(ex => ex.key && !SCHED.matches.some(m => m.key === ex.key) && ex.status === 'agendado' && !ex.startedAt && ex.scoreA == null && ex.scoreB == null).length : 0;
+  const ready = haveT >= nTeams && haveM >= nMatches && !stale && !old;
   return `<div class="card setup"><div class="ch"><b>Preparar o torneio</b><em class="chip-s${ready ? ' ok' : ''}">${ready ? 'Pronto' : 'Falta fazer'}</em></div>
     <p class="mut">Um toque deixa tudo igual ao cronograma oficial: corrige os times, cria os jogos que faltam e atualiza horários, campos e nomes. Pode tocar de novo sem medo: nada é duplicado.</p>
     <button class="big-btn go" id="syncAll">${ready ? 'Sincronizar de novo' : 'Sincronizar tudo'}</button>
-    ${stale ? `<p class="mut">${stale} jogo(s) com horário desatualizado no banco.</p>` : ''}
+    ${stale ? `<p class="mut">${stale} jogo(s) com horário desatualizado no banco.</p>` : ''}${old ? `<p class="mut">${old} jogo(s) antigo(s) no banco, que saíram do cronograma e serão removidos.</p>` : ''}
     <div class="step"><div class="sn">1</div><div class="sb"><b>Times</b><span>${haveT} de ${nTeams} cadastrados${TEAMS.length > nTeams ? ` · ${TEAMS.length} no banco` : ''}</span></div><button class="big-btn sm${haveT >= nTeams ? '' : ' go'}" id="impTeams">${haveT >= nTeams ? 'Corrigir' : 'Importar'}</button></div>
     <div class="step"><div class="sn">2</div><div class="sb"><b>Cronograma</b><span>${haveM} de ${nMatches} jogos criados</span></div><button class="big-btn sm${haveM >= nMatches ? '' : ' go'}" id="impSched"${haveT < nTeams ? ' disabled' : ''}>${haveM >= nMatches ? 'Atualizar horários' : 'Importar'}</button></div>
     <div class="login-msg" id="setupMsg">${esc(ui.setupMsg || '')}</div></div>
@@ -643,7 +651,12 @@ async function importSched(){
       cond:!!m.cond, status:'agendado', scoreA:null, scoreB:null });
     added++;
   }
-  setSetup(`Cronograma: ${added} jogo(s) criado(s), ${upd} horário(s) atualizado(s), ${g} time(s) com grupo definido.`);
+  // jogo antigo que saiu do cronograma oficial e ainda não começou (sem placar) é removido; o que já teve jogo fica
+  let del = 0;
+  for(const ex of RAWM){
+    if(ex.key && !byKey[ex.key] && ex.status === 'agendado' && !ex.startedAt && ex.scoreA == null && ex.scoreB == null){ await deleteDoc(doc(db, 'matches', ex.id)); del++; }
+  }
+  setSetup(`Cronograma: ${added} jogo(s) criado(s), ${upd} horário(s) atualizado(s), ${g} time(s) com grupo definido${del ? `, ${del} jogo(s) antigo(s) removido(s)` : ''}.`);
 }
 
 // ---------- ligações das telas ----------

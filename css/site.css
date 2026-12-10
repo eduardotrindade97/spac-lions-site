@@ -195,6 +195,8 @@ main{padding-block:clamp(28px,5vw,60px) 80px}
 .stage.ouro{--c:var(--gold)}.stage.prata{--c:var(--silver)}.stage.bronze{--c:var(--bronze)}.stage.shield{--c:var(--shield)}.stage.oit{--c:var(--blue)}
 .stages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(18px,3vw,40px)}
 @media(max-width:820px){.stages{grid-template-columns:1fr}}
+.stages.tri{margin-top:26px}.stages.tri .stage{margin-top:0}
+@media(max-width:820px){.stages.tri .stage+.stage{margin-top:30px}}
 .series{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,32px);background:var(--panel);margin-bottom:26px}
 .series .tm{flex-direction:column;text-align:center;font-size:17px;gap:10px}
 .series .crest{width:56px;height:56px;font-size:15px}

@@ -11,9 +11,14 @@ real é um domínio próprio, se e quando você quiser um (R$40–90/ano).
   Mapa, Times, Artilharia, Avisos.
 - **SPAC Lions Kids** (`#/kids`, aba "Kids" no topo): torneio infantil de domingo 13/12 (M7, M9, M11). Conteúdo fixo em `js/kids.js` (horários, regras, textos; não usa Firebase) e ilustrações em `assets/kids/`.
 - **FAQ do torneio** (`#/faq`; atalho na Início e em "Mais"): dúvidas frequentes (chegada, kit, comida e bebida, onde encontrar, jogos, domingo, 3º tempo). Conteúdo fixo em `js/faq.js` (não usa Firebase). Links diretos por assunto: `#/faq/chegada`, `#/faq/kit`, `#/faq/comida`, `#/faq/onde`, `#/faq/jogos`, `#/faq/domingo`, `#/faq/3-tempo`.
-- **Dados do torneio:** `data/tournament.json` (86 jogos, grupos e horários)
+- **Dados do torneio:** `data/tournament.json` (90 jogos, grupos e horários)
   e `js/engine.js`, que monta tabelas, ranking e preenche as chaves
   (oitavas, Ouro, Prata, Bronze, Shield) sozinho conforme os placares.
+  **Universitário (6 times, domingo):** 2 grupos de 3, depois dois
+  triangulares (Ouro: 1º de cada grupo + melhor 2º; Prata: pior 2º + 3º de
+  cada grupo), 4 jogos por time e sem final. As referências `@seg:1` e
+  `@seg:2` são o melhor e o pior 2º colocado; `engine.triangular()` calcula
+  a tabela e o campeão de cada taça.
 - **Horários (telas sólidas, sem filtro):** a subbarra do site tem `#/horarios` (os dois campos lado a lado, Main Ground e Lions Field, jogos que começam com até 10 min de diferença ficam na mesma linha), `#/campo/main` e `#/campo/lions` (um campo, os dois dias). `#/agenda` é a única com filtros (time, categoria, campo, dia) e fica no botão "Filtrar". O botão Agenda do menu, o link da Início e o mapa abrem as telas sólidas.
 - **Painel do organizador:** `admin/index.html` (Central do Organizador: Jogos, Avisos, Elencos e Ajustes; o painel completo antigo continua em `admin/avancado.html`) — uma página separada, com
   login próprio. Só quem você cadastrar como usuário no Firebase consegue

@@ -248,6 +248,14 @@
     "logoUrl": "assets/logos/puc.png"
   },
   {
+    "id": "r40",
+    "name": "IBMEC",
+    "categoria": "Universitário Masculino",
+    "grupo": null,
+    "confirmado": true,
+    "logoUrl": null
+  },
+  {
     "id": "r32",
     "name": "SPAC",
     "categoria": "Juvenil M17",
