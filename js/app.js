@@ -255,19 +255,89 @@ function etaText(m){
   if(min < 2) return 'começando';
   return min < 60 ? `em ${min} min` : `em ${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}`;
 }
+
+// ---------- feed da Início: Ao vivo · Próximos · Resultados, em cartões que deslizam ----------
+let feedSel = null, feedKey = '';
+const FEED_TABS = { live:'Ao vivo', next:'Próximos', done:'Resultados' };
+function feedCard(m, kind){
+  const s = ENG.sides(m), slug = catSlug(m.categoria);
+  const live = m.status === 'ao_vivo', done = m.status === 'encerrado', started = live || done;
+  const d = DELAYS[m.id], late = !started && d && d.delayMin > 0 && d.estimatedTs;
+  const decided = done && m.scoreA != null && m.scoreB != null && m.scoreA !== m.scoreB;
+  const wa = decided ? m.scoreA > m.scoreB : null, wb = decided ? m.scoreB > m.scoreA : null;
+  const eta = kind === 'next' && !late ? etaText(m) : '';
+  const sub = late ? `<span class="late">prev. ${fmtHM(d.estimatedTs)}</span>` : (live && m.startedAt ? `início ${fmtHM(m.startedAt)}` : esc(DAY_NAME[m.data] || ''));
+  const fk = normalizeCampo(m.campo);
+  return `<article class="fc k-${slug}${live ? ' live' : ''}${done ? ' done' : ''}" data-mid="${esc(m.id)}" data-go="#/c/${slug}/jogos">
+    <div class="fc-top"><span class="fc-cat">${esc(catShort(m.categoria))}</span><span class="fc-time">${esc(m.horario || '--:--')}</span></div>
+    <div class="fc-sub">${live ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}<span>${sub}</span>${eta ? `<span class="eta">${eta}</span>` : ''}</div>
+    <div class="fc-teams">${teamLine(s.A, started ? (m.scoreA ?? 0) : null, wa)}${teamLine(s.B, started ? (m.scoreB ?? 0) : null, wb)}</div>
+    <div class="fc-foot"><span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>${m.rotulo ? `<span class="fc-rot">${esc(m.rotulo)}</span>` : ''}${isStream(m) ? tvTag(m) : ''}</div></article>`;
+}
+function renderFeed(){
+  const sec = document.getElementById('feedSec'); if(!sec) return;
+  const lists = {
+    live: MATCHES.filter(m => m.status === 'ao_vivo').sort(byTime),
+    next: MATCHES.filter(m => m.status === 'agendado').sort(byTime).slice(0, 8),
+    done: MATCHES.filter(m => m.status === 'encerrado').sort((x, y) => byTime(y, x)).slice(0, 8)
+  };
+  const avail = Object.keys(lists).filter(k => lists[k].length);
+  sec.style.display = avail.length ? '' : 'none';
+  if(!avail.length) return;
+  const tab = (feedSel && avail.includes(feedSel)) ? feedSel : avail[0];
+  // com jogo ao vivo, o feed sobe para o topo (antes de "Meu time"); senão, fica logo depois
+  const mineEl = document.getElementById('mine'), duoEl = document.getElementById('duoSec'), liveFirst = lists.live.length > 0 && !!mineEl;
+  if(mineEl){
+    // só mexe no DOM se a ordem mudou (mover o elemento zeraria a rolagem do carrossel)
+    if(liveFirst){ if(mineEl.previousElementSibling !== sec) mineEl.before(sec); }
+    else if(mineEl.nextElementSibling !== sec) mineEl.after(sec);
+    const last = liveFirst ? mineEl : sec;
+    if(last.nextElementSibling !== duoEl) last.after(duoEl);
+    sec.classList.toggle('first', liveFirst); mineEl.classList.toggle('first', !liveFirst);
+  }
+  const rail = document.getElementById('feedRail'), tabs = document.getElementById('feedTabs');
+  document.getElementById('feedTitle').textContent = avail.length === 1 ? ({ live:'Ao vivo', next:'Próximos jogos', done:'Resultados' })[tab] : 'Jogos';
+  tabs.style.display = avail.length > 1 ? '' : 'none';
+  tabs.innerHTML = avail.map(k => `<button type="button" role="tab" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}${k === 'live' ? ' lv' : ''}" data-feed="${k}">${k === 'live' ? '<i class="dot live"></i>' : ''}${FEED_TABS[k]}<b>${k === 'live' ? lists.live.length : ''}</b></button>`).join('');
+  const prev = rail.scrollLeft, same = feedKey === tab;
+  const endLabel = tab === 'done' ? 'Todos os jogos' : 'Todos os horários';
+  rail.className = 'feed' + (same ? '' : ' anim');
+  rail.innerHTML = lists[tab].map(m => feedCard(m, tab)).join('') + (tab === 'live' ? '' : `<button type="button" class="fc end" data-go="#/horarios"><span>${endLabel}</span><i>→</i><small>os dois campos lado a lado</small></button>`);
+  rail.scrollLeft = same ? prev : 0;
+  feedKey = tab;
+  feedBar();
+}
+function feedBar(){
+  const rail = document.getElementById('feedRail'), bar = document.getElementById('feedBar'); if(!rail || !bar) return;
+  const sw = rail.scrollWidth, cw = rail.clientWidth;
+  if(sw <= cw + 4){ bar.style.visibility = 'hidden'; return; }
+  bar.style.visibility = '';
+  const i = bar.firstElementChild, w = cw / sw * 100;
+  i.style.width = w + '%'; i.style.left = (rail.scrollLeft / sw * 100) + '%';
+}
+// segundo passo da jornada: os dois campos lado a lado (a tela de Horários)
+function renderDuo(){
+  const sec = document.getElementById('duoSec'); if(!sec) return;
+  const up = MATCHES.filter(m => m.status === 'ao_vivo' || m.status === 'agendado').sort(byTime);
+  sec.style.display = MATCHES.length ? '' : 'none';
+  if(!MATCHES.length) return;
+  const col = f => {
+    const m = up.find(x => normalizeCampo(x.campo) === f), n = f === 'Grand Stand' ? 1 : 2;
+    if(!m) return `<div class="duo-col"><span class="duo-f"><i class="fdot f${n}"></i><span class="duo-fn">${esc(FIELD_NAME[f])}<small>(Campo ${n})</small></span></span><span class="duo-none">Sem jogos pela frente</span></div>`;
+    const s = ENG.sides(m);
+    return `<div class="duo-col k-${catSlug(m.categoria)}"><span class="duo-f"><i class="fdot f${n}"></i><span class="duo-fn">${esc(FIELD_NAME[f])}<small>(Campo ${n})</small></span></span>
+      <span class="duo-k">${m.status === 'ao_vivo' ? 'Ao vivo agora' : 'Próximo'} · ${esc(DAY_NAME[m.data] || '')}</span>
+      <b class="duo-h">${esc(m.horario || '--:--')}</b>
+      <span class="duo-vs">${esc(s.A.label)}<i>×</i>${esc(s.B.label)}</span><span class="duo-c">${esc(catShort(m.categoria))}</span></div>`;
+  };
+  sec.innerHTML = `<button type="button" class="duo" data-go="#/horarios">
+    <span class="duo-head"><span class="duo-t"><b>Horários completos</b><small>Os dois campos lado a lado · sábado e domingo</small></span><i class="duo-arrow">→</i></span>
+    <span class="duo-cols">${FIELDS.map(col).join('')}</span></button>`;
+}
+
 function renderInicio(){
   renderCountdown();
   lagBanner();
-  const live = MATCHES.filter(m => m.status === 'ao_vivo');
-  const sec = document.getElementById('liveSec');
-  sec.style.display = live.length ? '' : 'none';
-  document.getElementById('liveBox').innerHTML = live.map(m => {
-    const s = ENG.sides(m);
-    return `<div class="livecard"><div class="top2"><span class="dot live"></span>${fieldHtml(m.campo)} · ${esc(catShort(m.categoria))}</div>
-      <div class="vs">${sideHtml(s.A)}<div class="sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>${sideHtml(s.B, true)}</div>
-      <div class="meta" style="justify-content:center">${esc(m.rotulo || '')}</div></div>`;
-  }).join('');
-
   const mine = document.getElementById('mine');
   if(mine){
     const cur = getMyTeam(), t = cur ? TEAMS.find(x => x.categoria + '|' + x.name === cur) : null;
@@ -295,14 +365,8 @@ function renderInicio(){
     }
     document.getElementById('mineSel').onclick = () => openTeamSheet({ cur: cur, allLabel: cur ? 'Limpar meu time' : '', onPick: v => { setMyTeam(v); filters.agTeam = null; renderInicio(); } });
   }
-  // próximos jogos: uma lista só, em ordem de horário, com o campo em cada linha
-  const nextAll = MATCHES.filter(m => m.status === 'agendado').sort(byTime), nextList = nextAll.slice(0, 4);
-  document.getElementById('nextList').innerHTML = nextList.map((m, i) => matchRow(m, { cat:true, day:true, lead:i === 0 })).join('') || '<p class="empty small">Nenhum jogo agendado.</p>';
-  document.getElementById('byCampo').innerHTML = nextAll.length ? `<span class="bc-l">Ver os jogos por campo</span>` + FIELDS.map(f => `<button type="button" class="bc" data-go="#/campo/${f === 'Grand Stand' ? 'main' : 'lions'}"><i class="fdot ${f === 'Grand Stand' ? 'f1' : 'f2'}"></i>${esc(FIELD_NAME[f])}<small>(${FIELD_NUM[f]})</small></button>`).join('') : '';
-
-  const done = MATCHES.filter(m => m.status === 'encerrado').sort((a, b) => byTime(b, a)).slice(0, 6);
-  document.getElementById('resSec').style.display = done.length ? '' : 'none';
-  document.getElementById('lastResults').innerHTML = done.map(m => matchRow(m, { cat:true, day:true })).join('');
+  renderFeed();
+  renderDuo();
 
   document.getElementById('catGrid').innerHTML = CATS_UI.map(c => {
     const n = TEAMS.filter(t => t.categoria === c.cat).length;
@@ -786,7 +850,10 @@ function route(){
   updateNow();
 }
 window.addEventListener('hashchange', route);
+{ const fr = document.getElementById('feedRail'); if(fr) fr.addEventListener('scroll', feedBar, { passive:true }); window.addEventListener('resize', feedBar); }
 document.addEventListener('click', e => {
+  const ft = e.target.closest('[data-feed]');
+  if(ft){ feedSel = ft.dataset.feed; renderFeed(); return; }
   const jp = e.target.closest('[data-jump]');
   if(jp){ const el = document.getElementById(jp.dataset.jump); if(el){ const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 120; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hh - 6, behavior:'smooth' }); } return; }
   const tm = e.target.closest('[data-team]');
