@@ -51,7 +51,7 @@ h1 em{font-style:normal;color:var(--gold)}
 .sec.sup{color:var(--gold)}
 .link{background:none;border:0;color:var(--gold);text-decoration:underline;font:inherit;padding:0}
 .rows{display:flex;flex-direction:column;gap:8px}
-.row{display:grid;grid-template-columns:24px 1fr 70px;gap:10px;align-items:center}
+.row{display:grid;grid-template-columns:22px 1fr 62px;gap:8px;align-items:center}
 .row i{font:500 12px var(--body);color:var(--muted);text-align:right;font-style:normal}
 .row input,.fld input{width:100%;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:14px;padding:14px;font:400 16px var(--body)}
 .row input:focus,.fld input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,195,90,.14)}
@@ -86,3 +86,13 @@ h1 em{font-style:normal;color:var(--gold)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;background:#1b2a4a;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;pointer-events:none;transition:.25s;z-index:30}.toast.show{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .cat b{overflow-wrap:anywhere}.cat.long b{font-size:17px;letter-spacing:0}
+
+.pasterow{margin:2px 0 10px}
+.pastebox{margin:0 0 14px;padding:14px;border:1px dashed var(--line);border-radius:16px;background:rgba(255,255,255,.02)}
+.pastebox textarea{width:100%;min-height:170px;resize:vertical;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:14px;padding:14px;font:400 16px/1.45 var(--body)}
+.pastebox textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,195,90,.14)}
+.pastebox .hint{margin:8px 0 12px;font-size:12.5px;color:var(--muted)}
+.okmsg{margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1px solid rgba(242,195,90,.35);background:rgba(242,195,90,.08);color:var(--ink);font-size:14px;line-height:1.45}
+.okmsg.bad{border-color:rgba(240,110,110,.5);background:rgba(240,110,110,.1)}
+.okmsg small{color:var(--muted)}
+.ck i{width:auto;min-width:30px}

@@ -31,6 +31,25 @@ const saveDraft = (id, d) => { try{ localStorage.setItem(draftKey(id), JSON.stri
 const clearDraft = id => { try{ localStorage.removeItem(draftKey(id)); }catch(e){} };
 
 function parseAtl(raw){ const m = String(raw || '').trim().match(/^(.*?)\s*(?:[—–-]|#)\s*(\d{1,3})\s*$/); return m ? { name:m[1].trim(), number:m[2] } : { name:String(raw || '').trim(), number:'' }; }
+// lista colada do WhatsApp: uma linha por atleta, número no fim ("Nome (APELIDO) - 44"); linhas com "+" no começo são suplentes
+function parseList(raw){
+  const out = { tit:[], sup:[], skipped:[] };
+  String(raw || '').replace(/[\u200b-\u200f\u2060\ufeff]/g, '').split(/\r?\n/).forEach(line => {
+    let s = line.replace(/\u00a0/g, ' ').trim(); if(!s) return;
+    let isSup = false; const m = s.match(/^\+\s*\d*\s*[:.)\-–—]?\s*(.*)$/);
+    if(m){ isSup = true; s = m[1]; }
+    s = s.replace(/\*([^*]+)\*/g, '($1)').replace(/[*_~]/g, '').replace(/\s+/g, ' ').trim();
+    const trail = x => { const t = x.match(/^(.*\D)\s*[—–\-#:]?\s*(\d{1,3})\s*$/); return t && /[A-Za-zÀ-ÿ]/.test(t[1]) ? { name:t[1], num:t[2] } : null; };
+    const lead = x => { const t = x.match(/^(\d{1,3})\s*[—–\-.):]\s*(.*[A-Za-zÀ-ÿ].*)$/); return t ? { name:t[2], num:t[1] } : null; };
+    // "1. Nome - 10": o 1 é só a ordem da lista; "13. Nome" (sem número no fim): o 13 é a camisa
+    const r = trail(s.replace(/^\d{1,2}\s*[.)]\s+/, '')) || trail(s) || lead(s);
+    let name = r ? r.name : '', num = r ? r.num : '';
+    name = name.replace(/[\s\-–—#:,;]+$/, '').replace(/\s*n[º°]\.?$/i, '').replace(/[\s\-–—#:,;]+$/, '').trim();
+    if(!name || !num){ out.skipped.push(line.trim()); return; }
+    (isSup ? out.sup : out.tit).push({ name, number:String(parseInt(num, 10)) });
+  });
+  return out;
+}
 const normAtl = a => typeof a === 'string' ? parseAtl(a) : { name:a.name || '', number:String(a.number || ''), ...(a.suplente ? { suplente:true } : {}) };
 const sameTeamDoc = (s, t) => s.teamId === t.id || (s.categoria === t.categoria && nrm(s.teamName || '') === nrm(t.name));
 const elencoOf = t => { const l = SUMULAS.filter(s => sameTeamDoc(s, t) && (s.tipo === 'elenco' || (!s.tipo && s.status === 'aprovada'))).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)); return l[0] ? { ...l[0], atletas:(l[0].atletas || []).map(normAtl) } : null; };
@@ -111,10 +130,13 @@ function viewForm(app, team){
   const rows = !cfg.sup ? pad(dr && dr.rows ? dr.rows : (el ? el.atletas : []), nT)   // sem bloco de suplentes: todos os atletas (inclusive suplentes de envios antigos) na mesma lista
     : dr && dr.rows ? [...pad(dr.rows.slice(0, oldN), nT), ...pad(dr.rows.slice(oldN), cfg.sup)]
     : [...pad(el ? el.atletas.filter(a => !a.suplente) : [], nT), ...pad(el ? el.atletas.filter(a => a.suplente) : [], cfg.sup)];
-  const rowH = (r, i, sup) => `<div class="row${sup ? ' sup' : ''}${S.errF.includes(i) ? ' bad' : ''}"><i>${i + 1}</i><input class="sn" placeholder="${sup ? 'Nome do suplente' : 'Nome do jogador'}" value="${esc(r.name)}" autocomplete="off" autocapitalize="words"${!sup && lock ? ' readonly' : ''}><input class="sj n" inputmode="numeric" maxlength="2" placeholder="Nº" value="${esc(r.number)}"${!sup && lock ? ' readonly' : ''}></div>`;
+  const rowH = (r, i, sup) => `<div class="row${sup ? ' sup' : ''}${S.errF.includes(i) ? ' bad' : ''}"><i>${i + 1}</i><input class="sn" placeholder="${sup ? 'Nome do suplente' : 'Nome do jogador'}" value="${esc(r.name)}" autocomplete="off" autocapitalize="words"${!sup && lock ? ' readonly' : ''}><input class="sj n" inputmode="numeric" maxlength="3" placeholder="Nº" value="${esc(r.number)}"${!sup && lock ? ' readonly' : ''}></div>`;
   app.innerHTML = `<div class="view">${head(team)}
     ${el ? `<div class="tabs"><button class="on">Elenco</button><button data-tab="jogo">Escalar o jogo</button></div>` : '<p class="eyebrow">3 · Cadastre o elenco</p>'}
     <div class="progress"><span><b id="pc">0</b> ${cfg.flex ? 'atletas · máximo ' + nT : 'de ' + nT + ' inscritos'}</span><span id="pm"></span></div><div class="pbar"><i id="pb"></i></div>
+    ${lock ? '' : `<div class="pasterow"><button type="button" class="link" id="paste">Colar lista do WhatsApp</button></div>
+    <div class="pastebox" id="pbox" hidden><textarea id="ptxt" rows="9" spellcheck="false" placeholder="Matheus Pires - 44&#10;Lucca Pistori (ARNOLD) - 15&#10;…&#10;+1: Pedro Manzini - 421"></textarea><p class="hint">Cole a lista, um atleta por linha, com o número no fim. Linhas que começam com + entram como suplentes.</p><button type="button" class="btn" id="pgo">Preencher o formulário</button><button type="button" class="btn ghost" id="pcx">Cancelar</button></div>
+    <div class="okmsg" id="pnote" hidden></div>`}
     <div class="sec"><b>${cfg.flex ? 'Atletas' : 'Inscritos'}</b><span>${cfg.flex ? 'até ' + nT : nT + ' atletas'}${lock ? ' · <button class="link" id="unl">' + (cfg.flex ? 'editar elenco' : 'editar inscritos') + '</button>' : ''}</span></div>
     <div class="rows${lock ? ' lock' : ''}">${rows.slice(0, nT).map((r, i) => rowH(r, i, false)).join('')}</div>
     ${cfg.sup ? `<div class="sec sup"><b>Suplentes</b><span>${cfg.sup} vagas · livres para troca</span></div>
@@ -128,8 +150,29 @@ function viewForm(app, team){
   const upd = () => { const n = names.slice(0, nT).filter((x, i) => x.value.trim() && nums[i].value.trim()).length; $('pc').textContent = n; $('pb').style.width = Math.min(100, Math.round(n / (cfg.flex ? cfg.game : nT) * 100)) + '%'; $('pm').textContent = n >= minOf(cfg) ? '✓ mínimo atingido' : 'faltam ' + (minOf(cfg) - n) + ' para o mínimo'; };
   const draft = () => saveDraft(team.id, { nT, rows:names.map((x, i) => ({ name:x.value, number:nums[i].value })), resp:$('resp').value, tel:$('tel').value });
   app.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { upd(); draft(); }));
-  nums.forEach(n => n.addEventListener('input', () => { n.value = n.value.replace(/\D/g, '').slice(0, 2); }));
+  nums.forEach(n => n.addEventListener('input', () => { n.value = n.value.replace(/\D/g, '').slice(0, 3); }));
   upd();
+  const pb = $('paste');
+  if(pb){
+    const note = (html, bad) => { const n = $('pnote'); n.className = 'okmsg' + (bad ? ' bad' : ''); n.innerHTML = html; n.hidden = false; n.scrollIntoView({ block:'center', behavior:'smooth' }); };
+    pb.onclick = () => { $('pbox').hidden = false; pb.hidden = true; $('ptxt').focus(); };
+    $('pcx').onclick = () => { $('pbox').hidden = true; pb.hidden = false; };
+    $('pgo').onclick = () => {
+      const r = parseList($('ptxt').value), nS = cfg.sup; let tit = r.tit.slice(), sup = r.sup.slice(), drop = 0;
+      if(!nS){ tit = tit.concat(sup); sup = []; }                                            // categoria sem bloco de suplentes: lista única
+      else if(!sup.length && tit.length > nT){ sup = tit.slice(nT); tit = tit.slice(0, nT); }  // sobrou além dos inscritos: vai para os suplentes
+      if(tit.length > nT){ drop += tit.length - nT; tit = tit.slice(0, nT); }
+      if(sup.length > nS){ drop += sup.length - nS; sup = sup.slice(0, nS); }
+      if(!tit.length && !sup.length){ $('pbox').hidden = false; pb.hidden = true; return note('Não encontrei nenhum atleta. Use uma linha por atleta, com o número no fim, por exemplo: João Silva - 10', true); }
+      const blank = { name:'', number:'' }, all = [...tit, ...Array(nT - tit.length).fill(blank), ...sup, ...Array(nS - sup.length).fill(blank)];
+      names.forEach((n, i) => { n.value = all[i].name; nums[i].value = all[i].number; });
+      upd(); draft(); $('pbox').hidden = true; pb.hidden = false;
+      let msg = `✓ Lista preenchida: <b>${tit.length}</b> ${cfg.flex ? 'atletas' : 'inscritos'}${nS ? ` + <b>${sup.length}</b> suplente${sup.length === 1 ? '' : 's'}` : ''}. Confira os nomes e toque em “${el ? 'Atualizar elenco' : 'Enviar elenco'}”.`;
+      if(r.skipped.length) msg += `<br><small>Ignorei ${r.skipped.length === 1 ? 'a linha sem número' : r.skipped.length + ' linhas sem número'}: ${r.skipped.slice(0, 3).map(x => '“' + esc(x) + '”').join(', ')}${r.skipped.length > 3 ? '…' : ''}</small>`;
+      if(drop) msg += `<br><small>${drop} atleta${drop === 1 ? '' : 's'} a mais não couberam (limite de ${nT}${nS ? ' + ' + nS + ' suplentes' : ''}).</small>`;
+      note(msg, false);
+    };
+  }
   const tb = app.querySelector('[data-tab]'); if(tb) tb.onclick = () => go({ tab:'jogo', gameKey:null, sel:null });
   const unl = $('unl'); if(unl) unl.onclick = () => { S.editAll = true; render(true); };
   $('send').onclick = async () => {
