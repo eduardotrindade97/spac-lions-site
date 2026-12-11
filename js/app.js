@@ -452,50 +452,74 @@ function phaseLabel(r){
   return '';
 }
 function saveAgendaJpeg(){
-  const rows = agendaRowsFlat(), S = 2, PAD = 48, RH = 34;
-  // largura calculada pelo texto mais longo, para nada ficar cortado
-  const mx = document.createElement('canvas').getContext('2d'); mx.font = '400 15px Helvetica, Arial, sans-serif';
-  const colT = PAD + 390 + 190;
-  const W = Math.max(980, Math.ceil(colT + Math.max(...rows.map(r => mx.measureText(r[5] + '  x  ' + r[6] + (r[7] ? '   ' + r[7] : '')).width)) + PAD));
-  const days = ['Sábado 12/12', 'Domingo 13/12'];
-  let H = PAD + 70 + 34;
-  days.forEach(d => { H += 64 + rows.filter(r => r[0] === d).length * RH + 28; });
-  H += PAD;
-  const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
-  const x = c.getContext('2d'); x.scale(S, S);
-  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H); x.textBaseline = 'middle';
+  const rows = agendaRowsFlat(); if(!rows.length) return;
   const F = 'Helvetica, Arial, sans-serif';
-  x.fillStyle = '#111'; x.font = '700 28px ' + F; x.fillText('SPAC Lions SVNS 2026 · Agenda completa', PAD, PAD + 14);
-  x.fillStyle = '#777'; x.font = '400 14px ' + F; x.fillText('Horários previstos. Atualizações em tempo real no site.', PAD, PAD + 46);
-  // legenda das cores
-  let lx = PAD; const ly = PAD + 70;
-  x.font = '400 12px ' + F;
-  Object.keys(CAT_TINT).forEach(k => { if(!rows.some(r => r[3] === k)) return; x.fillStyle = CAT_TINT[k]; x.fillRect(lx, ly - 7, 14, 14); x.fillStyle = '#444'; x.fillText(k, lx + 20, ly); lx += 20 + x.measureText(k).width + 18; });
-  let y = PAD + 70 + 34;
-  const col = [PAD, PAD + 90, PAD + 240, PAD + 390, PAD + 580];
-  days.forEach(d => {
-    const list = rows.filter(r => r[0] === d);
-    y += 30; x.fillStyle = '#111'; x.font = '700 20px ' + F; x.fillText(d.toUpperCase(), PAD, y);
-    y += 22; x.fillStyle = '#111'; x.fillRect(PAD, y, W - PAD * 2, 2); y += 18;
-    list.forEach((r, i) => {
-      x.fillStyle = CAT_TINT[r[3]] || '#f4f4f4'; x.fillRect(PAD - 8, y - RH / 2 + 1, W - PAD * 2 + 16, RH - 2);
-      x.fillStyle = '#111'; x.font = '700 16px ' + F; x.fillText(r[1], col[0], y);
-      x.fillStyle = '#444'; x.font = '400 14px ' + F; x.fillText(r[2], col[1], y);
-      if(r[9]){ const wd = x.measureText(r[2] + ' ').width; x.fillStyle = '#777'; x.font = '400 10px ' + F; x.fillText('(' + r[9] + ')', col[1] + wd, y + 1); }
-      x.fillStyle = '#333'; x.font = '500 13px ' + F; x.fillText(r[3], col[2], y);
-      x.fillStyle = '#111'; x.font = '400 15px ' + F;
-      const placar = r[7] ? '   ' + r[7] : '';
-      const ph = phaseLabel(r[4]);
-      if(ph){ x.fillStyle = '#111'; x.font = '700 13px ' + F; x.fillText(ph, col[3], y); }
-      x.fillStyle = '#111'; x.font = '400 15px ' + F;
-      x.fillText(r[5] + '  x  ' + r[6] + placar, col[4], y);
-      y += RH;
+  const PW = 595, M = 28, GAP = 14, CW = (PW - 2 * M - GAP) / 2, TW = 36, BASE = 30, EXTRA = 13;
+  const LONG = { M17:'Juvenil M17', F15:'Juvenil F15', M13:'Juvenil M13' }, lg = k => LONG[k] || k;
+  const days = ['Sábado 12/12', 'Domingo 13/12'], fields = [['Main Ground', 'Campo 1'], ['Lions Field', 'Campo 2']];
+  const ms = document.createElement('canvas').getContext('2d');
+  const wd = (t, font) => { ms.font = font; return ms.measureText(t).width; };
+  // um jogo = uma linha; confronto quebra em 2 linhas só se não couber, nada é cortado
+  const mk = r => {
+    const sw = r[7] ? wd(r[7], '700 9px ' + F) + 12 : 0, maxw = CW - TW - 14 - sw, t = r[5] + '  x  ' + r[6];
+    let ls = [r[5], 'x  ' + r[6]], sz = 8.6;
+    for(const s of [9, 8.6, 8.2, 7.8]) if(wd(t, '400 ' + s + 'px ' + F) <= maxw){ ls = [t]; sz = s; break; }
+    return { r, ls, sz, h: BASE + (ls.length > 1 ? EXTRA : 0) };
+  };
+  const blocks = days.map(d => {
+    const L = rows.filter(r => r[0] === d);
+    const cols = fields.map(([fn, fc]) => { const lst = L.filter(r => r[2] === fn).map(mk); return { fn, fc, lst, ht: lst.reduce((s, o) => s + o.h, 0) }; });
+    return { d, n: L.length, cols, ht: Math.max(...cols.map(c => c.ht)) };
+  }).filter(b => b.n);
+  const cats = Object.keys(CAT_TINT).filter(k => rows.some(r => r[3] === k));
+  const HEAD = 62, FOOT = 46;
+  const H = Math.ceil(M + HEAD + blocks.reduce((s, b) => s + 82 + b.ht, 0) + FOOT);
+  const S = Math.min(3, Math.sqrt(14e6 / (PW * H)));
+  const c = document.createElement('canvas'); c.width = Math.round(PW * S); c.height = Math.round(H * S);
+  const x = c.getContext('2d'); x.scale(S, S); x.textBaseline = 'alphabetic';
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, PW, H);
+  const txt = (t, px, y, font, color, al) => { x.font = font; x.fillStyle = color; x.textAlign = al || 'left'; x.fillText(t, px, y); x.textAlign = 'left'; };
+  // cabeçalho + legenda
+  let y = M + 22;
+  txt('SPAC Lions SVNS 2026', M, y, '700 22px ' + F, '#111');
+  txt('Tabela de jogos', PW - M, y, '400 10px ' + F, '#777', 'right');
+  y += 24; let lx = M;
+  cats.forEach(k => { x.fillStyle = CAT_TINT[k]; x.fillRect(lx, y - 8.7, 11, 11); txt(lg(k), lx + 15, y, '400 8.2px ' + F, '#444'); lx += 15 + wd(lg(k), '400 8.2px ' + F) + 14; });
+  y = M + HEAD;
+  blocks.forEach(b => {
+    x.fillStyle = '#111'; x.fillRect(M, y, PW - 2 * M, 1.6);
+    const dt = b.d.toUpperCase(); txt(dt, M, y + 26, '700 17px ' + F, '#111');
+    txt(b.n + ' jogos · 2 campos', M + wd(dt, '700 17px ' + F) + 10, y + 25.5, '400 9px ' + F, '#777');
+    b.cols.forEach((col, ci) => {
+      const x0 = M + ci * (CW + GAP), hy = y + 50;
+      txt(col.fn.toUpperCase(), x0, hy, '700 12.5px ' + F, '#111');
+      txt('(' + col.fc + ')', x0 + wd(col.fn.toUpperCase(), '700 12.5px ' + F) + 6, hy, '400 8px ' + F, '#8d8d8d');
+      txt(col.lst.length + ' jogos', x0 + CW, hy, '400 8.2px ' + F, '#777', 'right');
+      x.fillStyle = '#111'; x.fillRect(x0, y + 56, CW, 1);
+      let ry = y + 60;
+      col.lst.forEach(o => {
+        const r = o.r, tx = x0 + TW + 8;
+        x.fillStyle = CAT_TINT[r[3]] || '#f4f4f4'; x.fillRect(x0, ry + 1.5, CW, o.h - 3);
+        txt(r[1], x0 + 6, ry + o.h / 2 + 4, '700 11px ' + F, '#111');
+        const cat = lg(r[3]); txt(cat, tx, ry + 11, '400 7.4px ' + F, '#444');
+        const ph = phaseLabel(r[4]);
+        if(ph){
+          const px0 = tx + wd(cat, '400 7.4px ' + F) + 3, room = x0 + CW - 6 - px0; let ps = 7.8;
+          while(ps > 6.2 && wd('· ' + ph, '700 ' + ps + 'px ' + F) > room) ps -= 0.2;
+          txt('· ' + ph, px0, ry + 11, '700 ' + ps + 'px ' + F, '#111');
+        }
+        o.ls.forEach((ln, i) => txt(ln, tx, ry + 22.5 + i * 10.5, '400 ' + o.sz + 'px ' + F, '#111'));
+        if(r[7]) txt(r[7], x0 + CW - 8, ry + 22.5, '700 9px ' + F, r[8] === 'Ao vivo' ? '#c0392b' : '#111', 'right');
+        ry += o.h;
+      });
     });
-    y += 10;
+    y += 82 + b.ht;
   });
+  txt('Horários previstos (jogos de 20 min; Vets 25 min). Nos mata-matas, os times são definidos conforme os resultados.', M, H - 26, '400 7.6px ' + F, '#777');
+  txt('Horários e placares atualizados em tempo real: spac-lions-site.vercel.app', M, H - 14, '400 7.6px ' + F, '#777');
   c.toBlob(b => {
     const url = URL.createObjectURL(b);
-    const l = document.createElement('a'); l.href = url; l.download = 'SPAC-Lions-SVNS-2026-agenda-completa.jpg';
+    const l = document.createElement('a'); l.href = url; l.download = 'SPAC-Lions-SVNS-2026-tabela-de-jogos.jpg';
     document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
   }, 'image/jpeg', 0.92);
 }
