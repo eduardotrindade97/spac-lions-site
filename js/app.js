@@ -238,7 +238,7 @@ function renderCountdown(){
   const el = document.getElementById('countRow');
   if(diff <= 0){ el.innerHTML = '<div><b>Hoje</b><span>é dia de rugby</span></div>'; return; }
   const days = Math.floor(diff / 86400000), hrs = Math.floor((diff % 86400000) / 3600000);
-  el.innerHTML = `<div><b>${days}</b><span>dias</span></div><div><b>${hrs}</b><span>horas</span></div>`;
+  el.innerHTML = `<div><b>${days}</b><span>${days === 1 ? 'dia' : 'dias'}</span></div><div><b>${hrs}</b><span>${hrs === 1 ? 'hora' : 'horas'}</span></div>`;
 }
 function lagBanner(){
   const el = document.getElementById('lagBox'); if(!el) return;
@@ -295,12 +295,10 @@ function renderInicio(){
     }
     document.getElementById('mineSel').onclick = () => openTeamSheet({ cur: cur, allLabel: cur ? 'Limpar meu time' : '', onPick: v => { setMyTeam(v); filters.agTeam = null; renderInicio(); } });
   }
-  document.getElementById('nextFields').innerHTML = FIELDS.map(f => {
-    const all = MATCHES.filter(m => normalizeCampo(m.campo) === f && m.status === 'agendado').sort(byTime), list = all.slice(0, 4);
-    return `<div class="fcol"><div class="fhead"><h3><i class="fdot ${f === 'Grand Stand' ? 'f1' : 'f2'}"></i>${esc(FIELD_NAME[f])} <small class="cn">(${FIELD_NUM[f]})</small></h3><span>${f === 'Grand Stand' ? 'transmissão no domingo' : ''}</span></div>
-      <div class="mlist">${list.map((m, i) => matchRow(m, { cat:true, day:true, field:false, lead:i === 0 })).join('') || '<p class="empty small">Nenhum jogo agendado.</p>'}</div>
-      ${all.length > 4 ? `<button class="linkbtn more" data-go="#/campo/${f === 'Grand Stand' ? 'main' : 'lions'}">Todos os jogos do ${esc(FIELD_NAME[f])} →</button>` : ''}</div>`;
-  }).join('');
+  // próximos jogos: uma lista só, em ordem de horário, com o campo em cada linha
+  const nextAll = MATCHES.filter(m => m.status === 'agendado').sort(byTime), nextList = nextAll.slice(0, 4);
+  document.getElementById('nextList').innerHTML = nextList.map((m, i) => matchRow(m, { cat:true, day:true, lead:i === 0 })).join('') || '<p class="empty small">Nenhum jogo agendado.</p>';
+  document.getElementById('byCampo').innerHTML = nextAll.length ? `<span class="bc-l">Ver os jogos por campo</span>` + FIELDS.map(f => `<button type="button" class="bc" data-go="#/campo/${f === 'Grand Stand' ? 'main' : 'lions'}"><i class="fdot ${f === 'Grand Stand' ? 'f1' : 'f2'}"></i>${esc(FIELD_NAME[f])}<small>(${FIELD_NUM[f]})</small></button>`).join('') : '';
 
   const done = MATCHES.filter(m => m.status === 'encerrado').sort((a, b) => byTime(b, a)).slice(0, 6);
   document.getElementById('resSec').style.display = done.length ? '' : 'none';

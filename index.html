@@ -63,19 +63,27 @@
       <div class="liveBox" id="liveBox"></div>
     </div>
     <div class="sec first" id="mine"></div>
-    <div class="sec">
-      <div class="sechead sm"><h2>Próximos jogos</h2><button class="linkbtn" data-go="#/horarios">Agenda completa →</button></div>
-      <div class="fields" id="nextFields"></div>
+    <div class="sec" id="nextSec">
+      <div class="sechead sm"><h2>Próximos jogos</h2><button class="linkbtn" data-go="#/horarios" aria-label="Ver todos os horários">Ver tudo →</button></div>
+      <div class="mlist" id="nextList"></div>
+      <div class="bycampo" id="byCampo"></div>
     </div>
     <div class="sec" id="resSec" style="display:none">
       <div class="sechead sm"><h2>Últimos resultados</h2></div>
       <div class="mlist" id="lastResults"></div>
     </div>
     <div class="sec">
-      <div class="sechead sm"><h2>Categorias</h2><span class="sub">grupos · jogos · regulamento</span></div>
+      <div class="sechead sm"><h2>Categorias</h2><span class="sub opt">grupos · jogos · regulamento</span></div>
       <div class="catgrid" id="catGrid"></div>
-      <button class="kidsbar" data-go="#/kids/jogos"><span class="kb-t"><b>SPAC Lions Kids</b><small>Domingo 13/12 · M7 · M9 · M11 · inscrição gratuita</small></span><span class="kb-a" aria-hidden="true">→</span></button>
-      <button class="kidsbar faqbar" data-go="#/faq"><span class="kb-t"><b>FAQ do torneio</b><small>Chegada, estacionamento, kit, regras do clube e 3º tempo</small></span><span class="kb-a" aria-hidden="true">→</span></button>
+    </div>
+    <div class="sec">
+      <div class="sechead sm"><h2>Para o dia</h2><span class="sub">tudo em um toque</span></div>
+      <div class="tiles" id="tiles">
+        <button class="tile" data-go="#/mapa"><svg class="ico"><use href="#i-pin"/></svg><b>Mapa do clube</b><small>Onde fica cada campo</small></button>
+        <button class="tile" data-go="#/faq"><svg class="ico"><use href="#i-help"/></svg><b>FAQ</b><small>Chegada, kit e 3º tempo</small></button>
+        <button class="tile" data-go="#/artilharia"><svg class="ico"><use href="#i-target"/></svg><b>Artilharia</b><small>Maiores pontuadores</small></button>
+        <button class="tile gold" data-go="#/kids/jogos"><svg class="ico"><use href="#i-star"/></svg><b>SPAC Lions Kids</b><small>Domingo · inscrição gratuita</small></button>
+      </div>
     </div>
   </section>
 

@@ -1114,3 +1114,29 @@ body.bnav-hide .totop{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 @keyframes fsIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media(max-width:380px){.faq-quick{gap:8px}.fq{padding:12px 11px}.fq b{font-size:1.4rem}.fs summary{gap:12px;padding:12px 13px}.fs-b{padding:0 13px 14px}}
 @media(prefers-reduced-motion:reduce){.fs-b{animation:none}.fs-c{transition:none}}
+
+/* ===== Início simplificada: próximos jogos em uma lista, "ver por campo", categorias e atalhos ===== */
+.bycampo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.bycampo .bc-l{grid-column:1/-1;font:500 10.5px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.bycampo .bc{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:500 13px var(--body);white-space:nowrap;transition:border-color .2s var(--ease),transform .15s var(--ease)}
+.bycampo .bc small{font-size:10.5px;color:var(--muted)}
+.bycampo .bc:active{transform:scale(.97)}
+.bycampo .bc .fdot{width:8px;height:8px}
+@media(max-width:360px){.bycampo .bc{font-size:12px;padding:0 4px;gap:5px}}@media(max-width:340px){.bycampo{grid-template-columns:1fr}}
+@media(max-width:374px){.catgrid .catcard h3{font-size:.95rem;letter-spacing:.01em}}
+@media(max-width:359px){.catgrid{grid-template-columns:1fr}.catgrid .catcard h3{font-size:1.15rem}.catgrid .cc-masculino{grid-column:auto}}
+@media(max-width:360px){.sechead.sm .sub.opt{display:none}}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:112px;padding:16px 15px 14px;text-align:left;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);transition:transform .15s var(--ease),border-color .2s var(--ease)}
+.tile:active{transform:scale(.975)}
+.tile .ico{width:24px;height:24px;margin-bottom:auto;color:var(--soft);stroke-width:1.5}
+.tile b{font:600 1.2rem/1.05 var(--display);letter-spacing:.05em;text-transform:uppercase;margin-top:12px}
+.tile small{font:400 12px/1.3 var(--body);color:var(--muted)}
+.tile.gold{border-color:rgba(242,195,90,.32);background:linear-gradient(150deg,rgba(242,195,90,.14),rgba(242,195,90,.03) 62%),var(--card)}
+.tile.gold .ico{color:var(--gold)}
+@media(hover:hover){.tile:hover{border-color:rgba(255,255,255,.28)}.tile.gold:hover{border-color:rgba(242,195,90,.6)}}
+@media(max-width:640px){.catgrid .catcard:last-child:nth-child(odd){grid-column:auto}.catgrid .cc-masculino{grid-column:1/-1}}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){.tile{padding:14px 12px 13px}.tile b{font-size:1rem;letter-spacing:.04em}}
+@media(min-width:641px) and (max-width:899px){.catgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.catgrid .cc-masculino{grid-column:1/-1}}
+@media(min-width:900px){.catgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.catgrid .cc-masculino{grid-column:span 2}}

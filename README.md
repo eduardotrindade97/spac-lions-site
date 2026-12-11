@@ -4,8 +4,9 @@ Site público (times/atletas) + painel do organizador, com banco de dados em
 tempo real. Zero custo de hospedagem nesse tamanho de evento — o único gasto
 real é um domínio próprio, se e quando você quiser um (R$40–90/ano).
 
-- **Site público:** `index.html` — Início (jogos agora e próximos, mais a
-  Agenda completa em tabela simples) e uma aba por categoria (Masculino,
+- **Site público:** `index.html` — Início em jornada simples (Ao vivo quando
+  houver, Meu time, os 4 próximos jogos em uma lista, categorias e atalhos
+  para Mapa, FAQ, Artilharia e Kids; a Agenda completa em tabela simples) e uma aba por categoria (Masculino,
   Feminino, Vets, Universitário, M17, F15, M13). Dentro de cada categoria:
   **Grupos**, **Cronograma** e **Regulamento** (one page visual). Em "Mais":
   Mapa, Times, Artilharia, Avisos.
