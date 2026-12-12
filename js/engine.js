@@ -10,12 +10,9 @@
 //   @lo:N          N-ésimo melhor perdedor das oitavas (pelo ranking geral)
 
 export const PTS = { v:3, e:2, d:1 };   // vitória 3, empate 2, derrota 1
-export const SALDO_MAX = 20;            // padrão: saldo de pontos limitado a ±20 por jogo (Vets e juvenis)
-const SALDO_CAT = { 'Masculino Adulto':30, 'Feminino Adulto':30, 'Universitário Masculino':30 };   // adultos sevens: ±30
-export const saldoMax = cat => SALDO_CAT[cat] || SALDO_MAX;
+// Saldo de pontos: sem limite por jogo. Todos os pontos marcados contam (ex.: um 71×0 vale +71 no saldo).
 
 const isRef = s => typeof s === 'string' && s.startsWith('@');
-const clampSaldo = (n, cat) => { const c = saldoMax(cat); return Math.max(-c, Math.min(c, n)); };
 
 export function refLabel(ref, byKey){
   if(!isRef(ref)) return ref || 'A definir';
@@ -100,7 +97,7 @@ export function createEngine(teams, matches, opts){
       if(!ra || !rb) return;
       ra.j++; rb.j++;
       ra.pf += m.scoreA; ra.pc += m.scoreB; rb.pf += m.scoreB; rb.pc += m.scoreA;
-      const s = clampSaldo(m.scoreA - m.scoreB, cat);
+      const s = m.scoreA - m.scoreB;
       ra.saldo += s; rb.saldo -= s;
       if(m.scoreA > m.scoreB){ ra.v++; ra.pts += PTS.v; rb.d++; rb.pts += PTS.d; }
       else if(m.scoreB > m.scoreA){ rb.v++; rb.pts += PTS.v; ra.d++; ra.pts += PTS.d; }
@@ -161,7 +158,7 @@ export function createEngine(teams, matches, opts){
       const ra = rows[a.id], rb = rows[b.id];
       ra.j++; rb.j++;
       ra.pf += m.scoreA; ra.pc += m.scoreB; rb.pf += m.scoreB; rb.pc += m.scoreA;
-      const s = clampSaldo(m.scoreA - m.scoreB, cat);
+      const s = m.scoreA - m.scoreB;
       ra.saldo += s; rb.saldo -= s;
       if(m.scoreA > m.scoreB){ ra.v++; ra.pts += PTS.v; rb.d++; rb.pts += PTS.d; }
       else if(m.scoreB > m.scoreA){ rb.v++; rb.pts += PTS.v; ra.d++; ra.pts += PTS.d; }

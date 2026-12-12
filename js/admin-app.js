@@ -1,6 +1,6 @@
 // Central do Organizador — painel simples para o dia do torneio.
 // Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Elencos e Ajustes.
-import { createEngine, refLabel, syncSchedule, saldoMax, fieldDelays, GRACE_MIN } from "./engine.js";
+import { createEngine, refLabel, syncSchedule, fieldDelays, GRACE_MIN } from "./engine.js";
 import { collection, doc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { db, auth, CATS } from "./firebase-init.js";
@@ -23,7 +23,7 @@ const TIPO_LABEL = { try:'Try', conversao:'Conversão', penal:'Penal', drop:'Dro
 
 let TEAMS = [], MATCHES = [], RAWM = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
 let ENG = null;
-const ui = { tab:'jogos', day:null, cat:'all', field:null, tcat:null, open:null, side:'A', sumFilter:'elenco', sumCat:'all', sumOpen:null, picker:null, confirm:null, edit:null, editBusy:false };
+const ui = { tab:'jogos', day:null, cat:'all', field:null, tcat:null, open:null, side:'A', sumFilter:'elenco', sumCat:'all', sumOpen:null, sumEdit:null, picker:null, confirm:null, edit:null, editBusy:false };
 
 // ---------- utilidades ----------
 function normCampo(c){
@@ -289,7 +289,7 @@ function vTabelas(){
     return `<button class="kr${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}"><span class="kh">${esc(DAY[m.data] || '')} ${esc(m.horario || '')}</span><span class="kl">${esc(lb)}</span><span class="kt"><span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span><i>${sc}</i><span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></span></button>`; };
   const koHtml = Object.keys(secs).map(k => `<div class="card gcard"><div class="ch"><b>${esc(k)}</b></div><div class="krs">${secs[k].map(kr).join('')}</div></div>`).join('');
   return `<div class="chips scroll">${CATS.map(c => `<button class="chip sm${ui.tcat === c ? ' on' : ''}" data-tabcat="${esc(c)}">${esc(CAT_SHORT[c] || c)}</button>`).join('')}</div>
-    <p class="sumline"><b>${t.done}</b> de <b>${t.total}</b> jogos de grupo encerrados · saldo máx. ±${saldoMax(cat)} por jogo</p>
+    <p class="sumline"><b>${t.done}</b> de <b>${t.total}</b> jogos de grupo encerrados · saldo sem limite por jogo</p>
     ${rank}${cards}${tri}${koHtml ? `<h2 class="sh">Mata-mata e fase final</h2>${koHtml}` : ''}
     <p class="mut">Tudo se calcula sozinho pelos placares. Toque num jogo para abrir.</p>`;
 }
@@ -612,6 +612,14 @@ async function copyText(txt){
   try{ await navigator.clipboard.writeText(txt); return true; }catch(e){}
   try{ const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }catch(e){ return false; }
 }
+function editAtletas(ed){
+  return `<div class="edats">
+    <p class="mut">Troque o nome e o número direto nas linhas. <b>Sup.</b> marca suplente.</p>
+    ${ed.rows.map(r => `<div class="edrow"><input class="ednum" id="ed-m-${r.k}" inputmode="numeric" maxlength="4" placeholder="Nº" value="${esc(r.number)}" aria-label="Número da camisa"><input class="edname" id="ed-n-${r.k}" maxlength="60" placeholder="Nome do atleta" value="${esc(r.name)}" aria-label="Nome do atleta"><button class="edsup${r.suplente ? ' on' : ''}" data-edsup="${r.k}" aria-pressed="${r.suplente ? 'true' : 'false'}">Sup.</button><button class="edx" data-edrm="${r.k}" aria-label="Remover atleta">✕</button></div>`).join('')}
+    <button class="lnk" data-edadd>＋ Adicionar atleta</button>
+    <div class="edbar"><button class="lnk" data-edcancel>Cancelar</button><button class="big-btn go sm" data-edsave>Salvar elenco</button></div>
+  </div>`;
+}
 function vSumulas(){
   const f = ui.sumFilter;
   const G = elencoGroups(), [sent, total] = sumStats(G);
@@ -654,9 +662,10 @@ function vSumulas(){
       </button>
       ${open && el ? `<div class="edet">
         <p class="mut">Enviado ${fmtWhen(el.createdAt)} · responsável: ${esc(el.responsavel || '—')}${el.telefone ? ' · ' + esc(el.telefone) : ''}</p>
-        ${lis(tit)}
+        ${ui.sumEdit && ui.sumEdit.id === el.id ? editAtletas(ui.sumEdit) : `${lis(tit)}
         ${sup.length ? `<p class="es-sub">Suplentes</p>${lis(sup)}` : ''}
-        <div class="cf">${wa ? `<a class="lnk" href="${wa}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : '<span></span>'}${del(el.id)}</div>
+        <button class="big-btn sm edbtn" data-edit="${el.id}">✎ Trocar atleta</button>
+        <div class="cf">${wa ? `<a class="lnk" href="${wa}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : '<span></span>'}${del(el.id)}</div>`}
       </div>` : ''}
     </div>`;
   };
@@ -853,7 +862,30 @@ function bind(){
   v.querySelectorAll('[data-delann]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'announcements', b.dataset.delann)), 'Aviso removido')));
   v.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { ui.sumFilter = b.dataset.sf; render(); });
   v.querySelectorAll('[data-scat]').forEach(b => b.onclick = () => { ui.sumCat = b.dataset.scat; ui.sumOpen = null; render(); });
-  v.querySelectorAll('[data-sopen]').forEach(b => b.onclick = () => { ui.sumOpen = ui.sumOpen === b.dataset.sopen ? null : b.dataset.sopen; render(); });
+  v.querySelectorAll('[data-sopen]').forEach(b => b.onclick = () => { ui.sumOpen = ui.sumOpen === b.dataset.sopen ? null : b.dataset.sopen; if(ui.sumEdit) ui.sumEdit = null; render(); });
+  // trocar atleta: edita nome e número do elenco já enviado
+  const readEd = () => { const e = ui.sumEdit; if(!e) return; e.rows.forEach(r => { const n = $('ed-n-' + r.k), m = $('ed-m-' + r.k); if(n) r.name = n.value; if(m) r.number = m.value; }); };
+  v.querySelectorAll('.edrow input').forEach(i => i.oninput = readEd);
+  v.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+    const d = SUMS.find(s => s.id === b.dataset.edit); if(!d) return;
+    let k = 0; ui.sumEdit = { id:d.id, k:0, rows:(d.atletas || []).map(normAtl).map(x => ({ k:++k, name:x.name, number:x.number, suplente:!!x.suplente })) }; ui.sumEdit.k = k; render();
+    const f = $('ed-n-1'); if(f) f.focus();
+  });
+  v.querySelectorAll('[data-edsup]').forEach(b => b.onclick = () => { readEd(); const r = ui.sumEdit.rows.find(x => x.k === +b.dataset.edsup); if(r) r.suplente = !r.suplente; render(); });
+  v.querySelectorAll('[data-edrm]').forEach(b => b.onclick = () => { readEd(); ui.sumEdit.rows = ui.sumEdit.rows.filter(x => x.k !== +b.dataset.edrm); render(); });
+  const eadd = v.querySelector('[data-edadd]'); if(eadd) eadd.onclick = () => { readEd(); const k = ++ui.sumEdit.k; ui.sumEdit.rows.push({ k, name:'', number:'', suplente:false }); render(); const f = $('ed-n-' + k); if(f) f.focus(); };
+  const ecan = v.querySelector('[data-edcancel]'); if(ecan) ecan.onclick = () => { ui.sumEdit = null; render(); };
+  const esav = v.querySelector('[data-edsave]'); if(esav) esav.onclick = async () => {
+    readEd(); const e = ui.sumEdit; if(!e) return;
+    const at = e.rows.map(r => ({ name:r.name.trim().replace(/\s+/g, ' '), number:String(r.number).trim(), ...(r.suplente ? { suplente:true } : {}) })).filter(x => x.name);
+    if(!at.length){ toast('O elenco ficou vazio. Deixe pelo menos um atleta.'); return; }
+    const cnt = {}; at.forEach(x => { if(x.number) cnt[x.number] = (cnt[x.number] || 0) + 1; });
+    const rep = Object.keys(cnt).filter(n => cnt[n] > 1);
+    if(rep.length){ toast('Número repetido: ' + rep.join(', ') + '. Corrija antes de salvar.'); return; }
+    esav.disabled = true; let ok = true;
+    await act(async () => { try{ await updateDoc(doc(db, 'sumulas', e.id), { atletas:at, editadoPor:OP || WHO, editadoEm:Date.now() }); } catch(err){ ok = false; throw err; } }, 'Elenco atualizado');
+    if(ok){ ui.sumEdit = null; render(); } else esav.disabled = false;
+  };
   const cm = v.querySelector('[data-copymiss]'); if(cm) cm.onclick = async () => { const t = missingText(elencoGroups()); toast(t && await copyText(t) ? 'Lista copiada. Cole no WhatsApp.' : 'Não consegui copiar.'); };
   v.querySelectorAll('[data-sok]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sok), { status:'aprovada' }), 'Súmula aprovada'));
   v.querySelectorAll('[data-sreopen]').forEach(b => b.onclick = () => act(() => updateDoc(doc(db, 'sumulas', b.dataset.sreopen), { status:'pendente' })));
