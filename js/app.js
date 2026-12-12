@@ -667,6 +667,95 @@ function renderCronoCat(c){
   ms.forEach(m => { if(m.data !== last){ last = m.data; html += `<div class="dayhead">${DAY_LONG[m.data] || m.data}</div>`; } html += matchRow(m, {}); });
   return `<div class="mlist">${html}</div>`;
 }
+// ---------- CHAVEAMENTO (mata-mata visual) ----------
+// Cada "taça" vira uma chave: as folhas são os primeiros jogos e cada rodada seguinte fica no meio dos jogos
+// que a alimentam (referências @w:). Perdedores (@l:) e 3º/5º lugar ficam abaixo da final. Categorias sem
+// chave de verdade (triangulares, série) viram uma lista por taça.
+const BK_CARD_H = 86, BK_SLOT = 100, BK_COL_W = 224, BK_GAP = 38;
+function bkTaca(m){
+  const r = String(m.rotulo || '');
+  const mm = r.match(/^(Ouro|Prata|Bronze|Shield)\b/i);
+  if(mm) return mm[1][0].toUpperCase() + mm[1].slice(1).toLowerCase();
+  if(m.fase === 'oitavas') return 'Ouro';
+  if(m.fase === 'shield') return 'Shield';
+  if(m.fase === 'ouro') return 'Ouro';
+  if(m.fase === 'prata') return 'Prata';
+  return 'Fase final';
+}
+const BK_FASE = { oitavas:'Oitavas', quartas:'Quartas', semi:'Semifinais', final:'Final', terceiro:'Final' };
+function bkCard(m, x, y){
+  const s = ENG.sides(m);
+  const live = m.status === 'ao_vivo', done = m.status === 'encerrado', started = live || done;
+  const decided = done && m.scoreA != null && m.scoreB != null && m.scoreA !== m.scoreB;
+  const wa = decided ? m.scoreA > m.scoreB : null, wb = decided ? m.scoreB > m.scoreA : null;
+  const d = DELAYS[m.id];
+  const hora = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? fmtHM(d.estimatedTs) : (m.horario || '--:--');
+  const fk = normalizeCampo(m.campo);
+  const lab = rot(m).replace(/^(Ouro|Prata|Bronze|Shield)\s*·\s*/i, '');
+  const st = live ? (m.semPlacar ? 'iniciado' : 'ao vivo') : '';
+  return `<div class="bkc${live ? ' live' : ''}${done ? ' done' : ''}" style="left:${x}px;top:${y}px" data-mid="${esc(m.id)}">
+    <div class="bkh"><span>${esc(DAY_NAME[m.data] || '')} ${esc(hora)}</span><span class="bkf"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fk === 'Grand Stand' ? 'Main' : 'Lions'}</span></div>
+    ${teamLine(s.A, scOf(m, started, 'A'), wa)}${teamLine(s.B, scOf(m, started, 'B'), wb)}
+    <div class="bkl">${esc(lab)}${st ? ` · <b>${st}</b>` : ''}</div></div>`;
+}
+function bkTree(list){
+  const by = {}; list.forEach(m => { by[m.key] = m; });
+  const feeders = m => [m.refA, m.refB].map(r => { const q = String(r || '').match(/^@w:(.+)$/); return q && by[q[1]] ? by[q[1]] : null; }).filter(Boolean);
+  const losers = m => [m.refA, m.refB].map(r => { const q = String(r || '').match(/^@l:(.+)$/); return q && by[q[1]] ? by[q[1]] : null; }).filter(Boolean);
+  const root = list.find(m => m.fase === 'final' && feeders(m).length);
+  if(!root) return null;
+  const pos = new Map(); let leaf = 0;
+  (function place(m){
+    if(pos.has(m.key)) return pos.get(m.key);
+    const f = feeders(m);
+    let y, col;
+    if(!f.length){ y = leaf++; col = 0; }
+    else { const ps = f.map(place); y = ps.reduce((s, p) => s + p.y, 0) / ps.length; col = Math.max(...ps.map(p => p.col)) + 1; }
+    const p = { y, col, m }; pos.set(m.key, p); return p;
+  })(root);
+  // jogos que ficam abaixo da chave (3º lugar, 5º lugar...) na coluna da final
+  const rest = list.filter(m => !pos.has(m.key)).sort(byTime);
+  let extra = pos.get(root.key).y + 1.15;
+  rest.forEach(m => { const l = losers(m); const col = l.length && l.every(x => pos.has(x.key)) ? Math.max(...l.map(x => pos.get(x.key).col)) + 1 : pos.get(root.key).col; pos.set(m.key, { y:extra, col, m }); extra += 1.15; });
+  const items = [...pos.values()];
+  const cols = Math.max(...items.map(i => i.col)) + 1;
+  const names = Array.from({ length:cols }, (_, c) => { const fs = items.filter(i => i.col === c).map(i => i.m.fase); const f = fs.find(x => x !== 'terceiro') || fs[0]; return BK_FASE[f] || 'Rodada'; });
+  return { items, cols, names, rows: Math.max(...items.map(i => i.y)) + 1 };
+}
+function bkLinks(t){
+  const byKey = new Map(t.items.map(i => [i.m.key, i]));
+  let d = '';
+  t.items.forEach(i => {
+    [i.m.refA, i.m.refB].forEach(r => {
+      const q = String(r || '').match(/^@w:(.+)$/); const f = q && byKey.get(q[1]); if(!f) return;
+      const x1 = f.col * (BK_COL_W + BK_GAP) + BK_COL_W, y1 = f.y * BK_SLOT + BK_CARD_H / 2;
+      const x2 = i.col * (BK_COL_W + BK_GAP), y2 = i.y * BK_SLOT + BK_CARD_H / 2, mx = x1 + BK_GAP / 2;
+      d += `M${x1} ${y1}H${mx}V${y2}H${x2}`;
+    });
+  });
+  return d;
+}
+function bkTaca1(nome, list){
+  const t = bkTree(list);
+  if(!t){
+    const ord = list.slice().sort(byTime);
+    return `<section class="bks bk-${nome.toLowerCase().replace(/\s+/g, '')}"><h3 class="bkt"><i></i>${esc(nome)}</h3><div class="bklist">${ord.map(m => matchRow(m, { cat:false })).join('')}</div></section>`;
+  }
+  const W = t.cols * BK_COL_W + (t.cols - 1) * BK_GAP, H = (t.rows - 1) * BK_SLOT + BK_CARD_H;
+  const head = t.names.map((n, c) => `<span style="left:${c * (BK_COL_W + BK_GAP)}px;width:${BK_COL_W}px">${esc(n)}</span>`).join('');
+  return `<section class="bks bk-${nome.toLowerCase().replace(/\s+/g, '')}"><h3 class="bkt"><i></i>${esc(nome)}</h3>
+    <div class="bkscroll"><div class="bkcols" style="width:${W}px">${head}</div>
+    <div class="bkbox" style="width:${W}px;height:${H}px"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${bkLinks(t)}"/></svg>${t.items.map(i => bkCard(i.m, i.col * (BK_COL_W + BK_GAP), i.y * BK_SLOT)).join('')}</div></div></section>`;
+}
+function renderChave(c){
+  const ko = MATCHES.filter(m => m.categoria === c.cat && m.fase && m.fase !== 'grupo');
+  if(!ko.length) return '<p class="empty">O chaveamento aparece aqui quando a fase final desta categoria for definida.</p>';
+  const groups = {}; ko.forEach(m => { (groups[bkTaca(m)] = groups[bkTaca(m)] || []).push(m); });
+  const ordem = ['Ouro', 'Prata', 'Bronze', 'Shield', 'Fase final'];
+  const nomes = Object.keys(groups).sort((x, y) => ordem.indexOf(x) - ordem.indexOf(y));
+  const jump = nomes.length > 1 ? `<div class="bkjump">${nomes.map(n => `<button data-bkgo="${esc(n)}" class="bkj-${n.toLowerCase().replace(/\s+/g, '')}">${esc(n)}</button>`).join('')}</div>` : '';
+  return `${jump}<p class="bknote">Os confrontos se preenchem sozinhos conforme os resultados. Deslize para os lados para ver as próximas fases.</p>${nomes.map(n => bkTaca1(n, groups[n])).join('')}`;
+}
 function renderCat(slug, tab){
   const c = CATS_UI.find(x => x.slug === slug);
   const v = document.getElementById('catView');
@@ -675,8 +764,9 @@ function renderCat(slug, tab){
   const ms = MATCHES.filter(m => m.categoria === c.cat);
   const days = [...new Set(ms.map(m => m.data))].sort().map(d => DAY_NAME[d]);
   const dias = days.length === 2 ? 'Sáb e Dom' : (days[0] === 'Sáb' ? 'Sábado' : days[0] ? 'Domingo' : '');
-  const tabs = [['grupos', c.slug === 'm17' || c.slug === 'f15' ? 'Série' : 'Grupos'], ['jogos', 'Cronograma'], ['regras', 'Regulamento']];
-  const body = tab === 'jogos' ? renderCronoCat(c) : tab === 'regras' ? `<div class="reg">${REGS[slug]()}</div>` : renderGroups(c);
+  const temKo = ms.some(m => m.fase && m.fase !== 'grupo');
+  const tabs = [['grupos', c.slug === 'm17' || c.slug === 'f15' ? 'Série' : 'Grupos']].concat(temKo ? [['chave', 'Chaveamento']] : [], [['jogos', 'Cronograma'], ['regras', 'Regulamento']]);
+  const body = tab === 'chave' && temKo ? renderChave(c) : tab === 'jogos' ? renderCronoCat(c) : tab === 'regras' ? `<div class="reg">${REGS[slug]()}</div>` : renderGroups(c);
   v.innerHTML = `<div class="cathead k-${slug}"><h1 class="big"><i class="kbar"></i>${c.l1}<span>${c.l2}</span></h1>
     <p class="facts2">${teams.length} times<i>·</i>${ms.length} jogos${dias ? `<i>·</i>${dias}` : ''}</p></div>
     <div class="seg">${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-go="#/c/${slug}/${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
@@ -955,6 +1045,8 @@ document.addEventListener('click', e => {
   if(ft){ feedSel = ft.dataset.feed; renderFeed(); return; }
   const jp = e.target.closest('[data-jump]');
   if(jp){ const el = document.getElementById(jp.dataset.jump); if(el){ const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 120; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hh - 6, behavior:'smooth' }); } return; }
+  const bj = e.target.closest('[data-bkgo]');
+  if(bj){ const el = document.querySelector('.bk-' + bj.dataset.bkgo.toLowerCase().replace(/\s+/g, '')); if(el){ const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 120; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - hh - 8, behavior:'smooth' }); } return; }
   const tm = e.target.closest('[data-team]');
   if(tm && !e.target.closest('[data-upload-crest]')){ const [c, n] = tm.dataset.team.split('|'); location.hash = '#/t/' + encodeURIComponent(c) + '/' + encodeURIComponent(n); return; }
   const b = e.target.closest('[data-go]');
