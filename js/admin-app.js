@@ -23,7 +23,7 @@ const TIPO_LABEL = { try:'Try', conversao:'Conversão', penal:'Penal', drop:'Dro
 
 let TEAMS = [], MATCHES = [], RAWM = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
 let ENG = null;
-const ui = { tab:'jogos', day:null, cat:'all', field:null, tcat:null, open:null, side:'A', sumFilter:'elenco', sumCat:'all', sumOpen:null, picker:null, confirm:null };
+const ui = { tab:'jogos', day:null, cat:'all', field:null, tcat:null, open:null, side:'A', sumFilter:'elenco', sumCat:'all', sumOpen:null, picker:null, confirm:null, edit:null, editBusy:false };
 
 // ---------- utilidades ----------
 function normCampo(c){
@@ -224,16 +224,21 @@ function vJogos(){
   calcTiming();
   const nxt = next[0], rest = next.slice(1);
   const ready = nxt && sides(nxt).A.team && sides(nxt).B.team;
+  const doneNew = done.slice().sort((x, y) => (y.finishedAt || 0) - (x.finishedAt || 0));
+  const lastDone = doneNew.slice(0, 3), olderDone = doneNew.slice(3);
+  const rc = recentChanges().filter(r => ui.field === 'all' || normCampo(r.m.campo) === ui.field);
   return `<div class="chips">${[['2026-12-12', 'Sábado 12'], ['2026-12-13', 'Domingo 13']].map(([v, l]) => `<button class="chip${ui.day === v ? ' on' : ''}" data-day="${v}">${l}</button>`).join('')}</div>
     <div class="chips">${[['all', 'Os dois campos'], ['Grand Stand', 'Campo 1 · Main'], ['Campo 2', 'Campo 2 · Lions']].map(([v, l]) => `<button class="chip sm${ui.field === v ? ' on' : ''}" data-field="${v}">${l}</button>`).join('')}</div>
     <select class="sel" data-catsel aria-label="Categoria"><option value="all">Todas as categorias</option>${CATS.map(c => `<option value="${esc(c)}"${ui.cat === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
     ${agendaBar()}
     <p class="sumline"><b>${liveAll.length}</b> ao vivo · <b>${next.length}</b> a seguir · <b>${done.length}</b> encerrados</p>
+    ${rc.length ? `<details class="dn chg"><summary>↶ Últimas alterações <small>${rc.length}</small></summary><div class="chgl">${rc.map(({ m, e, top }) => { const s = sides(m); return `<div class="chg-r"><div><b>${esc(m.horario || '')} · ${esc(s.A.label)} × ${esc(s.B.label)}</b><span>${esc(e.x)} · ${hm(e.t)}${e.by ? ' · ' + esc(e.by) : ''}</span></div><div class="evb"><button data-open="${m.id}">Abrir</button>${top ? `<button class="x" data-undolast="${m.id}">Desfazer</button>` : ''}</div></div>`; }).join('')}</div></details>` : ''}
     ${liveAll.length ? `<h2 class="sh">Ao vivo agora</h2><div class="mcs">${liveAll.map(matchCard).join('')}</div>` : ''}
     ${nxt ? `<h2 class="sh">Próximo jogo</h2><div class="mcs">${matchCard(nxt)}</div>
       ${ready ? `<button class="big-btn go" data-quick="${nxt.id}">▶ Iniciar este jogo</button>` : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>'}` : ''}
+    ${lastDone.length ? `<h2 class="sh">Últimos encerrados <small>toque para corrigir</small></h2><div class="mcs">${lastDone.map(matchCard).join('')}</div>` : ''}
     ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!nxt ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}
-    ${done.length ? `<details class="dn"><summary>Encerrados <small>${done.length}</small></summary><div class="mcs">${done.slice().reverse().map(matchCard).join('')}</div></details>` : ''}`;
+    ${olderDone.length ? `<details class="dn"><summary>Encerrados antes <small>${olderDone.length}</small></summary><div class="mcs">${olderDone.map(matchCard).join('')}</div></details>` : ''}`;
 }
 
 // ---------- TABELAS E GRUPOS ----------
@@ -298,30 +303,117 @@ function resolvedTeamId(m, side){
   const direct = side === 'A' ? m.teamAId : m.teamBId; if(direct) return direct;
   const t = sides(m)[side].team; return t ? t.id : null;
 }
+// ---------- histórico de alterações ----------
+// Cada jogo guarda as últimas 10 alterações com o necessário para desfazer. Assim qualquer errata,
+// na hora ou horas depois, volta com um toque em "Desfazer", e os lançamentos podem ser editados.
+const HIST_MAX = 10;
+const nz = v => v == null ? null : v;
+const histPush = (m, k, x, u) => [...(m.hist || []), { t:Date.now(), by:OP || WHO || '', k, x, u:u || {} }].slice(-HIST_MAX);
+const lastHist = m => (m && m.hist && m.hist.length) ? m.hist[m.hist.length - 1] : null;
+const sideLbl = (m, side) => sides(m)[side].label;
+const fresh = m => MATCHES.find(x => x.id === m.id) || m;
+const evTxt = (e, lbl) => `+${e.pontos} ${TIPO_LABEL[e.tipo] || e.tipo}${e.playerName ? ' · ' + e.playerName : ''}${lbl ? ' (' + lbl + ')' : ''}`;
+const evData = e => ({ teamSide:e.teamSide, teamId:nz(e.teamId), playerName:e.playerName || '', tipo:e.tipo, pontos:e.pontos, createdAt:e.createdAt || Date.now() });
+// pontos de cada artilheiro calculados em memória: duas escritas seguidas não dependem do snapshot
+function scorerBook(){
+  const pts = {};
+  const get = id => (id in pts) ? pts[id] : ((SCORERS.find(x => x.id === id) || {}).points || 0);
+  return { get, add(id, d){ pts[id] = Math.max(0, get(id) + d); }, all:() => pts };
+}
+async function scorerFor(teamId, name){
+  const ex = SCORERS.find(x => x.teamId === teamId && x.name === name);
+  return ex ? ex.id : (await addDoc(collection(db, 'scorers'), { name, teamId, points:0 })).id;
+}
+// cria o lançamento, soma no artilheiro e no placar. extra(evId) = campos do jogo gravados junto (histórico etc.)
+async function addEventCore(m, d, extra){
+  m = fresh(m);
+  const book = scorerBook(); let scorerId = null;
+  if(d.playerName){ scorerId = await scorerFor(d.teamId, d.playerName); book.add(scorerId, d.pontos); await updateDoc(doc(db, 'scorers', scorerId), { points:book.get(scorerId) }); }
+  const evId = (await addDoc(collection(db, 'matchEvents'), { matchId:m.id, teamSide:d.teamSide, teamId:d.teamId, playerName:d.playerName || '', tipo:d.tipo, pontos:d.pontos, scorerId, createdAt:d.createdAt || Date.now() })).id;
+  const f = d.teamSide === 'A' ? 'scoreA' : 'scoreB';
+  await updateDoc(doc(db, 'matches', m.id), { [f]:(m[f] || 0) + d.pontos, ...extra(evId) });
+  return evId;
+}
+// apaga o lançamento e tira os pontos do artilheiro e do placar
+async function deleteEventCore(m, ev, extra){
+  m = fresh(m);
+  if(ev.scorerId && SCORERS.some(x => x.id === ev.scorerId)){ const b = scorerBook(); b.add(ev.scorerId, -ev.pontos); await updateDoc(doc(db, 'scorers', ev.scorerId), { points:b.get(ev.scorerId) }); }
+  const f = ev.teamSide === 'A' ? 'scoreA' : 'scoreB';
+  await updateDoc(doc(db, 'matches', m.id), { [f]:Math.max(0, (m[f] || 0) - ev.pontos), ...extra });
+  await deleteDoc(doc(db, 'matchEvents', ev.id));
+}
+// troca tipo, time ou jogador de um lançamento, acertando placar e artilheiros de uma vez
+async function editEventCore(m, ev, to, extra){
+  m = fresh(m);
+  const tp = SCORE_TYPES.find(t => t.id === to.tipo);
+  const teamId = to.side === ev.teamSide && ev.teamId ? ev.teamId : resolvedTeamId(m, to.side);
+  if(!teamId) throw new Error('time do lançamento não definido');
+  const book = scorerBook(); let scorerId = null;
+  if(ev.scorerId && SCORERS.some(x => x.id === ev.scorerId)) book.add(ev.scorerId, -ev.pontos);
+  if(to.name){ scorerId = await scorerFor(teamId, to.name); book.add(scorerId, tp.pts); }
+  for(const [id, p] of Object.entries(book.all())) await updateDoc(doc(db, 'scorers', id), { points:p });
+  const sc = { scoreA:m.scoreA || 0, scoreB:m.scoreB || 0 };
+  const fo = ev.teamSide === 'A' ? 'scoreA' : 'scoreB', fn = to.side === 'A' ? 'scoreA' : 'scoreB';
+  sc[fo] = Math.max(0, sc[fo] - ev.pontos); sc[fn] += tp.pts;
+  await updateDoc(doc(db, 'matchEvents', ev.id), { teamSide:to.side, teamId, playerName:to.name || '', tipo:to.tipo, pontos:tp.pts, scorerId });
+  await updateDoc(doc(db, 'matches', m.id), { ...sc, ...extra });
+}
 async function addPoint(m, side, tipo, name){
+  m = fresh(m);
   const tp = SCORE_TYPES.find(t => t.id === tipo);
   const teamId = resolvedTeamId(m, side);
   if(!teamId){ toast('Defina primeiro quem joga neste lado.'); return; }
-  let scorerId = null;
-  if(name){
-    const ex = SCORERS.find(x => x.teamId === teamId && x.name === name);
-    scorerId = ex ? ex.id : (await addDoc(collection(db, 'scorers'), { name, teamId, points:0 })).id;
-    await updateDoc(doc(db, 'scorers', scorerId), { points:((ex && ex.points) || 0) + tp.pts });
-  }
-  const f = side === 'A' ? 'scoreA' : 'scoreB';
-  const patch = { [f]:(m[f] || 0) + tp.pts, [side === 'A' ? 'teamAId' : 'teamBId']:teamId };
-  if(m.status === 'agendado'){ patch.status = 'ao_vivo'; if(!m.startedAt) patch.startedAt = Date.now(); }
-  if(m[side === 'A' ? 'scoreB' : 'scoreA'] == null) patch[side === 'A' ? 'scoreB' : 'scoreA'] = 0;
-  await updateDoc(doc(db, 'matches', m.id), patch);
-  const ev = await addDoc(collection(db, 'matchEvents'), { matchId:m.id, teamSide:side, teamId, playerName:name || '', tipo, pontos:tp.pts, scorerId, createdAt:Date.now() });
-  return ev.id;
+  const flip = m.status === 'agendado';
+  const base = { [side === 'A' ? 'teamAId' : 'teamBId']:teamId };
+  if(flip){ base.status = 'ao_vivo'; if(!m.startedAt) base.startedAt = Date.now(); }
+  const other = side === 'A' ? 'scoreB' : 'scoreA'; if(m[other] == null) base[other] = 0;
+  const txt = evTxt({ pontos:tp.pts, tipo, playerName:name || '' }, sideLbl(m, side));
+  return addEventCore(m, { teamSide:side, teamId, playerName:name || '', tipo, pontos:tp.pts }, evId => ({ ...base, hist:histPush(m, 'pt', txt, { ev:evId, ...(flip ? { m:{ status:'agendado', startedAt:nz(m.startedAt) } } : {}) }) }));
 }
-async function undoEvent(evId){
-  const ev = EVENTS.find(x => x.id === evId); if(!ev) return;
-  if(ev.scorerId){ const sc = SCORERS.find(x => x.id === ev.scorerId); if(sc) await updateDoc(doc(db, 'scorers', sc.id), { points:Math.max(0, (sc.points || 0) - ev.pontos) }); }
-  const m = MATCHES.find(x => x.id === ev.matchId);
-  if(m){ const f = ev.teamSide === 'A' ? 'scoreA' : 'scoreB'; await updateDoc(doc(db, 'matches', m.id), { [f]:Math.max(0, (m[f] || 0) - ev.pontos) }); }
-  await deleteDoc(doc(db, 'matchEvents', evId));
+// apagar lançamento. Com coalesce (o "Desfazer" logo após lançar) o ponto some do histórico; senão fica registrado e volta com Desfazer
+async function undoEvent(evId, coalesce){
+  const ev = EVENTS.find(x => x.id === evId); if(!ev) return false;
+  const m = MATCHES.find(x => x.id === ev.matchId); if(!m) return false;
+  const h = m.hist || [], last = h[h.length - 1];
+  if(coalesce && last && last.k === 'pt' && last.u && last.u.ev === evId) await deleteEventCore(m, ev, { ...(last.u.m || {}), hist:h.slice(0, -1) });
+  else await deleteEventCore(m, ev, { hist:histPush(m, 'ptdel', 'Apagou ' + evTxt(ev, sideLbl(m, ev.teamSide)), { e:evData(ev), ev:ev.id }) });
+  return true;
+}
+async function changeEvent(evId, to){
+  const ev = EVENTS.find(x => x.id === evId); if(!ev) return false;
+  const m = MATCHES.find(x => x.id === ev.matchId); if(!m) return false;
+  const old = { side:ev.teamSide, tipo:ev.tipo, name:ev.playerName || '' };
+  const tp = SCORE_TYPES.find(t => t.id === to.tipo);
+  const txt = 'Corrigiu para ' + evTxt({ pontos:tp.pts, tipo:to.tipo, playerName:to.name }, sideLbl(m, to.side));
+  const h = m.hist || [], last = h[h.length - 1];
+  // várias correções seguidas no mesmo lançamento viram uma só: Desfazer volta ao original
+  const hist = (last && last.k === 'pted' && last.u && last.u.ev === ev.id && Date.now() - (last.t || 0) < 10 * 60000)
+    ? [...h.slice(0, -1), { ...last, t:Date.now(), by:OP || WHO || '', x:txt }]
+    : histPush(m, 'pted', txt, { ev:ev.id, old });
+  await editEventCore(m, ev, to, { hist });
+  return true;
+}
+// desfaz a última alteração do jogo, seja ela qual for
+async function startMatch(m){
+  m = fresh(m);
+  return updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0, hist:histPush(m, 'ini', 'Iniciou o jogo', { m:{ status:'agendado', startedAt:nz(m.startedAt), scoreA:nz(m.scoreA), scoreB:nz(m.scoreB) } }) });
+}
+async function undoLast(id){
+  const m = MATCHES.find(x => x.id === id), e = lastHist(m); if(!e) return null;
+  const rest = m.hist.slice(0, -1), u = e.u || {};
+  const ev = u.ev && EVENTS.find(x => x.id === u.ev);
+  if(e.k === 'pt' && ev) await deleteEventCore(m, ev, { ...(u.m || {}), hist:rest });
+  else if(e.k === 'ptdel' && u.e) await addEventCore(m, u.e, nid => ({ hist:rest.map(h => (h.u && h.u.ev && h.u.ev === u.ev) ? { ...h, u:{ ...h.u, ev:nid } } : h) }));
+  else if(e.k === 'pted' && ev && u.old) await editEventCore(m, ev, u.old, { hist:rest });
+  else await updateDoc(doc(db, 'matches', m.id), { ...(u.m || {}), hist:rest });
+  return e;
+}
+const undoLastToast = async id => { const e = await act(() => undoLast(id)); if(e) toast('Desfeito: ' + e.x); };
+// toque no "Desfazer" do aviso de um ponto recém lançado (usa o mesmo histórico)
+function recentChanges(){
+  const rows = [];
+  MATCHES.forEach(m => (m.hist || []).forEach((e, i, arr) => rows.push({ m, e, top:i === arr.length - 1 })));
+  return rows.sort((x, y) => (y.e.t || 0) - (x.e.t || 0)).slice(0, 15);
 }
 function renderOverlay(){ keepInputs(drawOverlay); }
 function drawOverlay(){
@@ -329,12 +421,14 @@ function drawOverlay(){
   const m = ui.open ? MATCHES.find(x => x.id === ui.open) : null;
   if(!m){ ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('lock'); return; }
   ov.hidden = false; document.body.classList.add('lock');
-  if(ui.picker) $('toast').hidden = true;
+  if(ui.picker || ui.edit) $('toast').hidden = true;
   const s = sides(m), live = m.status === 'ao_vivo', done = m.status === 'encerrado', sched = m.status === 'agendado';
   const side = ui.side, st = s[side];
   const evs = eventsOfMatch(m.id);
   const unresolved = ['A', 'B'].filter(k => !s[k].team);
   const catTeams = TEAMS.filter(t => t.categoria === m.categoria).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  const lastH = lastHist(m);
+  const grpWarn = done && m.fase === 'grupo' && MATCHES.some(x => x.categoria === m.categoria && x.fase !== 'grupo' && x.status !== 'agendado');
   const delay = (live && m.startedAt && toTs(m.data, m.horario)) ? Math.round((m.startedAt - toTs(m.data, m.horario)) / 60000) : null;
   const main = sched ? `<button class="big-btn go" data-start>▶ Iniciar jogo</button>` : live ? `<button class="big-btn stop" data-finish>■ Encerrar jogo</button>` : `<button class="big-btn" data-reopen>Reabrir jogo</button>`;
   let conf = '';
@@ -349,13 +443,18 @@ function drawOverlay(){
       <div class="bt">${crest(s.B.team)}<b>${esc(s.B.label)}</b></div>
     </div>
     ${conf || main}
-    ${(live || sched) && !conf ? `<div class="score">
+    ${lastH && !conf ? `<button class="undobar" data-undolast="${m.id}"><span>↶ Desfazer</span><b>${esc(lastH.x)}</b><i>${hm(lastH.t)}${lastH.by ? ' · ' + esc(lastH.by) : ''}</i></button>` : ''}
+    ${grpWarn ? `<div class="warn"><b>Atenção:</b> este jogo é da fase de grupos e já existe jogo do mata-mata desta categoria em andamento ou encerrado. Se a correção mudar a classificação, confira os confrontos do mata-mata.</div>` : ''}
+    ${done && !conf ? `<p class="hint">Jogo encerrado. Errou ou esqueceu um ponto? Lance aqui: o placar e a tabela atualizam na hora.</p>` : ''}
+    ${!conf ? `<div class="score">
       <div class="seg2"><button class="${side === 'A' ? 'on' : ''}" data-side="A">${esc(s.A.label)}</button><button class="${side === 'B' ? 'on' : ''}" data-side="B">${esc(s.B.label)}</button></div>
       <div class="types">${SCORE_TYPES.map(t => `<button class="type${t.id === 'penal_try' ? ' wide' : ''}" data-type="${t.id}"><b>+${t.pts}</b><span>${t.label}</span></button>`).join('')}</div>
       <p class="hint">Toque no tipo de ponto de <b>${esc(st.label)}</b> e escolha quem pontuou.</p></div>` : ''}
     <h3 class="sh sm">Lançamentos</h3>
-    <div class="evs">${evs.map(e => { const t = e.teamSide === 'A' ? s.A : s.B; return `<div class="ev"><div><b>+${e.pontos} ${esc(TIPO_LABEL[e.tipo] || e.tipo)}</b><span>${esc(e.playerName || 'Sem identificação')} · ${esc(t.label)} · ${hm(e.createdAt)}</span></div><button data-undo="${e.id}">Desfazer</button></div>`; }).join('') || '<p class="mut">Nenhum ponto lançado ainda.</p>'}</div>
-    <details class="more"><summary>Corrigir placar ou horário</summary>
+    <div class="evs">${evs.map(e => { const t = e.teamSide === 'A' ? s.A : s.B; return `<div class="ev"><div><b>+${e.pontos} ${esc(TIPO_LABEL[e.tipo] || e.tipo)}</b><span>${esc(e.playerName || 'Sem identificação')} · ${esc(t.label)} · ${hm(e.createdAt)}</span></div><div class="evb"><button data-eedit="${e.id}">Editar</button><button class="x" data-undo="${e.id}">Apagar</button></div></div>`; }).join('') || '<p class="mut">Nenhum ponto lançado ainda.</p>'}</div>
+    ${(m.hist || []).length ? `<details class="more hist"><summary>Histórico deste jogo <small>${m.hist.length}</small></summary><div class="hl">${m.hist.slice().reverse().map(h => `<div><i>${hm(h.t)}</i><span>${esc(h.x)}</span>${h.by ? `<em>${esc(h.by)}</em>` : ''}</div>`).join('')}</div><p class="mut">Só a última alteração volta com “Desfazer”. Para voltar mais, desfaça uma de cada vez.</p></details>` : ''}
+    <details class="more"><summary>Ajustes manuais</summary>
+      <p class="mut">Placar, horário e início real. Mudar o placar aqui não altera os lançamentos de pontos; prefira editar o lançamento acima.</p>
       <div class="row2"><label>${esc(s.A.label)}<input type="number" inputmode="numeric" id="fixA" value="${m.scoreA ?? ''}"></label><label>${esc(s.B.label)}<input type="number" inputmode="numeric" id="fixB" value="${m.scoreB ?? ''}"></label></div>
       <button class="big-btn" data-fixscore>Salvar placar</button>
       <div class="row2"><label>Horário previsto<input type="text" id="fixH" inputmode="numeric" placeholder="HH:MM" value="${esc(m.horario || '')}"></label><label>Campo<select id="fixC"><option value="Grand Stand"${normCampo(m.campo) === 'Grand Stand' ? ' selected' : ''}>Main Ground</option><option value="Campo 2"${normCampo(m.campo) === 'Campo 2' ? ' selected' : ''}>Lions Field</option></select></label></div>
@@ -363,6 +462,7 @@ function drawOverlay(){
       ${live && m.startedAt ? `<label>Início real (HH:MM)<input type="text" id="fixStart" inputmode="numeric" value="${hm(m.startedAt)}"></label><button class="big-btn" data-fixstart>Salvar início real</button>` : ''}
     </details>
     ${ui.picker ? pickerHtml(m, s) : ''}
+    ${ui.edit ? editHtml(m, s) : ''}
   </div>`;
   bindOverlay(m, s);
 }
@@ -376,28 +476,65 @@ function pickerHtml(m, s){
     <div class="pkadd"><input id="pkName" placeholder="Outro jogador (nome)"><button data-pickname>Lançar</button></div>
     <button class="skip" data-pick="">Lançar sem identificar o jogador</button></div></div>`;
 }
+function editHtml(m, s){
+  const ev = EVENTS.find(x => x.id === ui.edit); if(!ev) return '';
+  const side = ev.teamSide, t = s[side].team;
+  const r = t ? rosterOf(t, m) : { names:[], kind:'nenhum' };
+  const names = r.names.slice();
+  if(ev.playerName && !names.some(n => n.name === ev.playerName)) names.unshift({ name:ev.playerName, number:'' });
+  return `<div class="pk"><div class="pkbox">
+    <div class="pkh"><div><b>Editar lançamento</b><span>${esc(evTxt(ev, s[side].label))} · ${hm(ev.createdAt)}</span></div><button data-ecl>Pronto</button></div>
+    <p class="elab">Tipo de ponto</p>
+    <div class="etypes">${SCORE_TYPES.map(x => `<button class="${x.id === ev.tipo ? 'on' : ''}" data-etype="${x.id}"><b>+${x.pts}</b>${x.label}</button>`).join('')}</div>
+    <p class="elab">Time</p>
+    <div class="seg2"><button class="${side === 'A' ? 'on' : ''}" data-eside="A">${esc(s.A.label)}</button><button class="${side === 'B' ? 'on' : ''}" data-eside="B">${esc(s.B.label)}</button></div>
+    <p class="elab">Quem pontuou</p>
+    <div class="pkl">${names.map(a => `<button class="${a.name === ev.playerName ? 'on' : ''}" data-epick="${esc(a.name)}"><i>${esc(a.number || '·')}</i>${esc(a.name)}</button>`).join('') || '<p class="mut">Este time ainda não enviou o elenco. Digite o nome abaixo.</p>'}</div>
+    <div class="pkadd"><input id="epkName" placeholder="Outro jogador (nome)"><button data-epickname>Salvar</button></div>
+    <button class="skip" data-epick="">Sem identificar o jogador</button>
+    <button class="big-btn danger sm" data-edel>Apagar este lançamento</button>
+  </div></div>`;
+}
+async function editSave(patch, close){
+  const ev = EVENTS.find(x => x.id === ui.edit); if(!ev || ui.editBusy) return;
+  const to = { side:ev.teamSide, tipo:ev.tipo, name:ev.playerName || '', ...patch };
+  if(to.side === ev.teamSide && to.tipo === ev.tipo && to.name === (ev.playerName || '')){ if(close){ ui.edit = null; renderOverlay(); } return; }
+  ui.editBusy = true; setTimeout(() => { ui.editBusy = false; }, 2500);
+  const ok = await act(() => changeEvent(ev.id, to));
+  ui.editBusy = false;
+  if(close || !ok) ui.edit = close ? null : ui.edit;
+  renderOverlay();
+}
 function bindOverlay(m, s){
   const ov = $('ov');
   const q = sel => ov.querySelector(sel), qa = sel => ov.querySelectorAll(sel);
   q('[data-close]').onclick = () => { ui.open = null; ui.picker = null; ui.confirm = null; render(); };
   qa('[data-side]').forEach(b => b.onclick = () => { ui.side = b.dataset.side; renderOverlay(); });
   qa('[data-type]').forEach(b => b.onclick = () => { ui.picker = { side:ui.side, tipo:b.dataset.type }; renderOverlay(); });
-  const start = q('[data-start]'); if(start) start.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), startMsg(m));
+  const start = q('[data-start]'); if(start) start.onclick = () => act(() => startMatch(m), startMsg(m));
+  qa('[data-undolast]').forEach(b => b.onclick = () => undoLastToast(b.dataset.undolast));
+  qa('[data-eedit]').forEach(b => b.onclick = () => { ui.edit = b.dataset.eedit; ui.editBusy = false; renderOverlay(); });
+  const ecl = q('[data-ecl]'); if(ecl) ecl.onclick = () => { ui.edit = null; renderOverlay(); };
+  qa('[data-etype]').forEach(b => b.onclick = () => editSave({ tipo:b.dataset.etype }));
+  qa('[data-eside]').forEach(b => b.onclick = () => editSave({ side:b.dataset.eside, name:'' }));
+  qa('[data-epick]').forEach(b => b.onclick = () => editSave({ name:b.dataset.epick }, true));
+  const epn = q('[data-epickname]'); if(epn) epn.onclick = () => { const v = q('#epkName').value.trim(); if(v) editSave({ name:v }, true); };
+  const edl = q('[data-edel]'); if(edl) edl.onclick = async () => { const id = ui.edit; ui.edit = null; const ok = await act(() => undoEvent(id)); renderOverlay(); if(ok) toast('Lançamento apagado', () => undoLastToast(m.id)); };
   const fin = q('[data-finish]'); if(fin) fin.onclick = () => { ui.confirm = 'finish'; renderOverlay(); };
   const no = q('[data-confirm-no]'); if(no) no.onclick = () => { ui.confirm = null; renderOverlay(); };
-  const yes = q('[data-confirm-yes]'); if(yes) yes.onclick = async () => { ui.confirm = null; await act(() => updateDoc(doc(db, 'matches', m.id), { status:'encerrado', finishedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), 'Jogo encerrado'); };
-  const re = q('[data-reopen]'); if(re) re.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo' }), 'Jogo reaberto');
-  qa('[data-undo]').forEach(b => b.onclick = () => act(() => undoEvent(b.dataset.undo), 'Ponto desfeito'));
-  qa('[data-setteam]').forEach(sel => sel.onchange = () => { if(sel.value) act(() => updateDoc(doc(db, 'matches', m.id), { [sel.dataset.setteam === 'A' ? 'teamAId' : 'teamBId']:sel.value }), 'Time definido'); });
-  const fs = q('[data-fixscore]'); if(fs) fs.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { scoreA:parseInt(q('#fixA').value) || 0, scoreB:parseInt(q('#fixB').value) || 0 }), 'Placar corrigido');
-  const fh = q('[data-fixsched]'); if(fh) fh.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { horario:q('#fixH').value.trim(), campo:q('#fixC').value, horarioEditado:true }), 'Horário salvo');
-  const fst = q('[data-fixstart]'); if(fst) fst.onclick = () => { const ts = toTs(m.data, q('#fixStart').value); if(ts == null){ toast('Use o formato HH:MM, por exemplo 09:35'); return; } act(() => updateDoc(doc(db, 'matches', m.id), { startedAt:ts }), 'Início corrigido'); };
+  const yes = q('[data-confirm-yes]'); if(yes) yes.onclick = async () => { ui.confirm = null; await act(() => updateDoc(doc(db, 'matches', m.id), { status:'encerrado', finishedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0, hist:histPush(m, 'fim', `Encerrou ${m.scoreA ?? 0} × ${m.scoreB ?? 0}`, { m:{ status:'ao_vivo', finishedAt:nz(m.finishedAt), scoreA:nz(m.scoreA), scoreB:nz(m.scoreB) } }) }), 'Jogo encerrado'); };
+  const re = q('[data-reopen]'); if(re) re.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', hist:histPush(m, 'reab', 'Reabriu o jogo', { m:{ status:'encerrado', finishedAt:nz(m.finishedAt) } }) }), 'Jogo reaberto');
+  qa('[data-undo]').forEach(b => b.onclick = async () => { const ok = await act(() => undoEvent(b.dataset.undo)); if(ok) toast('Lançamento apagado', () => undoLastToast(m.id)); });
+  qa('[data-setteam]').forEach(sel => sel.onchange = () => { if(!sel.value) return; const k = sel.dataset.setteam === 'A' ? 'teamAId' : 'teamBId'; const tn = (TEAMS.find(t => t.id === sel.value) || {}).name || ''; act(() => updateDoc(doc(db, 'matches', m.id), { [k]:sel.value, hist:histPush(m, 'tm', `Definiu o time do lado ${sel.dataset.setteam}: ${tn}`, { m:{ [k]:nz(m[k]) } }) }), 'Time definido'); });
+  const fs = q('[data-fixscore]'); if(fs) fs.onclick = () => { const na = parseInt(q('#fixA').value) || 0, nb = parseInt(q('#fixB').value) || 0; act(() => updateDoc(doc(db, 'matches', m.id), { scoreA:na, scoreB:nb, hist:histPush(m, 'pl', `Placar ${m.scoreA ?? 0} × ${m.scoreB ?? 0} → ${na} × ${nb}`, { m:{ scoreA:nz(m.scoreA), scoreB:nz(m.scoreB) } }) }), 'Placar corrigido · dá para desfazer'); };
+  const fh = q('[data-fixsched]'); if(fh) fh.onclick = () => { const nh = q('#fixH').value.trim(), nc = q('#fixC').value; act(() => updateDoc(doc(db, 'matches', m.id), { horario:nh, campo:nc, horarioEditado:true, hist:histPush(m, 'hr', `Horário ${m.horario || '--'} → ${nh}${normCampo(m.campo) !== nc ? ' · campo ' + (nc === 'Grand Stand' ? 'Main Ground' : 'Lions Field') : ''}`, { m:{ horario:nz(m.horario), campo:nz(m.campo), horarioEditado:nz(m.horarioEditado) } }) }), 'Horário salvo · dá para desfazer'); };
+  const fst = q('[data-fixstart]'); if(fst) fst.onclick = () => { const ts = toTs(m.data, q('#fixStart').value); if(ts == null){ toast('Use o formato HH:MM, por exemplo 09:35'); return; } act(() => updateDoc(doc(db, 'matches', m.id), { startedAt:ts, hist:histPush(m, 'ts', `Início real ${hm(m.startedAt)} → ${hm(ts)}`, { m:{ startedAt:nz(m.startedAt) } }) }), 'Início corrigido · dá para desfazer'); };
   const pc = q('[data-pkclose]'); if(pc) pc.onclick = () => { ui.picker = null; renderOverlay(); };
   const doPick = async name => {
     const { side, tipo } = ui.picker; ui.picker = null; renderOverlay();
     const tp = SCORE_TYPES.find(x => x.id === tipo);
     const id = await act(() => addPoint(m, side, tipo, name));
-    if(id) toast(`+${tp.pts} ${tp.label}${name ? ' · ' + name : ''}`, () => act(() => undoEvent(id), 'Ponto desfeito'));
+    if(id) toast(`+${tp.pts} ${tp.label}${name ? ' · ' + name : ''}`, () => act(() => undoEvent(id, true), 'Ponto desfeito'));
   };
   qa('[data-pick]').forEach(b => b.onclick = () => doPick(b.dataset.pick));
   const pn = q('[data-pickname]'); if(pn) pn.onclick = () => { const v = q('#pkName').value.trim(); if(v) doPick(v); };
@@ -601,9 +738,9 @@ async function resetScores(){
   setSetup('Zerando placares…');
   let n = 0;
   for(const m of RAWM){
-    const dirty = m.status !== 'agendado' || m.scoreA != null || m.scoreB != null || m.startedAt || m.finishedAt || (m.refA && m.teamAId) || (m.refB && m.teamBId);
+    const dirty = (m.hist && m.hist.length) || m.status !== 'agendado' || m.scoreA != null || m.scoreB != null || m.startedAt || m.finishedAt || (m.refA && m.teamAId) || (m.refB && m.teamBId);
     if(!dirty) continue;
-    const patch = { status:'agendado', scoreA:null, scoreB:null, startedAt:null, finishedAt:null };
+    const patch = { status:'agendado', scoreA:null, scoreB:null, startedAt:null, finishedAt:null, hist:[] };
     if(m.refA) patch.teamAId = null;   // times do mata-mata voltam a vir do ranking
     if(m.refB) patch.teamBId = null;
     await updateDoc(doc(db, 'matches', m.id), patch); n++;
@@ -664,12 +801,13 @@ function bind(){
   const v = $('view');
   v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ui.open = b.dataset.open; ui.side = 'A'; ui.picker = null; ui.confirm = null; render(); });
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ui.day = b.dataset.day; render(); });
+  v.querySelectorAll('[data-undolast]').forEach(b => b.onclick = () => undoLastToast(b.dataset.undolast));
   v.querySelectorAll('[data-tabcat]').forEach(x => x.onclick = () => { ui.tcat = x.dataset.tabcat; render(); });
   const cs = v.querySelector('[data-catsel]'); if(cs) cs.onchange = () => { ui.cat = cs.value; render(); };
   v.querySelectorAll('[data-quick]').forEach(x => x.onclick = async () => {
     const m = MATCHES.find(y => y.id === x.dataset.quick); if(!m) return;
     x.disabled = true;
-    await act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0 }), startMsg(m));
+    await act(() => startMatch(m), startMsg(m));
     ui.open = m.id; ui.side = 'A'; ui.picker = null; ui.confirm = null; render();
   });
   v.querySelectorAll('[data-field]').forEach(b => b.onclick = () => { ui.field = b.dataset.field; render(); });
