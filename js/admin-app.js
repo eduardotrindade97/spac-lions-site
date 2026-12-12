@@ -53,7 +53,8 @@ function timeInfo(m){
     return d <= 0 ? { k:'ok', t:'Começou no horário' } : d <= GRACE_MIN ? { k:'tol', t:`Começou +${d} min · dentro da folga` } : { k:'late', t:`Começou +${d} min · agenda ajustada` };
   }
   if(m.status === 'agendado'){
-    const t = TIMING.out[m.id]; if(!t || !t.next) return null;
+    const t = TIMING.out[m.id]; if(!t) return null;
+    if(!t.next) return t.delayMin > GRACE_MIN && t.estimatedTs ? { k:'tol', t:`Prev. ${hm(t.estimatedTs)}` } : null;
     const d = Math.round((Date.now() - sched) / 60000);
     if(d < 0) return { k:'ok', t: -d <= 60 ? `Faltam ${-d} min` : `Previsto ${m.horario}` };
     if(d === 0) return { k:'ok', t:'No horário' };
@@ -222,8 +223,15 @@ function vJogos(){
   const liveAll = MATCHES.filter(m => m.status === 'ao_vivo' && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
   const next = list.filter(m => m.status === 'agendado'), done = list.filter(m => m.status === 'encerrado');
   calcTiming();
-  const nxt = next[0], rest = next.slice(1);
-  const ready = nxt && sides(nxt).A.team && sides(nxt).B.team;
+  // os 2 próximos jogos de cada campo (o 1º com botão de iniciar), no filtro de campo escolhido
+  const nextBy = [['Grand Stand', 'Main Ground'], ['Campo 2', 'Lions Field']].filter(([f]) => ui.field === 'all' || ui.field === f)
+    .map(([f]) => ({ f, games: next.filter(m => normCampo(m.campo) === f).slice(0, 2) })).filter(x => x.games.length);
+  const shown = new Set(nextBy.flatMap(x => x.games.map(m => m.id)));
+  const rest = next.filter(m => !shown.has(m.id));
+  const startBtns = m => (sides(m).A.team && sides(m).B.team)
+    ? `<button class="big-btn go" data-quick="${m.id}">▶ Iniciar este jogo</button><button class="big-btn ns" data-quickns="${m.id}"><b>▶ Iniciar sem placar</b><span>No site: “jogo iniciado · placar em breve”</span></button>`
+    : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>';
+  const nextHtml = nextBy.map(({ f, games }) => `<h2 class="sh">Próximos · ${fieldH(f)}</h2><div class="mcs">${matchCard(games[0])}</div>${startBtns(games[0])}${games[1] ? `<div class="mcs">${matchCard(games[1])}</div>` : ''}`).join('');
   // jogos encerrados sem placar ficam numa seção própria (qualquer dia), para informar o placar depois
   const pend = MATCHES.filter(m => m.status === 'encerrado' && m.semPlacar && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort((x, y) => (x.data + (x.horario || '')).localeCompare(y.data + (y.horario || '')));
   const doneNew = done.filter(m => !m.semPlacar).sort((x, y) => (y.finishedAt || 0) - (x.finishedAt || 0));
@@ -237,11 +245,10 @@ function vJogos(){
     ${rc.length ? `<details class="dn chg"><summary>↶ Últimas alterações <small>${rc.length}</small></summary><div class="chgl">${rc.map(({ m, e, top }) => { const s = sides(m); return `<div class="chg-r"><div><b>${esc(m.horario || '')} · ${esc(s.A.label)} × ${esc(s.B.label)}</b><span>${esc(e.x)} · ${hm(e.t)}${e.by ? ' · ' + esc(e.by) : ''}</span></div><div class="evb"><button data-open="${m.id}">Abrir</button>${top ? `<button class="x" data-undolast="${m.id}">Desfazer</button>` : ''}</div></div>`; }).join('')}</div></details>` : ''}
     ${liveAll.length ? `<h2 class="sh">Ao vivo agora</h2><div class="mcs">${liveAll.map(matchCard).join('')}</div>` : ''}
     ${pend.length ? `<h2 class="sh">Placar pendente <small>${pend.length} · toque no jogo e informe o placar</small></h2><div class="mcs">${pend.map(matchCard).join('')}</div>` : ''}
-    ${nxt ? `<h2 class="sh">Próximo jogo</h2><div class="mcs">${matchCard(nxt)}</div>
-      ${ready ? `<button class="big-btn go" data-quick="${nxt.id}">▶ Iniciar este jogo</button><button class="big-btn ns" data-quickns="${nxt.id}"><b>▶ Iniciar sem placar</b><span>No site: “jogo iniciado · placar em breve”</span></button>` : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>'}` : ''}
+    ${nextHtml}
     ${lastDone.length ? `<h2 class="sh">Últimos encerrados <small>toque para corrigir</small></h2><div class="mcs">${lastDone.map(matchCard).join('')}</div>` : ''}
     ${olderDone.length ? `<details class="dn" open><summary>Todos os outros encerrados, do primeiro ao último <small>${olderDone.length}</small></summary><div class="mcs">${olderDone.map(matchCard).join('')}</div></details>` : ''}
-    ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!nxt ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}`;
+    ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!nextBy.length ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}`;
 }
 
 // ---------- TABELAS E GRUPOS ----------
