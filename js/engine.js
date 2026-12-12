@@ -301,13 +301,16 @@ export function createEngine(teams, matches, opts){
   return { tables, ranking, triangular, side, sides, series, resolve, direct, byKey };
 }
 
-// Horários do cronograma oficial valem para jogos que ainda não começaram e não foram editados à mão.
+// O cronograma oficial vale para todos os jogos, inclusive os que já começaram ou terminaram: o horário/campo
+// guardado no banco pode estar desatualizado (trocas feitas depois da primeira carga) e o jogo apareceria no
+// lugar errado da agenda. Só o que foi editado à mão no painel (horarioEditado) fica como está.
+// O início real do jogo (startedAt) é outro campo e nunca é alterado aqui.
 export function syncSchedule(dbMatches, staticMatches){
   const by = {}; (staticMatches || []).forEach(s => { by[s.key] = s; });
   return dbMatches.map(m => {
     const s = m.key && by[m.key];
-    if(!s || m.status !== 'agendado' || m.startedAt || m.horarioEditado) return m;
-    return { ...m, horario:s.horario, campo:s.campo, data:s.data };
+    if(!s || m.horarioEditado) return m;
+    return { ...m, horario:s.horario, campo:s.campo, data:s.data, ...(s.rotulo ? { rotulo:s.rotulo } : {}) };
   });
 }
 
