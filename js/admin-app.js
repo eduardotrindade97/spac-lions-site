@@ -240,7 +240,7 @@ function vJogos(){
     ${nxt ? `<h2 class="sh">Próximo jogo</h2><div class="mcs">${matchCard(nxt)}</div>
       ${ready ? `<button class="big-btn go" data-quick="${nxt.id}">▶ Iniciar este jogo</button><button class="big-btn ns" data-quickns="${nxt.id}"><b>▶ Iniciar sem placar</b><span>No site: “jogo iniciado · placar em breve”</span></button>` : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>'}` : ''}
     ${lastDone.length ? `<h2 class="sh">Últimos encerrados <small>toque para corrigir</small></h2><div class="mcs">${lastDone.map(matchCard).join('')}</div>` : ''}
-    ${olderDone.length ? `<details class="dn"><summary>▸ Ver os outros encerrados, do primeiro ao último <small>${olderDone.length}</small></summary><div class="mcs">${olderDone.map(matchCard).join('')}</div></details>` : ''}
+    ${olderDone.length ? `<details class="dn" open><summary>Todos os outros encerrados, do primeiro ao último <small>${olderDone.length}</small></summary><div class="mcs">${olderDone.map(matchCard).join('')}</div></details>` : ''}
     ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!nxt ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}`;
 }
 
