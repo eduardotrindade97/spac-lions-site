@@ -53,7 +53,7 @@ export function createEngine(teams, matches, opts){
     return null;
   }
 
-  // ordena por pontos, saldo e pontos marcados; empate que sobrar é resolvido sozinho:
+  // ordena por pontos, vitórias, saldo de pontos e pontos marcados; empate que sobrar é resolvido sozinho:
   // confronto direto (empate entre 2 times do mesmo grupo) e, por fim, a ordem do sorteio.
   function settle(list, base, h2h){
     const L = list.slice().sort((x, y) => base(x, y) || drawOf(x.team) - drawOf(y.team) || x.team.name.localeCompare(y.team.name));
@@ -103,7 +103,7 @@ export function createEngine(teams, matches, opts){
       else if(m.scoreB > m.scoreA){ rb.v++; rb.pts += PTS.v; ra.d++; ra.pts += PTS.d; }
       else { ra.e++; rb.e++; ra.pts += PTS.e; rb.pts += PTS.e; }
     });
-    const base = (x, y) => y.pts - x.pts || y.saldo - x.saldo || y.pf - x.pf;
+    const base = (x, y) => y.pts - x.pts || y.v - x.v || y.saldo - x.saldo || y.pf - x.pf;
     // confronto direto: >0 se x venceu y no jogo entre eles
     const h2h = (x, y) => {
       for(const m of gm){
@@ -205,7 +205,7 @@ export function createEngine(teams, matches, opts){
       return r ? r.team : null;
     }
     if(k === 'seg'){
-      // melhor/pior 2º colocado entre os grupos: pontos, saldo, pontos marcados e, por fim, a ordem do sorteio
+      // melhor/pior 2º colocado entre os grupos: pontos, vitórias, saldo, pontos marcados e, por fim, a ordem do sorteio
       const t = tables(cat);
       if(!t.complete) return null;
       const sec = Object.values(t.groups).map(l => l[1]).filter(Boolean).map(r => ({ ...r }));

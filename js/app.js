@@ -429,7 +429,7 @@ function renderAgendaRules(){
     <li><b>Domingo no Main Ground:</b> os 15 últimos jogos do campo são só os decisivos: todas as semifinais, finais e disputas de 3º lugar do Masculino, o 3º lugar e a final do Feminino e o primeiro jogo do Ouro do Universitário (13:00). Antes disso entram as quartas do Ouro, jogos do Feminino e poucos jogos do Universitário e do Juvenil. O resto fica no Lions Field. O dia fecha com a final do Masculino Ouro.</li>
     <li><b>Time da casa:</b> o SPAC Rugby (Masculino Adulto) joga seus dois jogos de grupo no Main Ground, o primeiro no fim da manhã e o segundo no começo da tarde.</li>
     <li><b>Primeiro jogo:</b> os campos abrem às 08:00 e ninguém espera mais de cerca de 3h pelo primeiro jogo.</li>
-    <li><b>Tabelas automáticas:</b> a classificação sai sozinha pelos placares. Empate em pontos, saldo e pontos marcados é decidido pelo confronto direto e, por fim, pela ordem do sorteio. Se as oitavas colocarem dois times do mesmo grupo frente a frente, a chave se ajusta sozinha com a menor troca possível.</li>
+    <li><b>Tabelas automáticas:</b> a classificação sai sozinha pelos placares. A classificação segue pontos, depois vitórias, depois saldo de pontos; o que sobrar de empate sai por pontos marcados, confronto direto e, por fim, pela ordem do sorteio. Se as oitavas colocarem dois times do mesmo grupo frente a frente, a chave se ajusta sozinha com a menor troca possível.</li>
     <li><b>Atrasos:</b> se um jogo atrasar, os horários previstos dos seguintes no mesmo campo são atualizados aqui, e a organização pode encurtar a pausa.</li>
     <li><b>Fim:</b> os dois dias terminam até as 17:00. Previsão: sábado ${dayEnd('2026-12-12')} e domingo ${dayEnd('2026-12-13')}.</li></ul></details>`;
   if(el) el.innerHTML = html; if(el2) el2.innerHTML = html;
@@ -629,7 +629,7 @@ function renderGroups(c){
     if(!played) html += '<p class="empty">O ranking dos 15 times aparece assim que os primeiros jogos de grupo terminarem. Os 3 primeiros vão direto às quartas do Ouro; do 4º ao 13º jogam as oitavas; 14º e 15º vão ao Shield.</p>';
     else html += `<div class="rank"><table class="tbl"><tr><th>Time</th><th>Pts</th><th>Sld</th><th>PM</th><th style="text-align:left">Destino</th></tr>
       ${r.list.map(x => { const z = x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['sh', 'Shield']; return `<tr><td class="n"><div class="lk" data-team="${esc(x.team.categoria + '|' + x.team.name)}"><span class="pos">${x.pos}</span>${crest(x.team)}<span>${esc(x.team.name)}</span></div></td><td class="p">${x.pts}</td><td>${x.saldo > 0 ? '+' : ''}${x.saldo}</td><td>${x.pf}</td><td style="text-align:left"><span class="chipz ${z[0]}">${z[1]}</span></td></tr>`; }).join('')}</table></div>
-      <p class="note">Desempate: saldo de pontos (sem limite por jogo), pontos marcados, confronto direto e ordem do sorteio. ${t.complete ? 'Tudo é calculado sozinho.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
+      <p class="note">Desempate: vitórias, saldo de pontos (sem limite por jogo), pontos marcados, confronto direto e ordem do sorteio. ${t.complete ? 'Tudo é calculado sozinho.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
     html += '</div>';
   }
 

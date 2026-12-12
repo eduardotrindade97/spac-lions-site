@@ -59,7 +59,7 @@ function sec(h, sub, body){
   return `<section class="sec"><div class="sechead"><h2>${h}</h2><span class="sub">${sub}</span></div>${body}</section>`;
 }
 function rules(extra){
-  return `<div class="rules"><span><b>3</b>vitória</span><span><b>2</b>empate</span><span><b>1</b>derrota</span><span>${extra || `Desempate: saldo de pontos (sem limite por jogo), pontos marcados, confronto direto e ordem do sorteio`}</span></div>`;
+  return `<div class="rules"><span><b>3</b>vitória</span><span><b>2</b>empate</span><span><b>1</b>derrota</span><span>${extra || `Desempate: vitórias, saldo de pontos (sem limite por jogo), pontos marcados, confronto direto e ordem do sorteio`}</span></div>`;
 }
 function legend(items){
   return `<div class="legend">${items.map(i => `<span><i style="${i[0]}"></i>${i[1]}</span>`).join('')}</div>`;
@@ -91,7 +91,7 @@ function cup(k, t, n, svg, p, s){ return `<div class="cup ${k}"><h3>${t}</h3><di
 function masculino(){
   return hero(EVENT, 'Masculino', 'Adulto', [['15', 'times'], ['4', 'taças'], ['5–6', 'jogos por time']]) +
   sec('Sábado', 'Grupos e oitavas', `
-    <p class="lead"><b>5 grupos de 3</b>, todos contra todos. Cada time joga 2 vezes. Os 15 times viram um ranking único, e as oitavas cruzam o melhor com o pior. Se o ranking colocar dois times do mesmo grupo frente a frente, a chave se ajusta sozinha com a menor troca possível. Empates na tabela saem por saldo, pontos marcados, confronto direto e ordem do sorteio.</p>
+    <p class="lead"><b>5 grupos de 3</b>, todos contra todos. Cada time joga 2 vezes. Os 15 times viram um ranking único, e as oitavas cruzam o melhor com o pior. Se o ranking colocar dois times do mesmo grupo frente a frente, a chave se ajusta sozinha com a menor troca possível. A tabela ordena por pontos, depois vitórias, depois saldo; o que sobrar de empate sai por pontos marcados, confronto direto e ordem do sorteio.</p>
     <div class="scroll"><div class="ruler">${ruler()}</div></div>${rules()}`) +
   sec('Domingo', 'As quatro taças', `<div class="cups">
     ${cup('ouro', 'Ouro', '<b>8 times</b> · quartas, semis, final', tree(8, C.gold), '1º, 2º e 3º do ranking entram direto. Mais os 5 vencedores das oitavas.', 'Tem jogo de 3º lugar.')}
@@ -120,7 +120,7 @@ function feminino(){
     </div>${ring(6, C.blue)}</div>${rules()}`) +
   sec('Fim de torneio', 'Domingo', `<div class="cups c2">
     ${cup('ouro', 'Final, 3º e 5º lugar', '<b>6 times</b> · três jogos únicos', tree(2, C.gold), 'O 1º e o 2º da tabela jogam a final. O 3º e o 4º jogam pelo 3º lugar, e o 5º e o 6º pelo 5º lugar. Final e 3º lugar vêm no fim do dia, antes da final do Masculino.', 'Todos os times encerram com 6 jogos.')}
-    ${cup('blue', 'Tabela', '<b>6 times</b> · pontos corridos', ring(6, C.blue, 150), 'A classificação soma pontos de todas as rodadas: vitória 3, empate 2, derrota 1.', 'Desempate: saldo de pontos (sem limite por jogo), pontos marcados, confronto direto e ordem do sorteio.')}
+    ${cup('blue', 'Tabela', '<b>6 times</b> · pontos corridos', ring(6, C.blue, 150), 'A classificação soma pontos de todas as rodadas: vitória 3, empate 2, derrota 1.', 'Desempate: vitórias, saldo de pontos (sem limite por jogo), pontos marcados, confronto direto e ordem do sorteio.')}
   </div>`) +
   sec('Jogos por time', 'Seis para todos', legend([['background:var(--blue)', 'rodada de sábado'], L_SUN]) + rows([
     ['1º e 2º da tabela', 'Chegam à final', d(3) + U + d(2, 'o') + d(1, 'o'), '6'],
@@ -164,7 +164,7 @@ function universitario(){
       <div class="step"><b>3</b><p><strong>Sem final:</strong> o campeão de cada taça é o líder do triangular.</p></div>
     </div>${tri(C.blue)}</div>${rules()}`) +
   sec('Depois dos grupos', 'As duas taças', `<div class="cups">
-    ${cup('ouro', 'Ouro', '<b>3 times</b> · triangular', tri(C.gold), 'O 1º de cada grupo e o melhor 2º colocado. Todos contra todos, 2 jogos por time.', 'O melhor 2º sai por pontos, saldo, pontos marcados e ordem do sorteio.')}
+    ${cup('ouro', 'Ouro', '<b>3 times</b> · triangular', tri(C.gold), 'O 1º de cada grupo e o melhor 2º colocado. Todos contra todos, 2 jogos por time.', 'O melhor 2º sai por pontos, vitórias, saldo, pontos marcados e ordem do sorteio.')}
     ${cup('prata', 'Prata', '<b>3 times</b> · triangular', tri(C.silver), 'O pior 2º colocado e o 3º de cada grupo. Todos contra todos, 2 jogos por time.', 'Mesmo critério de desempate para escolher o pior 2º.')}
   </div>`) +
   sec('Jogos por time', 'Quatro para todos', legend([['background:var(--blue)', 'fase de grupos'], ['background:var(--gold)', 'Ouro'], ['background:var(--silver)', 'Prata']]) + rows([

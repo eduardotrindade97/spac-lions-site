@@ -290,7 +290,7 @@ function vTabelas(){
     return `<button class="kr${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}"><span class="kh">${esc(DAY[m.data] || '')} ${esc(m.horario || '')}</span><span class="kl">${esc(lb)}</span><span class="kt"><span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span><i>${sc}</i><span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></span></button>`; };
   const koHtml = Object.keys(secs).map(k => `<div class="card gcard"><div class="ch"><b>${esc(k)}</b></div><div class="krs">${secs[k].map(kr).join('')}</div></div>`).join('');
   return `<div class="chips scroll">${CATS.map(c => `<button class="chip sm${ui.tcat === c ? ' on' : ''}" data-tabcat="${esc(c)}">${esc(CAT_SHORT[c] || c)}</button>`).join('')}</div>
-    <p class="sumline"><b>${t.done}</b> de <b>${t.total}</b> jogos de grupo encerrados · saldo sem limite por jogo</p>
+    <p class="sumline"><b>${t.done}</b> de <b>${t.total}</b> jogos de grupo encerrados · desempate: vitórias, saldo (sem limite por jogo)</p>
     ${rank}${cards}${tri}${koHtml ? `<h2 class="sh">Mata-mata e fase final</h2>${koHtml}` : ''}
     <p class="mut">Tudo se calcula sozinho pelos placares. Toque num jogo para abrir.</p>`;
 }
