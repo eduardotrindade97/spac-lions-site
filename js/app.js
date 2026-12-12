@@ -150,8 +150,16 @@ function sideHtml(s, right){
   const go = s.team ? ` data-team="${esc(s.team.categoria + '|' + s.team.name)}" role="link" tabindex="0"` : '';
   return `<div class="tm${right ? ' r' : ''}${s.team ? ' lk' : ' pend'}"${go}>${crest(s.team)}<span>${esc(s.label)}</span></div>`;
 }
+// jogo iniciado "sem placar": a organização marca que o jogo começou, mas o placar ainda não está sendo acompanhado
+const scOf = (m, started, k) => (started && !m.semPlacar) ? (m['score' + k] ?? 0) : null;
+const LIVE_TAG = '<span class="tag live"><span class="dot live"></span>Ao vivo</span>';
+const statusTags = m => {
+  if(m.status === 'ao_vivo') return m.semPlacar ? '<span class="tag live"><span class="dot live"></span>Jogo iniciado</span><span class="tag soon">Placar em breve</span>' : LIVE_TAG;
+  return (m.status === 'encerrado' && m.semPlacar) ? '<span class="tag soon">Placar em breve</span>' : '';
+};
 function scoreHtml(m){
   if(m.status === 'agendado') return '<div class="sc x">vs</div>';
+  if(m.semPlacar) return '<div class="sc x">em breve</div>';
   return `<div class="sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>`;
 }
 const catSlug = cat => { const c = CATS_UI.find(x => x.cat === cat); return c ? c.slug : 'x'; };
@@ -177,8 +185,8 @@ function matchRow(m, o = {}){
   const info = [m.rotulo ? esc(m.rotulo) : '', (o.field !== false && m.campo) ? `<span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>` : ''].filter(Boolean).join('') + (isStream(m) ? tvTag(m) : '');
   return `<div class="m k-${catSlug(m.categoria)}${live ? ' live' : ''}${done ? ' done' : ''}${o.lead ? ' lead' : ''}" data-mid="${esc(m.id)}">
     <div class="when">${when}${small ? `<small>${small}</small>` : ''}</div>
-    <div class="teams">${teamLine(s.A, started ? (m.scoreA ?? 0) : null, wa)}${teamLine(s.B, started ? (m.scoreB ?? 0) : null, wb)}</div>
-    ${(live || o.cat || info) ? `<div class="meta">${live ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}${o.cat ? `<span class="ctag">${esc(catShort(m.categoria))}</span>` : ''}${info}</div>` : ''}</div>`;
+    <div class="teams">${teamLine(s.A, scOf(m, started, 'A'), wa)}${teamLine(s.B, scOf(m, started, 'B'), wb)}</div>
+    ${(live || o.cat || info || (done && m.semPlacar)) ? `<div class="meta">${statusTags(m)}${o.cat ? `<span class="ctag">${esc(catShort(m.categoria))}</span>` : ''}${info}</div>` : ''}</div>`;
 }
 function catShort(cat){ const c = CATS_UI.find(c => c.cat === cat); return c ? c.tab : cat; }
 
@@ -270,8 +278,8 @@ function feedCard(m, kind){
   const fk = normalizeCampo(m.campo);
   return `<article class="fc k-${slug}${live ? ' live' : ''}${done ? ' done' : ''}" data-mid="${esc(m.id)}" data-go="#/c/${slug}/jogos">
     <div class="fc-top"><span class="fc-cat">${esc(catShort(m.categoria))}</span><span class="fc-time">${esc(m.horario || '--:--')}</span></div>
-    <div class="fc-sub">${live ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}<span>${sub}</span>${eta ? `<span class="eta">${eta}</span>` : ''}</div>
-    <div class="fc-teams">${teamLine(s.A, started ? (m.scoreA ?? 0) : null, wa)}${teamLine(s.B, started ? (m.scoreB ?? 0) : null, wb)}</div>
+    <div class="fc-sub">${statusTags(m)}<span>${sub}</span>${eta ? `<span class="eta">${eta}</span>` : ''}</div>
+    <div class="fc-teams">${teamLine(s.A, scOf(m, started, 'A'), wa)}${teamLine(s.B, scOf(m, started, 'B'), wb)}</div>
     <div class="fc-foot"><span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>${m.rotulo ? `<span class="fc-rot">${esc(m.rotulo)}</span>` : ''}${isStream(m) ? tvTag(m) : ''}</div></article>`;
 }
 function renderFeed(){
@@ -419,8 +427,8 @@ function renderAgendaRules(){
 function agendaRowsFlat(){
   return MATCHES.slice().sort(byTime).map(m => {
     const s = ENG.sides(m);
-    const placar = m.status === 'agendado' ? '' : (m.scoreA ?? 0) + ' x ' + (m.scoreB ?? 0);
-    const st = { agendado:'', ao_vivo:'Ao vivo', encerrado:'Encerrado' }[m.status] ?? '';
+    const placar = (m.status === 'agendado' || m.semPlacar) ? '' : (m.scoreA ?? 0) + ' x ' + (m.scoreB ?? 0);
+    const st = (m.semPlacar && m.status === 'ao_vivo') ? 'Jogo iniciado' : ({ agendado:'', ao_vivo:'Ao vivo', encerrado:'Encerrado' }[m.status] ?? '');
     return [DAY_LONG[m.data] || m.data, m.horario || '', fieldName(m.campo), catShort(m.categoria), m.rotulo || '', s.A.label, s.B.label, placar, st, FIELD_NUM[normalizeCampo(m.campo)] || ''];
   });
 }
@@ -552,10 +560,10 @@ function renderAgenda(){
     const started = m.status !== 'agendado', decided = m.status === 'encerrado' && m.scoreA != null && m.scoreB != null && m.scoreA !== m.scoreB;
     const h = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `${esc(m.horario)}<small class="late">prev. ${fmtHM(d.estimatedTs)}</small>` : esc(m.horario || '--:--');
     const fk = normalizeCampo(m.campo), fl = `<span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>`;
-    html += `<tr class="k-${catSlug(m.categoria)}${m.status === 'ao_vivo' ? ' live' : ''}" data-mid="${esc(m.id)}"><td class="h">${h}${m.status === 'ao_vivo' ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}</td>
+    html += `<tr class="k-${catSlug(m.categoria)}${m.status === 'ao_vivo' ? ' live' : ''}" data-mid="${esc(m.id)}"><td class="h">${h}${statusTags(m)}</td>
       <td class="f">${fl}${tvTag(m)}</td><td class="c"><span class="ctag">${esc(catShort(m.categoria))}</span>${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td>
-      <td class="g"><div class="teams">${teamLine(s.A, started ? (m.scoreA ?? 0) : null, decided ? m.scoreA > m.scoreB : null)}${teamLine(s.B, started ? (m.scoreB ?? 0) : null, decided ? m.scoreB > m.scoreA : null)}</div></td>
-      <td class="x">${m.status === 'ao_vivo' ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}<span class="ctag">${esc(catShort(m.categoria))}</span>${m.rotulo ? `<span>${esc(m.rotulo)}</span>` : ''}${fl}${tvTag(m)}</td></tr>`;
+      <td class="g"><div class="teams">${teamLine(s.A, scOf(m, started, 'A'), decided ? m.scoreA > m.scoreB : null)}${teamLine(s.B, scOf(m, started, 'B'), decided ? m.scoreB > m.scoreA : null)}</div></td>
+      <td class="x">${statusTags(m)}<span class="ctag">${esc(catShort(m.categoria))}</span>${m.rotulo ? `<span>${esc(m.rotulo)}</span>` : ''}${fl}${tvTag(m)}</td></tr>`;
   });
   NOW_LIST = list;
   document.getElementById('agendaBody').innerHTML = html || '<tr><td colspan="5" class="empty">Nenhum jogo com esses filtros.</td></tr>';
@@ -842,9 +850,9 @@ function hCell(m, t){
   const own = m.horario && m.horario !== t ? `<span class="own">${esc(m.horario)}</span>` : '';
   const late = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `<span class="late">prev. ${fmtHM(d.estimatedTs)}</span>` : '';
   return `<div class="hc k-${catSlug(m.categoria)}${live ? ' live' : ''}${done ? ' done' : ''}" data-mid="${esc(m.id)}">
-    <div class="hm">${own}<span class="ctag">${esc(catShort(m.categoria))}</span>${live ? '<span class="tag live"><span class="dot live"></span>Ao vivo</span>' : ''}${late}</div>
+    <div class="hm">${own}<span class="ctag">${esc(catShort(m.categoria))}</span>${statusTags(m)}${late}</div>
     ${m.rotulo ? `<div class="hp">${esc(m.rotulo)}</div>` : ''}
-    ${teamLine(s.A, started ? (m.scoreA ?? 0) : null, decided ? m.scoreA > m.scoreB : null)}${teamLine(s.B, started ? (m.scoreB ?? 0) : null, decided ? m.scoreB > m.scoreA : null)}</div>`;
+    ${teamLine(s.A, scOf(m, started, 'A'), decided ? m.scoreA > m.scoreB : null)}${teamLine(s.B, scOf(m, started, 'B'), decided ? m.scoreB > m.scoreA : null)}</div>`;
 }
 function renderHorarios(){
   renderAgendaRules();

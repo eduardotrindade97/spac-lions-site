@@ -1241,3 +1241,8 @@ body.bnav-hide .totop{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 @media(min-width:900px){.rslist{column-count:3}.rs-t{font-size:14px}}
 @media(max-width:359px){.rslist{column-count:1}}
 @media(prefers-reduced-motion:reduce){.rs-skel i{animation:none}}
+
+/* jogo iniciado sem placar */
+.tag.soon{border-color:var(--line);color:var(--muted);letter-spacing:.1em;margin-left:6px}
+.fc-sub .tag.soon,.hm .tag.soon,.meta .tag.soon{white-space:nowrap}
+.sc.x{font-size:.8em}

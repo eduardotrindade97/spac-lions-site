@@ -230,3 +230,14 @@ body.lock{overflow:hidden}
 .chg-r span{display:block;font-size:12px;color:var(--muted)}
 .chg-r button{border:1px solid var(--line);background:none;color:var(--soft);border-radius:12px;padding:0 13px;min-height:44px;font:500 13px var(--body)}
 .chg-r .x{color:var(--gold);border-color:rgba(242,195,90,.55)}
+
+/* iniciar sem placar */
+.big-btn.ns{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:1px solid var(--line);color:var(--ink)}
+.big-btn.ns b{font:600 1.05rem var(--display);letter-spacing:.06em;text-transform:uppercase}
+.big-btn.ns span{font:400 12px var(--body);color:var(--muted)}
+.bs.soon{display:flex;align-items:center;justify-content:center;min-width:0}
+.bs.soon em{font:500 1.05rem var(--display);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);text-align:center;line-height:1.15}
+.nops{border:1px solid rgba(242,195,90,.45);background:rgba(242,195,90,.07);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.nops b{font:600 1.15rem var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.nops p{margin:0;font-size:13px;color:var(--soft);line-height:1.4}
+.mc-sc.x{font-size:.8em}

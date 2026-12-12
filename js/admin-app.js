@@ -208,7 +208,7 @@ function draw(){
 // ---------- JOGOS ----------
 function matchCard(m){
   const s = sides(m), live = m.status === 'ao_vivo', done = m.status === 'encerrado';
-  const sc = (live || done) ? `<div class="mc-sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>` : '<div class="mc-sc x">vs</div>';
+  const sc = (live || done) ? (m.semPlacar ? '<div class="mc-sc x">sem placar</div>' : `<div class="mc-sc">${m.scoreA ?? 0}<i>–</i>${m.scoreB ?? 0}</div>`) : '<div class="mc-sc x">vs</div>';
   return `<button class="mc${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}">
     <div class="mc-top"><b>${esc(m.horario || '--:--')}</b><span>${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span><em class="chip-s">${esc(CAT_SHORT[m.categoria] || m.categoria)}</em>${live ? '<em class="chip-s lv"><i class="dot live"></i>Ao vivo</em>' : ''}${done ? '<em class="chip-s">Encerrado</em>' : ''}</div>
     <div class="mc-vs"><div class="mc-t">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div>${sc}<div class="mc-t">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div></div>
@@ -235,7 +235,7 @@ function vJogos(){
     ${rc.length ? `<details class="dn chg"><summary>↶ Últimas alterações <small>${rc.length}</small></summary><div class="chgl">${rc.map(({ m, e, top }) => { const s = sides(m); return `<div class="chg-r"><div><b>${esc(m.horario || '')} · ${esc(s.A.label)} × ${esc(s.B.label)}</b><span>${esc(e.x)} · ${hm(e.t)}${e.by ? ' · ' + esc(e.by) : ''}</span></div><div class="evb"><button data-open="${m.id}">Abrir</button>${top ? `<button class="x" data-undolast="${m.id}">Desfazer</button>` : ''}</div></div>`; }).join('')}</div></details>` : ''}
     ${liveAll.length ? `<h2 class="sh">Ao vivo agora</h2><div class="mcs">${liveAll.map(matchCard).join('')}</div>` : ''}
     ${nxt ? `<h2 class="sh">Próximo jogo</h2><div class="mcs">${matchCard(nxt)}</div>
-      ${ready ? `<button class="big-btn go" data-quick="${nxt.id}">▶ Iniciar este jogo</button>` : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>'}` : ''}
+      ${ready ? `<button class="big-btn go" data-quick="${nxt.id}">▶ Iniciar este jogo</button><button class="big-btn ns" data-quickns="${nxt.id}"><b>▶ Iniciar sem placar</b><span>No site: “jogo iniciado · placar em breve”</span></button>` : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>'}` : ''}
     ${lastDone.length ? `<h2 class="sh">Últimos encerrados <small>toque para corrigir</small></h2><div class="mcs">${lastDone.map(matchCard).join('')}</div>` : ''}
     ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!nxt ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}
     ${olderDone.length ? `<details class="dn"><summary>Encerrados antes <small>${olderDone.length}</small></summary><div class="mcs">${olderDone.map(matchCard).join('')}</div></details>` : ''}`;
@@ -267,7 +267,7 @@ function vTabelas(){
   ko.forEach(m => { const r = m.rotulo || ''; const k = r.includes(' · ') ? r.split(' · ')[0] : 'Fase final'; (secs[k] = secs[k] || []).push(m); });
   const kr = m => { const s = sides(m), live = m.status === 'ao_vivo', done = m.status === 'encerrado';
     const lb = (m.rotulo || '').includes(' · ') ? m.rotulo.split(' · ').slice(1).join(' · ') : (m.rotulo || '');
-    const sc = (live || done) ? `${m.scoreA ?? 0} – ${m.scoreB ?? 0}` : 'vs';
+    const sc = (live || done) ? (m.semPlacar ? 'sem placar' : `${m.scoreA ?? 0} – ${m.scoreB ?? 0}`) : 'vs';
     return `<button class="kr${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}"><span class="kh">${esc(DAY[m.data] || '')} ${esc(m.horario || '')}</span><span class="kl">${esc(lb)}</span><span class="kt"><span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span><i>${sc}</i><span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></span></button>`; };
   const koHtml = Object.keys(secs).map(k => `<div class="card gcard"><div class="ch"><b>${esc(k)}</b></div><div class="krs">${secs[k].map(kr).join('')}</div></div>`).join('');
   return `<div class="chips scroll">${CATS.map(c => `<button class="chip sm${ui.tcat === c ? ' on' : ''}" data-tabcat="${esc(c)}">${esc(CAT_SHORT[c] || c)}</button>`).join('')}</div>
@@ -367,6 +367,7 @@ async function addPoint(m, side, tipo, name){
   const base = { [side === 'A' ? 'teamAId' : 'teamBId']:teamId };
   if(flip){ base.status = 'ao_vivo'; if(!m.startedAt) base.startedAt = Date.now(); }
   const other = side === 'A' ? 'scoreB' : 'scoreA'; if(m[other] == null) base[other] = 0;
+  if(m.semPlacar){ base.semPlacar = false; if(m.scoreA == null) base.scoreA = 0; if(m.scoreB == null) base.scoreB = 0; }
   const txt = evTxt({ pontos:tp.pts, tipo, playerName:name || '' }, sideLbl(m, side));
   return addEventCore(m, { teamSide:side, teamId, playerName:name || '', tipo, pontos:tp.pts }, evId => ({ ...base, hist:histPush(m, 'pt', txt, { ev:evId, ...(flip ? { m:{ status:'agendado', startedAt:nz(m.startedAt) } } : {}) }) }));
 }
@@ -394,9 +395,12 @@ async function changeEvent(evId, to){
   return true;
 }
 // desfaz a última alteração do jogo, seja ela qual for
-async function startMatch(m){
+// semPlacar: o jogo vira "iniciado" no site, sem 0 × 0, e o placar entra depois (ou nunca é acompanhado ao vivo)
+async function startMatch(m, semPlacar){
   m = fresh(m);
-  return updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0, hist:histPush(m, 'ini', 'Iniciou o jogo', { m:{ status:'agendado', startedAt:nz(m.startedAt), scoreA:nz(m.scoreA), scoreB:nz(m.scoreB) } }) });
+  const patch = semPlacar ? { status:'ao_vivo', startedAt:Date.now(), semPlacar:true }
+    : { status:'ao_vivo', startedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0, semPlacar:false };
+  return updateDoc(doc(db, 'matches', m.id), { ...patch, hist:histPush(m, 'ini', semPlacar ? 'Iniciou o jogo sem placar' : 'Iniciou o jogo', { m:{ status:'agendado', startedAt:nz(m.startedAt), scoreA:nz(m.scoreA), scoreB:nz(m.scoreB), semPlacar:nz(m.semPlacar) } }) });
 }
 async function undoLast(id){
   const m = MATCHES.find(x => x.id === id), e = lastHist(m); if(!e) return null;
@@ -430,23 +434,24 @@ function drawOverlay(){
   const lastH = lastHist(m);
   const grpWarn = done && m.fase === 'grupo' && MATCHES.some(x => x.categoria === m.categoria && x.fase !== 'grupo' && x.status !== 'agendado');
   const delay = (live && m.startedAt && toTs(m.data, m.horario)) ? Math.round((m.startedAt - toTs(m.data, m.horario)) / 60000) : null;
-  const main = sched ? `<button class="big-btn go" data-start>▶ Iniciar jogo</button>` : live ? `<button class="big-btn stop" data-finish>■ Encerrar jogo</button>` : `<button class="big-btn" data-reopen>Reabrir jogo</button>`;
+  const main = sched ? `<button class="big-btn go" data-start>▶ Iniciar jogo</button><button class="big-btn ns" data-startns><b>▶ Iniciar sem placar</b><span>No site: “jogo iniciado · placar em breve”</span></button>` : live ? `<button class="big-btn stop" data-finish>■ Encerrar jogo</button>` : `<button class="big-btn" data-reopen>Reabrir jogo</button>`;
   let conf = '';
-  if(ui.confirm === 'finish') conf = `<div class="confirm"><b>Encerrar com ${m.scoreA ?? 0} × ${m.scoreB ?? 0}?</b><p>${esc(s.A.label)} ${m.scoreA ?? 0} · ${m.scoreB ?? 0} ${esc(s.B.label)}. A tabela e as chaves são atualizadas na hora.</p><div class="row2"><button class="big-btn" data-confirm-no>Voltar</button><button class="big-btn stop" data-confirm-yes>Encerrar</button></div></div>`;
+  if(ui.confirm === 'finish') conf = m.semPlacar ? `<div class="confirm"><b>Encerrar sem placar?</b><p>O site mostra “encerrado · placar em breve”. A tabela e as chaves só contam esse jogo depois que você informar o placar.</p><div class="row2"><button class="big-btn" data-confirm-no>Voltar</button><button class="big-btn stop" data-confirm-yes>Encerrar</button></div></div>` : `<div class="confirm"><b>Encerrar com ${m.scoreA ?? 0} × ${m.scoreB ?? 0}?</b><p>${esc(s.A.label)} ${m.scoreA ?? 0} · ${m.scoreB ?? 0} ${esc(s.B.label)}. A tabela e as chaves são atualizadas na hora.</p><div class="row2"><button class="big-btn" data-confirm-no>Voltar</button><button class="big-btn stop" data-confirm-yes>Encerrar</button></div></div>`;
   ov.innerHTML = `<div class="ovbox">
     <div class="ovbar"><button class="back" data-close>← Jogos</button><span>${esc(m.horario || '')} · ${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span></div>
     <div class="ovsub">${timeChip(m)}${esc(CAT_SHORT[m.categoria] || '')} · ${esc(m.rotulo || '')}${m.ultimoPor ? ` · última alteração: ${esc(m.ultimoPor)} às ${hm(m.ultimoEm)}` : ''}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
     ${unresolved.length ? `<div class="warn"><b>Times ainda não definidos.</b> ${unresolved.map(k => `<label>${k === 'A' ? 'Lado A' : 'Lado B'} (${esc(s[k].label)})<select data-setteam="${k}"><option value="">Escolher time…</option>${catTeams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
     <div class="board">
       <div class="bt">${crest(s.A.team)}<b>${esc(s.A.label)}</b></div>
-      <div class="bs"><span>${m.scoreA ?? 0}</span><i>–</i><span>${m.scoreB ?? 0}</span></div>
+      <div class="bs${m.semPlacar ? ' soon' : ''}">${m.semPlacar ? '<em>placar em breve</em>' : `<span>${m.scoreA ?? 0}</span><i>–</i><span>${m.scoreB ?? 0}</span>`}</div>
       <div class="bt">${crest(s.B.team)}<b>${esc(s.B.label)}</b></div>
     </div>
     ${conf || main}
     ${lastH && !conf ? `<button class="undobar" data-undolast="${m.id}"><span>↶ Desfazer</span><b>${esc(lastH.x)}</b><i>${hm(lastH.t)}${lastH.by ? ' · ' + esc(lastH.by) : ''}</i></button>` : ''}
     ${grpWarn ? `<div class="warn"><b>Atenção:</b> este jogo é da fase de grupos e já existe jogo do mata-mata desta categoria em andamento ou encerrado. Se a correção mudar a classificação, confira os confrontos do mata-mata.</div>` : ''}
-    ${done && !conf ? `<p class="hint">Jogo encerrado. Errou ou esqueceu um ponto? Lance aqui: o placar e a tabela atualizam na hora.</p>` : ''}
-    ${!conf ? `<div class="score">
+    ${m.semPlacar && !sched && !conf ? `<div class="nops"><b>${done ? 'Placar pendente' : 'Jogo sem placar'}</b><p>${done ? 'Encerrado sem placar. A tabela e as chaves só contam este jogo depois que você informar o placar final.' : 'No site aparece “jogo iniciado · placar em breve”. Quando tiver o placar (mesa de arbitragem ou depois do jogo), informe aqui e ele aparece para todo mundo.'}</p><div class="row2"><label>${esc(s.A.label)}<input type="number" inputmode="numeric" id="nsA" placeholder="0"></label><label>${esc(s.B.label)}<input type="number" inputmode="numeric" id="nsB" placeholder="0"></label></div><button class="big-btn go" data-shownps>${done ? 'Salvar placar final' : 'Mostrar placar no site'}</button><p class="mut">${done ? '' : 'Para marcar ponto a ponto, informe o placar de agora (0 e 0 se estiver começando) e os botões de pontos aparecem.'}</p></div>` : ''}
+    ${done && !conf && !m.semPlacar ? `<p class="hint">Jogo encerrado. Errou ou esqueceu um ponto? Lance aqui: o placar e a tabela atualizam na hora.</p>` : ''}
+    ${!conf && !m.semPlacar ? `<div class="score">
       <div class="seg2"><button class="${side === 'A' ? 'on' : ''}" data-side="A">${esc(s.A.label)}</button><button class="${side === 'B' ? 'on' : ''}" data-side="B">${esc(s.B.label)}</button></div>
       <div class="types">${SCORE_TYPES.map(t => `<button class="type${t.id === 'penal_try' ? ' wide' : ''}" data-type="${t.id}"><b>+${t.pts}</b><span>${t.label}</span></button>`).join('')}</div>
       <p class="hint">Toque no tipo de ponto de <b>${esc(st.label)}</b> e escolha quem pontuou.</p></div>` : ''}
@@ -512,6 +517,11 @@ function bindOverlay(m, s){
   qa('[data-side]').forEach(b => b.onclick = () => { ui.side = b.dataset.side; renderOverlay(); });
   qa('[data-type]').forEach(b => b.onclick = () => { ui.picker = { side:ui.side, tipo:b.dataset.type }; renderOverlay(); });
   const start = q('[data-start]'); if(start) start.onclick = () => act(() => startMatch(m), startMsg(m));
+  const startns = q('[data-startns]'); if(startns) startns.onclick = () => act(() => startMatch(m, true), 'Jogo iniciado sem placar');
+  const shn = q('[data-shownps]'); if(shn) shn.onclick = () => {
+    const na = parseInt(q('#nsA').value) || 0, nb = parseInt(q('#nsB').value) || 0;
+    act(() => updateDoc(doc(db, 'matches', m.id), { scoreA:na, scoreB:nb, semPlacar:false, hist:histPush(m, 'pl', `Mostrou o placar ${na} × ${nb}`, { m:{ scoreA:nz(m.scoreA), scoreB:nz(m.scoreB), semPlacar:true } }) }), `Placar no site: ${na} × ${nb}`);
+  };
   qa('[data-undolast]').forEach(b => b.onclick = () => undoLastToast(b.dataset.undolast));
   qa('[data-eedit]').forEach(b => b.onclick = () => { ui.edit = b.dataset.eedit; ui.editBusy = false; renderOverlay(); });
   const ecl = q('[data-ecl]'); if(ecl) ecl.onclick = () => { ui.edit = null; renderOverlay(); };
@@ -522,11 +532,12 @@ function bindOverlay(m, s){
   const edl = q('[data-edel]'); if(edl) edl.onclick = async () => { const id = ui.edit; ui.edit = null; const ok = await act(() => undoEvent(id)); renderOverlay(); if(ok) toast('Lançamento apagado', () => undoLastToast(m.id)); };
   const fin = q('[data-finish]'); if(fin) fin.onclick = () => { ui.confirm = 'finish'; renderOverlay(); };
   const no = q('[data-confirm-no]'); if(no) no.onclick = () => { ui.confirm = null; renderOverlay(); };
-  const yes = q('[data-confirm-yes]'); if(yes) yes.onclick = async () => { ui.confirm = null; await act(() => updateDoc(doc(db, 'matches', m.id), { status:'encerrado', finishedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0, hist:histPush(m, 'fim', `Encerrou ${m.scoreA ?? 0} × ${m.scoreB ?? 0}`, { m:{ status:'ao_vivo', finishedAt:nz(m.finishedAt), scoreA:nz(m.scoreA), scoreB:nz(m.scoreB) } }) }), 'Jogo encerrado'); };
+  const yes = q('[data-confirm-yes]'); if(yes) yes.onclick = async () => { ui.confirm = null; if(m.semPlacar){ await act(() => updateDoc(doc(db, 'matches', m.id), { status:'encerrado', finishedAt:Date.now(), hist:histPush(m, 'fim', 'Encerrou sem placar', { m:{ status:'ao_vivo', finishedAt:nz(m.finishedAt) } }) }), 'Jogo encerrado · placar pendente'); return; }
+    await act(() => updateDoc(doc(db, 'matches', m.id), { status:'encerrado', finishedAt:Date.now(), scoreA:m.scoreA ?? 0, scoreB:m.scoreB ?? 0, hist:histPush(m, 'fim', `Encerrou ${m.scoreA ?? 0} × ${m.scoreB ?? 0}`, { m:{ status:'ao_vivo', finishedAt:nz(m.finishedAt), scoreA:nz(m.scoreA), scoreB:nz(m.scoreB) } }) }), 'Jogo encerrado'); };
   const re = q('[data-reopen]'); if(re) re.onclick = () => act(() => updateDoc(doc(db, 'matches', m.id), { status:'ao_vivo', hist:histPush(m, 'reab', 'Reabriu o jogo', { m:{ status:'encerrado', finishedAt:nz(m.finishedAt) } }) }), 'Jogo reaberto');
   qa('[data-undo]').forEach(b => b.onclick = async () => { const ok = await act(() => undoEvent(b.dataset.undo)); if(ok) toast('Lançamento apagado', () => undoLastToast(m.id)); });
   qa('[data-setteam]').forEach(sel => sel.onchange = () => { if(!sel.value) return; const k = sel.dataset.setteam === 'A' ? 'teamAId' : 'teamBId'; const tn = (TEAMS.find(t => t.id === sel.value) || {}).name || ''; act(() => updateDoc(doc(db, 'matches', m.id), { [k]:sel.value, hist:histPush(m, 'tm', `Definiu o time do lado ${sel.dataset.setteam}: ${tn}`, { m:{ [k]:nz(m[k]) } }) }), 'Time definido'); });
-  const fs = q('[data-fixscore]'); if(fs) fs.onclick = () => { const na = parseInt(q('#fixA').value) || 0, nb = parseInt(q('#fixB').value) || 0; act(() => updateDoc(doc(db, 'matches', m.id), { scoreA:na, scoreB:nb, hist:histPush(m, 'pl', `Placar ${m.scoreA ?? 0} × ${m.scoreB ?? 0} → ${na} × ${nb}`, { m:{ scoreA:nz(m.scoreA), scoreB:nz(m.scoreB) } }) }), 'Placar corrigido · dá para desfazer'); };
+  const fs = q('[data-fixscore]'); if(fs) fs.onclick = () => { const na = parseInt(q('#fixA').value) || 0, nb = parseInt(q('#fixB').value) || 0; act(() => updateDoc(doc(db, 'matches', m.id), { scoreA:na, scoreB:nb, semPlacar:false, hist:histPush(m, 'pl', `Placar ${m.scoreA ?? 0} × ${m.scoreB ?? 0} → ${na} × ${nb}`, { m:{ scoreA:nz(m.scoreA), scoreB:nz(m.scoreB), semPlacar:nz(m.semPlacar) } }) }), 'Placar corrigido · dá para desfazer'); };
   const fh = q('[data-fixsched]'); if(fh) fh.onclick = () => { const nh = q('#fixH').value.trim(), nc = q('#fixC').value; act(() => updateDoc(doc(db, 'matches', m.id), { horario:nh, campo:nc, horarioEditado:true, hist:histPush(m, 'hr', `Horário ${m.horario || '--'} → ${nh}${normCampo(m.campo) !== nc ? ' · campo ' + (nc === 'Grand Stand' ? 'Main Ground' : 'Lions Field') : ''}`, { m:{ horario:nz(m.horario), campo:nz(m.campo), horarioEditado:nz(m.horarioEditado) } }) }), 'Horário salvo · dá para desfazer'); };
   const fst = q('[data-fixstart]'); if(fst) fst.onclick = () => { const ts = toTs(m.data, q('#fixStart').value); if(ts == null){ toast('Use o formato HH:MM, por exemplo 09:35'); return; } act(() => updateDoc(doc(db, 'matches', m.id), { startedAt:ts, hist:histPush(m, 'ts', `Início real ${hm(m.startedAt)} → ${hm(ts)}`, { m:{ startedAt:nz(m.startedAt) } }) }), 'Início corrigido · dá para desfazer'); };
   const pc = q('[data-pkclose]'); if(pc) pc.onclick = () => { ui.picker = null; renderOverlay(); };
@@ -740,7 +751,7 @@ async function resetScores(){
   for(const m of RAWM){
     const dirty = (m.hist && m.hist.length) || m.status !== 'agendado' || m.scoreA != null || m.scoreB != null || m.startedAt || m.finishedAt || (m.refA && m.teamAId) || (m.refB && m.teamBId);
     if(!dirty) continue;
-    const patch = { status:'agendado', scoreA:null, scoreB:null, startedAt:null, finishedAt:null, hist:[] };
+    const patch = { status:'agendado', scoreA:null, scoreB:null, startedAt:null, finishedAt:null, hist:[], semPlacar:null };
     if(m.refA) patch.teamAId = null;   // times do mata-mata voltam a vir do ranking
     if(m.refB) patch.teamBId = null;
     await updateDoc(doc(db, 'matches', m.id), patch); n++;
@@ -809,6 +820,12 @@ function bind(){
     x.disabled = true;
     await act(() => startMatch(m), startMsg(m));
     ui.open = m.id; ui.side = 'A'; ui.picker = null; ui.confirm = null; render();
+  });
+  v.querySelectorAll('[data-quickns]').forEach(x => x.onclick = async () => {
+    const m = MATCHES.find(y => y.id === x.dataset.quickns); if(!m) return;
+    x.disabled = true;
+    await act(() => startMatch(m, true), 'Jogo iniciado sem placar');
+    render();
   });
   v.querySelectorAll('[data-field]').forEach(b => b.onclick = () => { ui.field = b.dataset.field; render(); });
   v.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ui.cat = b.dataset.cat; render(); });
