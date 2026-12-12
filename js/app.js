@@ -1,5 +1,5 @@
 import {
-  collection, doc, addDoc, updateDoc, onSnapshot
+  collection, doc, addDoc, updateDoc, onSnapshot, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db, EVENT_DATE } from "./firebase-init.js";
 import { syncSchedule, createEngine, saldoMax, fieldDelays } from "./engine.js";
@@ -678,6 +678,61 @@ function eventsOf(matchId, teamId){
 function scorersLine(list){
   return list.map(o => `<span class="sp"><b>${esc(o.name)}</b> ${Object.entries(o.tipos).map(([t, n]) => (n > 1 ? n + ' ' : '') + (TIPO[t] || t)).join(', ')}</span>`).join('');
 }
+// ---------- ELENCO na página do time ----------
+// Leitura pontual e sob demanda (nada de listener): 1 consulta por categoria, guardada em memória e
+// renovada no máximo a cada 2 min. Um visitante que abre 2 times da mesma categoria faz uma consulta só.
+const ROSTER = {};
+const ROSTER_TTL = 120000;
+const ROSTER_ALIAS = { 'SPAC B':'SPAC Baa-Baas', 'SPAC Convidados':'SPAC Baa-Baas', 'SPAC Guests':'SPAC Baa-Baas', 'Wellington Ratos':'Wellington', 'Spac Rugby':'SPAC', 'Spac':'SPAC', 'SPAC Rugby':'SPAC' };
+const rosterKey = s => nrm(ROSTER_ALIAS[s] || s);
+const ROSTER_PART = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+function prettyAtl(n){
+  n = String(n || '').replace(/\s+/g, ' ').trim();
+  if(n && n === n.toUpperCase() && n !== n.toLowerCase()) n = n.toLowerCase();
+  return n.split(' ').map((w, i) => {
+    const core = w.replace(/^[^A-Za-zÀ-ÿ]+/, '');
+    if(!core || core !== core.toLowerCase() || (i && ROSTER_PART.has(core))) return w;
+    const k = w.search(/[A-Za-zÀ-ÿ]/);
+    return w.slice(0, k) + w.charAt(k).toUpperCase() + w.slice(k + 1);
+  }).join(' ');
+}
+function loadRoster(cat){
+  const r = ROSTER[cat] || (ROSTER[cat] = { docs:[], at:0, state:'idle', p:null });
+  if(r.p || (r.at && Date.now() - r.at < ROSTER_TTL)) return;
+  r.state = r.state === 'ok' ? 'ok' : 'loading';
+  r.p = getDocs(query(collection(db, 'sumulas'), where('categoria', '==', cat)))
+    .then(snap => { r.docs = snap.docs.map(d => ({ id:d.id, ...d.data() })).filter(s => s.tipo === 'elenco' || (!s.tipo && s.status === 'aprovada')); r.state = 'ok'; })
+    .catch(() => { if(r.state !== 'ok') r.state = 'err'; })
+    .then(() => { r.at = Date.now(); r.p = null; paintRoster(); });
+}
+// atletas do time em ordem de camisa (0, 1, 2… 420, 777); sem número no fim; empate por nome
+function rosterOf(t){
+  const r = ROSTER[t.categoria];
+  if(!r || r.state === 'idle' || r.state === 'loading') return { state:'loading' };
+  if(r.state === 'err') return { state:'err' };
+  const l = r.docs.filter(s => s.teamId === t.id || rosterKey(s.teamName || '') === rosterKey(t.name)).sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0))[0];
+  if(!l) return { state:'none' };
+  const list = (l.atletas || []).map(a => typeof a === 'string' ? { name:a, number:'' } : { name:a.name || '', number:String(a.number == null ? '' : a.number).trim(), suplente:!!a.suplente })
+    .filter(a => a.name.trim());
+  const num = a => /^\d+$/.test(a.number) ? parseInt(a.number, 10) : Infinity;
+  list.sort((x, y) => num(x) - num(y) || String(x.number).localeCompare(String(y.number)) || prettyAtl(x.name).localeCompare(prettyAtl(y.name), 'pt-BR'));
+  return { state:'ok', list };
+}
+function rosterHtml(t){
+  const r = rosterOf(t);
+  if(r.state === 'loading') return '<div class="rs-skel" aria-busy="true"><i></i><i></i><i></i><i></i></div>';
+  if(r.state === 'err') return '<p class="empty small">Não foi possível carregar o elenco agora. Tente de novo em instantes.</p>';
+  if(r.state === 'none' || !r.list.length) return '<p class="empty small">O elenco aparece aqui assim que o time enviar.</p>';
+  return `<div class="rslist">${r.list.map(a => `<div class="rs-row${a.suplente ? ' sup' : ''}"><span class="rs-n${a.number === '' ? ' nn' : ''}">${a.number === '' ? '–' : esc(a.number)}</span><span class="rs-t">${esc(prettyAtl(a.name))}${a.suplente ? '<small>suplente</small>' : ''}</span></div>`).join('')}</div>`;
+}
+let ROSTER_TEAM = null;
+function paintRoster(){
+  const box = document.getElementById('teamRoster'); if(!box || !ROSTER_TEAM) return;
+  box.innerHTML = rosterHtml(ROSTER_TEAM);
+  const n = document.getElementById('teamRosterN'), r = rosterOf(ROSTER_TEAM);
+  if(n) n.textContent = r.state === 'ok' && r.list.length ? r.list.length + ' atletas' : '';
+}
+
 function renderTeam(cat, name){
   const v = document.getElementById('teamView');
   const t = TEAMS.find(x => x.categoria === cat && x.name === name);
@@ -695,12 +750,14 @@ function renderTeam(cat, name){
     <div class="thero"><div class="tcrest">${crest(t)}</div><div><div class="eyebrow">${esc(cat)}${gk && Object.keys(tb.groups).length > 1 ? ' · Grupo ' + esc(gk.k) : ''}</div><h1 class="big">${esc(t.name)}</h1></div></div>
     ${row && row.j > 0 ? `<div class="tstats"><div><b>${row.j}</b><span>jogos</span></div><div><b>${row.v}</b><span>vitórias</span></div><div><b>${row.e}</b><span>empates</span></div><div><b>${row.d}</b><span>derrotas</span></div><div><b>${row.saldo > 0 ? '+' : ''}${row.saldo}</b><span>saldo</span></div><div class="gold"><b>${row.pts}</b><span>pontos</span></div></div>` : ''}
     ${live.length ? `<div class="sec"><div class="sechead sm"><h2>Ao vivo</h2></div><div class="mlist">${live.map(card).join('')}</div></div>` : ''}
+    <div class="sec" id="rosterSec"><div class="sechead sm"><h2>Elenco</h2><span class="sub" id="teamRosterN"></span></div><div id="teamRoster"></div></div>
     <div class="sec"><div class="sechead sm"><h2>Próximos jogos</h2><span class="sub">${up.length ? up.length + (up.length > 1 ? ' jogos' : ' jogo') : ''}</span></div>
       <div class="mlist">${up.map(card).join('') || '<p class="empty">Nenhum jogo pela frente por enquanto. Os próximos confrontos aparecem aqui assim que as fases forem definidas.</p>'}</div></div>
     <div class="sec"><div class="sechead sm"><h2>Resultados</h2></div>
       <div class="mlist">${done.slice().reverse().map(card).join('') || '<p class="empty">Os resultados aparecem aqui assim que os jogos terminarem.</p>'}</div></div>
     <div class="sec"><div class="sechead sm"><h2>Pontuadores</h2><span class="sub">pontos no torneio</span></div>
       ${sc.map((s, i) => `<div class="art-row"><span class="r">${i + 1}</span><div>${esc(s.name)}</div><span class="p">${s.points || 0}</span></div>`).join('') || '<p class="empty">Os pontuadores aparecem aqui assim que a súmula começar a ser lançada.</p>'}</div>`;
+  ROSTER_TEAM = t; paintRoster(); loadRoster(t.categoria);
 }
 
 // ---------- ARTILHARIA e TIMES ----------
