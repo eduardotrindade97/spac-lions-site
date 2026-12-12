@@ -224,8 +224,10 @@ function vJogos(){
   calcTiming();
   const nxt = next[0], rest = next.slice(1);
   const ready = nxt && sides(nxt).A.team && sides(nxt).B.team;
-  const doneNew = done.slice().sort((x, y) => (y.finishedAt || 0) - (x.finishedAt || 0));
-  const lastDone = doneNew.slice(0, 3), olderDone = doneNew.slice(3);
+  // jogos encerrados sem placar ficam numa seção própria (qualquer dia), para informar o placar depois
+  const pend = MATCHES.filter(m => m.status === 'encerrado' && m.semPlacar && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort((x, y) => (x.data + (x.horario || '')).localeCompare(y.data + (y.horario || '')));
+  const doneNew = done.filter(m => !m.semPlacar).sort((x, y) => (y.finishedAt || 0) - (x.finishedAt || 0));
+  const lastDone = doneNew.slice(0, 3), olderDone = doneNew.slice(3).sort(byTime);
   const rc = recentChanges().filter(r => ui.field === 'all' || normCampo(r.m.campo) === ui.field);
   return `<div class="chips">${[['2026-12-12', 'Sábado 12'], ['2026-12-13', 'Domingo 13']].map(([v, l]) => `<button class="chip${ui.day === v ? ' on' : ''}" data-day="${v}">${l}</button>`).join('')}</div>
     <div class="chips">${[['all', 'Os dois campos'], ['Grand Stand', 'Campo 1 · Main'], ['Campo 2', 'Campo 2 · Lions']].map(([v, l]) => `<button class="chip sm${ui.field === v ? ' on' : ''}" data-field="${v}">${l}</button>`).join('')}</div>
@@ -234,11 +236,12 @@ function vJogos(){
     <p class="sumline"><b>${liveAll.length}</b> ao vivo · <b>${next.length}</b> a seguir · <b>${done.length}</b> encerrados</p>
     ${rc.length ? `<details class="dn chg"><summary>↶ Últimas alterações <small>${rc.length}</small></summary><div class="chgl">${rc.map(({ m, e, top }) => { const s = sides(m); return `<div class="chg-r"><div><b>${esc(m.horario || '')} · ${esc(s.A.label)} × ${esc(s.B.label)}</b><span>${esc(e.x)} · ${hm(e.t)}${e.by ? ' · ' + esc(e.by) : ''}</span></div><div class="evb"><button data-open="${m.id}">Abrir</button>${top ? `<button class="x" data-undolast="${m.id}">Desfazer</button>` : ''}</div></div>`; }).join('')}</div></details>` : ''}
     ${liveAll.length ? `<h2 class="sh">Ao vivo agora</h2><div class="mcs">${liveAll.map(matchCard).join('')}</div>` : ''}
+    ${pend.length ? `<h2 class="sh">Placar pendente <small>${pend.length} · toque no jogo e informe o placar</small></h2><div class="mcs">${pend.map(matchCard).join('')}</div>` : ''}
     ${nxt ? `<h2 class="sh">Próximo jogo</h2><div class="mcs">${matchCard(nxt)}</div>
       ${ready ? `<button class="big-btn go" data-quick="${nxt.id}">▶ Iniciar este jogo</button><button class="big-btn ns" data-quickns="${nxt.id}"><b>▶ Iniciar sem placar</b><span>No site: “jogo iniciado · placar em breve”</span></button>` : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>'}` : ''}
     ${lastDone.length ? `<h2 class="sh">Últimos encerrados <small>toque para corrigir</small></h2><div class="mcs">${lastDone.map(matchCard).join('')}</div>` : ''}
-    ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!nxt ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}
-    ${olderDone.length ? `<details class="dn"><summary>Encerrados antes <small>${olderDone.length}</small></summary><div class="mcs">${olderDone.map(matchCard).join('')}</div></details>` : ''}`;
+    ${olderDone.length ? `<details class="dn"><summary>▸ Ver os outros encerrados, do primeiro ao último <small>${olderDone.length}</small></summary><div class="mcs">${olderDone.map(matchCard).join('')}</div></details>` : ''}
+    ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!nxt ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}`;
 }
 
 // ---------- TABELAS E GRUPOS ----------
