@@ -294,14 +294,13 @@ function renderFeed(){
   if(!avail.length) return;
   const tab = (feedSel && avail.includes(feedSel)) ? feedSel : avail[0];
   // com jogo ao vivo, o feed sobe para o topo (antes de "Meu time"); senão, fica logo depois
-  const mineEl = document.getElementById('mine'), duoEl = document.getElementById('duoSec'), liveFirst = lists.live.length > 0 && !!mineEl;
+  const mineEl = document.getElementById('mine'), liveFirst = lists.live.length > 0 && !!mineEl;
   if(mineEl){
     // só mexe no DOM se a ordem mudou (mover o elemento zeraria a rolagem do carrossel)
     if(liveFirst){ if(mineEl.previousElementSibling !== sec) mineEl.before(sec); }
     else if(mineEl.nextElementSibling !== sec) mineEl.after(sec);
-    const last = liveFirst ? mineEl : sec;
-    if(last.nextElementSibling !== duoEl) last.after(duoEl);
-    sec.classList.toggle('first', liveFirst); mineEl.classList.toggle('first', !liveFirst);
+    // "Próximos jogos" (duoSec) fica sempre no topo; Meu time e o feed vêm depois
+    sec.classList.remove('first'); mineEl.classList.remove('first');
   }
   const rail = document.getElementById('feedRail'), tabs = document.getElementById('feedTabs');
   document.getElementById('feedTitle').textContent = avail.length === 1 ? ({ live:'Ao vivo', next:'Próximos jogos', done:'Resultados' })[tab] : 'Jogos';
@@ -323,24 +322,34 @@ function feedBar(){
   const i = bar.firstElementChild, w = cw / sw * 100;
   i.style.width = w + '%'; i.style.left = (rail.scrollLeft / sw * 100) + '%';
 }
-// segundo passo da jornada: os dois campos lado a lado (a tela de Horários)
+// "Próximos jogos": os 2 próximos de cada campo lado a lado (e o jogo que está rolando), com previsão de horário
+function nxCell(m, showDay){
+  const s = ENG.sides(m), live = m.status === 'ao_vivo', d = DELAYS[m.id];
+  const late = !live && d && d.delayMin > 0 && d.estimatedTs;
+  const t = live ? (m.startedAt ? fmtHM(m.startedAt) : (m.horario || '--:--')) : (late ? fmtHM(d.estimatedTs) : (m.horario || '--:--'));
+  const sub = live ? '<small class="nx-own">início</small>' : (late ? `<small class="nx-own">tab. ${esc(m.horario)}</small>` : '');
+  return `<div class="hc nx k-${catSlug(m.categoria)}${live ? ' live' : ''}" data-mid="${esc(m.id)}" data-go="#/c/${catSlug(m.categoria)}/jogos">
+    <div class="nx-t"><b class="nx-h${late ? ' late' : ''}">${esc(t)}</b>${sub}${showDay ? `<span class="nx-d">${esc(DAY_NAME[m.data] || '')}</span>` : ''}</div>
+    <div class="hm"><span class="ctag">${esc(catShort(m.categoria))}</span>${statusTags(m)}</div>
+    ${m.rotulo ? `<div class="hp">${esc(m.rotulo)}</div>` : ''}
+    ${teamLine(s.A, live ? scOf(m, true, 'A') : null, null)}${teamLine(s.B, live ? scOf(m, true, 'B') : null, null)}${isStream(m) ? tvTag(m) : ''}</div>`;
+}
 function renderDuo(){
   const sec = document.getElementById('duoSec'); if(!sec) return;
-  const up = MATCHES.filter(m => m.status === 'ao_vivo' || m.status === 'agendado').sort(byTime);
   sec.style.display = MATCHES.length ? '' : 'none';
   if(!MATCHES.length) return;
-  const col = f => {
-    const m = up.find(x => normalizeCampo(x.campo) === f), n = f === 'Grand Stand' ? 1 : 2;
-    if(!m) return `<div class="duo-col"><span class="duo-f"><i class="fdot f${n}"></i><span class="duo-fn">${esc(FIELD_NAME[f])}<small>(Campo ${n})</small></span></span><span class="duo-none">Sem jogos pela frente</span></div>`;
-    const s = ENG.sides(m);
-    return `<div class="duo-col k-${catSlug(m.categoria)}"><span class="duo-f"><i class="fdot f${n}"></i><span class="duo-fn">${esc(FIELD_NAME[f])}<small>(Campo ${n})</small></span></span>
-      <span class="duo-k">${m.status === 'ao_vivo' ? 'Ao vivo agora' : 'Próximo'} · ${esc(DAY_NAME[m.data] || '')}</span>
-      <b class="duo-h">${esc(m.horario || '--:--')}</b>
-      <span class="duo-vs">${esc(s.A.label)}<i>×</i>${esc(s.B.label)}</span><span class="duo-c">${esc(catShort(m.categoria))}</span></div>`;
+  const up = MATCHES.filter(m => m.status === 'ao_vivo' || m.status === 'agendado').sort(byTime);
+  const per = FIELDS.map(f => {
+    const l = up.filter(x => normalizeCampo(x.campo) === f);
+    return { f, games:[...l.filter(x => x.status === 'ao_vivo').slice(0, 1), ...l.filter(x => x.status === 'agendado').slice(0, 2)] };
+  });
+  const days = new Set(per.flatMap(p => p.games.map(m => m.data)));
+  const col = ({ f, games }) => {
+    const n = f === 'Grand Stand' ? 1 : 2;
+    return `<div class="nxc"><div class="nxc-h"><i class="fdot f${n}"></i><span>${esc(FIELD_NAME[f])} <small>(Campo ${n})</small></span></div>${games.length ? games.map(m => nxCell(m, days.size > 1)).join('') : '<div class="nx-none">Sem jogos pela frente</div>'}</div>`;
   };
-  sec.innerHTML = `<button type="button" class="duo" data-go="#/horarios">
-    <span class="duo-head"><span class="duo-t"><b>Horários completos</b><small>Os dois campos lado a lado · sábado e domingo</small></span><i class="duo-arrow">→</i></span>
-    <span class="duo-cols">${FIELDS.map(col).join('')}</span></button>`;
+  sec.innerHTML = `<div class="sechead sm"><h2>Próximos jogos</h2><button class="linkbtn" data-go="#/horarios" aria-label="Ver os horários completos">Ver tudo →</button></div>
+    <div class="nxs">${per.map(col).join('')}</div>`;
 }
 
 function renderInicio(){
