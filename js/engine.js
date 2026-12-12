@@ -295,7 +295,26 @@ export function createEngine(teams, matches, opts){
     return { A, B, wins:w, decided, winner: decided ? (w.a >= 2 ? A : B) : null, games: gm };
   }
 
-  return { tables, ranking, triangular, side, sides, series, resolve, direct, byKey };
+  // posição de cada time no ranking da categoria (para escrever o confronto real das oitavas)
+  function rankPos(cat, team){
+    const t = tables(cat);
+    if(!t.complete || !team) return null;
+    const list = Object.keys(t.groups).length > 1 ? ranking(cat).list : Object.values(t.groups)[0];
+    const i = (list || []).findIndex(r => r.team && r.team.id === team.id);
+    return i < 0 ? null : i + 1;
+  }
+  // rótulo do jogo: nas oitavas ajustadas (dois times do mesmo grupo), mostra as posições reais, não as da chave original
+  function labelOf(m){
+    if(m && m.fase === 'oitavas' && m.rotulo){
+      const plan = oitavasPlan(m.categoria), p = plan && plan[m.id];
+      if(p && p.moved){
+        const ra = rankPos(m.categoria, p.A), rb = rankPos(m.categoria, p.B);
+        if(ra && rb) return `Oitavas · ${ra}º × ${rb}º · ajustado`;
+      }
+    }
+    return (m && m.rotulo) || '';
+  }
+  return { tables, ranking, triangular, side, sides, series, resolve, direct, byKey, labelOf };
 }
 
 // O cronograma oficial vale para todos os jogos, inclusive os que já começaram ou terminaram: o horário/campo

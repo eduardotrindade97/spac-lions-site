@@ -27,6 +27,7 @@ const DAY_LONG = { '2026-12-12':'Sábado 12/12', '2026-12-13':'Domingo 13/12' };
 let TEAMS_DB = [], MATCHES_DB = [], ANNOUNCEMENTS = [], SCORERS = [], EVENTS = [];
 let STATIC = null, SEED = [];
 let TEAMS = [], MATCHES = [], ENG = null, DELAYS = {}, FIELD_LAG = {};
+const rot = m => (ENG && ENG.labelOf ? ENG.labelOf(m) : (m && m.rotulo)) || '';   // rótulo do jogo (oitavas ajustadas mostram as posições reais)
 let filters = { agDay:'all', agCat:'all', agCampo:'all', agTeam:null, artCat:'all', muralCat:'all' };
 let crestTargetTeamId = null;
 
@@ -182,7 +183,7 @@ function matchRow(m, o = {}){
   const decided = done && m.scoreA != null && m.scoreB != null && m.scoreA !== m.scoreB;
   const wa = decided ? m.scoreA > m.scoreB : null, wb = decided ? m.scoreB > m.scoreA : null;
   const fk = normalizeCampo(m.campo);
-  const info = [m.rotulo ? esc(m.rotulo) : '', (o.field !== false && m.campo) ? `<span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>` : ''].filter(Boolean).join('') + (isStream(m) ? tvTag(m) : '');
+  const info = [rot(m) ? esc(rot(m)) : '', (o.field !== false && m.campo) ? `<span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>` : ''].filter(Boolean).join('') + (isStream(m) ? tvTag(m) : '');
   return `<div class="m k-${catSlug(m.categoria)}${live ? ' live' : ''}${done ? ' done' : ''}${o.lead ? ' lead' : ''}" data-mid="${esc(m.id)}">
     <div class="when">${when}${small ? `<small>${small}</small>` : ''}</div>
     <div class="teams">${teamLine(s.A, scOf(m, started, 'A'), wa)}${teamLine(s.B, scOf(m, started, 'B'), wb)}</div>
@@ -280,7 +281,7 @@ function feedCard(m, kind){
     <div class="fc-top"><span class="fc-cat">${esc(catShort(m.categoria))}</span><span class="fc-time">${esc(m.horario || '--:--')}</span></div>
     <div class="fc-sub">${statusTags(m)}<span>${sub}</span>${eta ? `<span class="eta">${eta}</span>` : ''}</div>
     <div class="fc-teams">${teamLine(s.A, scOf(m, started, 'A'), wa)}${teamLine(s.B, scOf(m, started, 'B'), wb)}</div>
-    <div class="fc-foot"><span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>${m.rotulo ? `<span class="fc-rot">${esc(m.rotulo)}</span>` : ''}${isStream(m) ? tvTag(m) : ''}</div></article>`;
+    <div class="fc-foot"><span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>${rot(m) ? `<span class="fc-rot">${esc(rot(m))}</span>` : ''}${isStream(m) ? tvTag(m) : ''}</div></article>`;
 }
 function renderFeed(){
   const sec = document.getElementById('feedSec'); if(!sec) return;
@@ -331,7 +332,7 @@ function nxCell(m, showDay){
   return `<div class="hc nx k-${catSlug(m.categoria)}${live ? ' live' : ''}" data-mid="${esc(m.id)}" data-go="#/c/${catSlug(m.categoria)}/jogos">
     <div class="nx-t"><b class="nx-h${late ? ' late' : ''}">${esc(t)}</b>${sub}${showDay ? `<span class="nx-d">${esc(DAY_NAME[m.data] || '')}</span>` : ''}</div>
     <div class="hm"><span class="ctag">${esc(catShort(m.categoria))}</span>${statusTags(m)}</div>
-    ${m.rotulo ? `<div class="hp">${esc(m.rotulo)}</div>` : ''}
+    ${rot(m) ? `<div class="hp">${esc(rot(m))}</div>` : ''}
     ${teamLine(s.A, live ? scOf(m, true, 'A') : null, null)}${teamLine(s.B, live ? scOf(m, true, 'B') : null, null)}${isStream(m) ? tvTag(m) : ''}</div>`;
 }
 function renderDuo(){
@@ -371,7 +372,7 @@ function renderInicio(){
           <div class="ms-top"><span class="eyebrow">${liveNow ? 'Jogando agora' : 'Seu próximo jogo'}</span>${eta ? `<span class="eta">${eta}</span>` : ''}</div>
           <div class="ms-when"><b>${esc(nx.horario || '')}</b><span>${esc(DAY_LONG[nx.data] || '')}</span></div>
           <div class="ms-vs">${sideHtml(s.A)}<div class="sc x">vs</div>${sideHtml(s.B, true)}</div>
-          <div class="ms-foot"><span class="fl"><i class="fdot ${normalizeCampo(nx.campo) === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(nx.campo)}</span>${nx.rotulo ? `<span class="sep">·</span><span>${esc(nx.rotulo)}</span>` : ''}</div></div>`;
+          <div class="ms-foot"><span class="fl"><i class="fdot ${normalizeCampo(nx.campo) === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(nx.campo)}</span>${rot(nx) ? `<span class="sep">·</span><span>${esc(rot(nx))}</span>` : ''}</div></div>`;
       }
       const rest = up.slice(1, 4), last = dn.slice(-1);
       mine.innerHTML = `<div class="sechead sm"><h2>Meu time</h2><button class="linkbtn" id="mineSel" type="button">Trocar</button></div>
@@ -438,7 +439,7 @@ function agendaRowsFlat(){
     const s = ENG.sides(m);
     const placar = (m.status === 'agendado' || m.semPlacar) ? '' : (m.scoreA ?? 0) + ' x ' + (m.scoreB ?? 0);
     const st = (m.semPlacar && m.status === 'ao_vivo') ? 'Jogo iniciado' : ({ agendado:'', ao_vivo:'Ao vivo', encerrado:'Encerrado' }[m.status] ?? '');
-    return [DAY_LONG[m.data] || m.data, m.horario || '', fieldName(m.campo), catShort(m.categoria), m.rotulo || '', s.A.label, s.B.label, placar, st, FIELD_NUM[normalizeCampo(m.campo)] || ''];
+    return [DAY_LONG[m.data] || m.data, m.horario || '', fieldName(m.campo), catShort(m.categoria), rot(m), s.A.label, s.B.label, placar, st, FIELD_NUM[normalizeCampo(m.campo)] || ''];
   });
 }
 function downloadAgenda(){
@@ -570,9 +571,9 @@ function renderAgenda(){
     const h = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `${esc(m.horario)}<small class="late">prev. ${fmtHM(d.estimatedTs)}</small>` : esc(m.horario || '--:--');
     const fk = normalizeCampo(m.campo), fl = `<span class="fl"><i class="fdot ${fk === 'Grand Stand' ? 'f1' : 'f2'}"></i>${fieldHtml(m.campo)}</span>`;
     html += `<tr class="k-${catSlug(m.categoria)}${m.status === 'ao_vivo' ? ' live' : ''}" data-mid="${esc(m.id)}"><td class="h">${h}${statusTags(m)}</td>
-      <td class="f">${fl}${tvTag(m)}</td><td class="c"><span class="ctag">${esc(catShort(m.categoria))}</span>${m.rotulo ? ' · ' + esc(m.rotulo) : ''}</td>
+      <td class="f">${fl}${tvTag(m)}</td><td class="c"><span class="ctag">${esc(catShort(m.categoria))}</span>${rot(m) ? ' · ' + esc(rot(m)) : ''}</td>
       <td class="g"><div class="teams">${teamLine(s.A, scOf(m, started, 'A'), decided ? m.scoreA > m.scoreB : null)}${teamLine(s.B, scOf(m, started, 'B'), decided ? m.scoreB > m.scoreA : null)}</div></td>
-      <td class="x">${statusTags(m)}<span class="ctag">${esc(catShort(m.categoria))}</span>${m.rotulo ? `<span>${esc(m.rotulo)}</span>` : ''}${fl}${tvTag(m)}</td></tr>`;
+      <td class="x">${statusTags(m)}<span class="ctag">${esc(catShort(m.categoria))}</span>${rot(m) ? `<span>${esc(rot(m))}</span>` : ''}${fl}${tvTag(m)}</td></tr>`;
   });
   NOW_LIST = list;
   document.getElementById('agendaBody').innerHTML = html || '<tr><td colspan="5" class="empty">Nenhum jogo com esses filtros.</td></tr>';
@@ -860,7 +861,7 @@ function hCell(m, t){
   const late = (m.status === 'agendado' && d && d.delayMin > 0 && d.estimatedTs) ? `<span class="late">prev. ${fmtHM(d.estimatedTs)}</span>` : '';
   return `<div class="hc k-${catSlug(m.categoria)}${live ? ' live' : ''}${done ? ' done' : ''}" data-mid="${esc(m.id)}">
     <div class="hm">${own}<span class="ctag">${esc(catShort(m.categoria))}</span>${statusTags(m)}${late}</div>
-    ${m.rotulo ? `<div class="hp">${esc(m.rotulo)}</div>` : ''}
+    ${rot(m) ? `<div class="hp">${esc(rot(m))}</div>` : ''}
     ${teamLine(s.A, scOf(m, started, 'A'), decided ? m.scoreA > m.scoreB : null)}${teamLine(s.B, scOf(m, started, 'B'), decided ? m.scoreB > m.scoreA : null)}</div>`;
 }
 function renderHorarios(){

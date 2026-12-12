@@ -23,6 +23,7 @@ const TIPO_LABEL = { try:'Try', conversao:'Conversão', penal:'Penal', drop:'Dro
 
 let TEAMS = [], MATCHES = [], RAWM = [], ANN = [], SCORERS = [], SUMS = [], EVENTS = [];
 let ENG = null;
+const lbl = m => (ENG && ENG.labelOf ? ENG.labelOf(m) : (m && m.rotulo)) || '';   // rótulo do jogo (oitavas ajustadas mostram as posições reais)
 const ui = { tab:'jogos', day:null, cat:'all', field:null, tcat:null, open:null, side:'A', sumFilter:'elenco', sumCat:'all', sumOpen:null, sumEdit:null, picker:null, confirm:null, edit:null, editBusy:false };
 
 // ---------- utilidades ----------
@@ -213,13 +214,13 @@ function matchCard(m){
   return `<button class="mc${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}">
     <div class="mc-top"><b>${esc(m.horario || '--:--')}</b><span>${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span><em class="chip-s">${esc(CAT_SHORT[m.categoria] || m.categoria)}</em>${live ? '<em class="chip-s lv"><i class="dot live"></i>Ao vivo</em>' : ''}${done ? '<em class="chip-s">Encerrado</em>' : ''}</div>
     <div class="mc-vs"><div class="mc-t">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div>${sc}<div class="mc-t">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div></div>
-    <div class="mc-foot">${esc(m.rotulo || '')}${timeChip(m)}<span class="lus">${lineChips(m)}</span></div></button>`;
+    <div class="mc-foot">${esc(lbl(m))}${timeChip(m)}<span class="lus">${lineChips(m)}</span></div></button>`;
 }
 function matchMini(m){
   const s = sides(m);
   return `<button class="mm" data-open="${m.id}"><div class="mm-t"><b>${esc(m.horario || '--:--')}</b><em class="chip-s">${esc(CAT_SHORT[m.categoria] || m.categoria)}</em></div>${timeChip(m)}
     <div class="mm-tm">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div><div class="mm-tm">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div>
-    ${m.rotulo ? `<div class="mm-r">${esc(m.rotulo)}</div>` : ''}</button>`;
+    ${lbl(m) ? `<div class="mm-r">${esc(lbl(m))}</div>` : ''}</button>`;
 }
 function vJogos(){
   if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
@@ -282,9 +283,9 @@ function vTabelas(){
   });
   const ko = MATCHES.filter(m => m.categoria === cat && m.fase !== 'grupo' && !m.cond).sort(byTime);
   const secs = {};
-  ko.forEach(m => { const r = m.rotulo || ''; const k = r.includes(' · ') ? r.split(' · ')[0] : 'Fase final'; (secs[k] = secs[k] || []).push(m); });
+  ko.forEach(m => { const r = lbl(m); const k = r.includes(' · ') ? r.split(' · ')[0] : 'Fase final'; (secs[k] = secs[k] || []).push(m); });
   const kr = m => { const s = sides(m), live = m.status === 'ao_vivo', done = m.status === 'encerrado';
-    const lb = (m.rotulo || '').includes(' · ') ? m.rotulo.split(' · ').slice(1).join(' · ') : (m.rotulo || '');
+    const lr = lbl(m); const lb = lr.includes(' · ') ? lr.split(' · ').slice(1).join(' · ') : lr;
     const sc = (live || done) ? (m.semPlacar ? 'sem placar' : `${m.scoreA ?? 0} – ${m.scoreB ?? 0}`) : 'vs';
     return `<button class="kr${live ? ' live' : ''}${done ? ' done' : ''}" data-open="${m.id}"><span class="kh">${esc(DAY[m.data] || '')} ${esc(m.horario || '')}</span><span class="kl">${esc(lb)}</span><span class="kt"><span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span><i>${sc}</i><span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></span></button>`; };
   const koHtml = Object.keys(secs).map(k => `<div class="card gcard"><div class="ch"><b>${esc(k)}</b></div><div class="krs">${secs[k].map(kr).join('')}</div></div>`).join('');
@@ -457,7 +458,7 @@ function drawOverlay(){
   if(ui.confirm === 'finish') conf = m.semPlacar ? `<div class="confirm"><b>Encerrar sem placar?</b><p>O site mostra “encerrado · placar em breve”. A tabela e as chaves só contam esse jogo depois que você informar o placar.</p><div class="row2"><button class="big-btn" data-confirm-no>Voltar</button><button class="big-btn stop" data-confirm-yes>Encerrar</button></div></div>` : `<div class="confirm"><b>Encerrar com ${m.scoreA ?? 0} × ${m.scoreB ?? 0}?</b><p>${esc(s.A.label)} ${m.scoreA ?? 0} · ${m.scoreB ?? 0} ${esc(s.B.label)}. A tabela e as chaves são atualizadas na hora.</p><div class="row2"><button class="big-btn" data-confirm-no>Voltar</button><button class="big-btn stop" data-confirm-yes>Encerrar</button></div></div>`;
   ov.innerHTML = `<div class="ovbox">
     <div class="ovbar"><button class="back" data-close>← Jogos</button><span>${esc(m.horario || '')} · ${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span></div>
-    <div class="ovsub">${timeChip(m)}${esc(CAT_SHORT[m.categoria] || '')} · ${esc(m.rotulo || '')}${m.ultimoPor ? ` · última alteração: ${esc(m.ultimoPor)} às ${hm(m.ultimoEm)}` : ''}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
+    <div class="ovsub">${timeChip(m)}${esc(CAT_SHORT[m.categoria] || '')} · ${esc(lbl(m))}${m.ultimoPor ? ` · última alteração: ${esc(m.ultimoPor)} às ${hm(m.ultimoEm)}` : ''}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
     ${unresolved.length ? `<div class="warn"><b>Times ainda não definidos.</b> ${unresolved.map(k => `<label>${k === 'A' ? 'Lado A' : 'Lado B'} (${esc(s[k].label)})<select data-setteam="${k}"><option value="">Escolher time…</option>${catTeams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
     <div class="board">
       <div class="bt">${crest(s.A.team)}<b>${esc(s.A.label)}</b></div>
