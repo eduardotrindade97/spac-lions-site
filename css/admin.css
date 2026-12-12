@@ -241,3 +241,19 @@ body.lock{overflow:hidden}
 .nops b{font:600 1.15rem var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
 .nops p{margin:0;font-size:13px;color:var(--soft);line-height:1.4}
 .mc-sc.x{font-size:.8em}
+
+/* próximos: campos lado a lado */
+.sbs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+.sbc{min-width:0;display:flex;flex-direction:column;gap:8px}
+.sbc-h{padding:0 2px;font:600 12.5px/1.2 var(--body);color:var(--ink)}
+.sbc-h small{font-size:10.5px;font-weight:400;color:var(--muted)}
+.mm{display:flex;flex-direction:column;gap:6px;width:100%;min-width:0;text-align:left;border:1px solid var(--line);border-radius:16px;padding:11px 11px 12px;background:var(--card);color:var(--ink);cursor:pointer}
+.mm:active{transform:scale(.99)}
+.mm-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mm-t b{font:600 1.45rem/1 var(--display)}
+.mm .tm{align-self:flex-start}
+.mm-tm{display:flex;align-items:center;gap:7px;min-width:0;font:500 13px/1.2 var(--body)}
+.mm-tm span{min-width:0;overflow-wrap:anywhere}.mm-tm span.pend{color:var(--muted)}
+.mm-tm .cr{flex:none;width:22px;height:22px}
+.mm-r{font:400 11px/1.3 var(--body);color:var(--muted)}
+@media(max-width:360px){.mm{padding:9px 8px 10px}.mm-t b{font-size:1.3rem}.mm-tm{font-size:12px;gap:5px}.mm-tm .cr{width:18px;height:18px}}

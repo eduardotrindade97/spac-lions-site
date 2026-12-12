@@ -215,6 +215,12 @@ function matchCard(m){
     <div class="mc-vs"><div class="mc-t">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div>${sc}<div class="mc-t">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div></div>
     <div class="mc-foot">${esc(m.rotulo || '')}${timeChip(m)}<span class="lus">${lineChips(m)}</span></div></button>`;
 }
+function matchMini(m){
+  const s = sides(m);
+  return `<button class="mm" data-open="${m.id}"><div class="mm-t"><b>${esc(m.horario || '--:--')}</b><em class="chip-s">${esc(CAT_SHORT[m.categoria] || m.categoria)}</em></div>${timeChip(m)}
+    <div class="mm-tm">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div><div class="mm-tm">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div>
+    ${m.rotulo ? `<div class="mm-r">${esc(m.rotulo)}</div>` : ''}</button>`;
+}
 function vJogos(){
   if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
   if(!ui.day){ const t = new Date().toISOString().slice(0, 10); ui.day = t === '2026-12-13' ? '2026-12-13' : '2026-12-12'; }
@@ -223,15 +229,17 @@ function vJogos(){
   const liveAll = MATCHES.filter(m => m.status === 'ao_vivo' && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
   const next = list.filter(m => m.status === 'agendado'), done = list.filter(m => m.status === 'encerrado');
   calcTiming();
-  // os 2 próximos jogos de cada campo (o 1º com botão de iniciar), no filtro de campo escolhido
-  const nextBy = [['Grand Stand', 'Main Ground'], ['Campo 2', 'Lions Field']].filter(([f]) => ui.field === 'all' || ui.field === f)
-    .map(([f]) => ({ f, games: next.filter(m => normCampo(m.campo) === f).slice(0, 2) })).filter(x => x.games.length);
-  const shown = new Set(nextBy.flatMap(x => x.games.map(m => m.id)));
+  // próximos jogos juntos: 1 de cada campo (com botões de iniciar) e, embaixo, os campos lado a lado
+  const byField = [['Grand Stand', 'Main Ground'], ['Campo 2', 'Lions Field']].filter(([f]) => ui.field === 'all' || ui.field === f)
+    .map(([f]) => ({ f, games: next.filter(m => normCampo(m.campo) === f).slice(0, 3) })).filter(x => x.games.length);
+  const pair = byField.map(x => x.games[0]).sort(byTime);
+  const shown = new Set(byField.flatMap(x => x.games.map(m => m.id)));
   const rest = next.filter(m => !shown.has(m.id));
   const startBtns = m => (sides(m).A.team && sides(m).B.team)
     ? `<button class="big-btn go" data-quick="${m.id}">▶ Iniciar este jogo</button><button class="big-btn ns" data-quickns="${m.id}"><b>▶ Iniciar sem placar</b><span>No site: “jogo iniciado · placar em breve”</span></button>`
     : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>';
-  const nextHtml = nextBy.map(({ f, games }) => `<h2 class="sh">Próximos · ${fieldH(f)}</h2><div class="mcs">${matchCard(games[0])}</div>${startBtns(games[0])}${games[1] ? `<div class="mcs">${matchCard(games[1])}</div>` : ''}`).join('');
+  const nextHtml = pair.length ? `<h2 class="sh">Próximos jogos <small>um de cada campo</small></h2>${pair.map(m => `<div class="mcs">${matchCard(m)}</div>${startBtns(m)}`).join('')}
+    ${byField.some(x => x.games.length > 1) ? `<h2 class="sh">Lado a lado <small>a seguir em cada campo</small></h2><div class="sbs">${byField.map(({ f, games }) => `<div class="sbc"><div class="sbc-h">${fieldH(f)}</div>${games.length > 1 ? games.slice(1).map(matchMini).join('') : '<p class="mut">Sem mais jogos neste campo.</p>'}</div>`).join('')}</div>` : ''}` : '';
   // jogos encerrados sem placar ficam numa seção própria (qualquer dia), para informar o placar depois
   const pend = MATCHES.filter(m => m.status === 'encerrado' && m.semPlacar && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort((x, y) => (x.data + (x.horario || '')).localeCompare(y.data + (y.horario || '')));
   const doneNew = done.filter(m => !m.semPlacar).sort((x, y) => (y.finishedAt || 0) - (x.finishedAt || 0));
@@ -248,7 +256,7 @@ function vJogos(){
     ${nextHtml}
     ${lastDone.length ? `<h2 class="sh">Últimos encerrados <small>toque para corrigir</small></h2><div class="mcs">${lastDone.map(matchCard).join('')}</div>` : ''}
     ${olderDone.length ? `<details class="dn" open><summary>Todos os outros encerrados, do primeiro ao último <small>${olderDone.length}</small></summary><div class="mcs">${olderDone.map(matchCard).join('')}</div></details>` : ''}
-    ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!nextBy.length ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}`;
+    ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!pair.length ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}`;
 }
 
 // ---------- TABELAS E GRUPOS ----------
