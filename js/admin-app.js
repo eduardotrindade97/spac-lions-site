@@ -239,6 +239,7 @@ function vJogos(){
   const startBtns = m => (sides(m).A.team && sides(m).B.team)
     ? `<button class="big-btn go" data-quick="${m.id}">▶ Iniciar este jogo</button><button class="big-btn ns" data-quickns="${m.id}"><b>▶ Iniciar sem placar</b><span>No site: “jogo iniciado · placar em breve”</span></button>`
     : '<p class="mut">Este jogo ainda não tem os dois times definidos. Ele libera sozinho quando a fase anterior terminar.</p>';
+  const lockHtml = lockBar(true);
   const nextHtml = pair.length ? `<h2 class="sh">Próximos jogos <small>um de cada campo</small></h2>${pair.map(m => `<div class="mcs">${matchCard(m)}</div>${startBtns(m)}`).join('')}
     ${byField.some(x => x.games.length > 1) ? `<h2 class="sh">Lado a lado <small>a seguir em cada campo</small></h2><div class="sbs">${byField.map(({ f, games }) => `<div class="sbc"><div class="sbc-h">${fieldH(f)}</div>${games.length > 1 ? games.slice(1).map(matchMini).join('') : '<p class="mut">Sem mais jogos neste campo.</p>'}</div>`).join('')}</div>` : ''}` : '';
   // jogos encerrados sem placar ficam numa seção própria (qualquer dia), para informar o placar depois
@@ -254,10 +255,33 @@ function vJogos(){
     ${rc.length ? `<details class="dn chg"><summary>↶ Últimas alterações <small>${rc.length}</small></summary><div class="chgl">${rc.map(({ m, e, top }) => { const s = sides(m); return `<div class="chg-r"><div><b>${esc(m.horario || '')} · ${esc(s.A.label)} × ${esc(s.B.label)}</b><span>${esc(e.x)} · ${hm(e.t)}${e.by ? ' · ' + esc(e.by) : ''}</span></div><div class="evb"><button data-open="${m.id}">Abrir</button>${top ? `<button class="x" data-undolast="${m.id}">Desfazer</button>` : ''}</div></div>`; }).join('')}</div></details>` : ''}
     ${liveAll.length ? `<h2 class="sh">Ao vivo agora</h2><div class="mcs">${liveAll.map(matchCard).join('')}</div>` : ''}
     ${pend.length ? `<h2 class="sh">Placar pendente <small>${pend.length} · toque no jogo e informe o placar</small></h2><div class="mcs">${pend.map(matchCard).join('')}</div>` : ''}
-    ${nextHtml}
+    ${lockHtml}${nextHtml}
     ${lastDone.length ? `<h2 class="sh">Últimos encerrados <small>toque para corrigir</small></h2><div class="mcs">${lastDone.map(matchCard).join('')}</div>` : ''}
     ${olderDone.length ? `<details class="dn" open><summary>Todos os outros encerrados, do primeiro ao último <small>${olderDone.length}</small></summary><div class="mcs">${olderDone.map(matchCard).join('')}</div></details>` : ''}
     ${rest.length ? `<h2 class="sh">Depois <small>${rest.length}</small></h2><div class="mcs">${rest.map(matchCard).join('')}</div>` : (!pair.length ? '<p class="mut">Nenhum jogo a seguir neste filtro.</p>' : '')}`;
+}
+
+// ---------- TRAVAR A TABELA (Masculino) ----------
+const LOCK_CAT = 'Masculino Adulto';
+function lockBar(compact){
+  const gt = ENG.tables(LOCK_CAT);
+  if(Object.keys(gt.groups).length < 2) return '';
+  const r = ENG.ranking(LOCK_CAT);
+  if(r.locked){
+    const t0 = (r.list.find(x => x.team.rankFixoEm) || {}).team || {};
+    const quem = t0.rankFixoPor ? ` por ${esc(t0.rankFixoPor)}` : '', quando = t0.rankFixoEm ? ` às ${hm(t0.rankFixoEm)}` : '';
+    return compact ? '' : `<div class="lockbar on"><div><b>🔒 Tabela do Masculino travada</b><span>Travada${quem}${quando}. Nada mais muda o ranking nem as oitavas.</span></div><button class="lnk" data-unlock>Destravar</button></div>`;
+  }
+  if(!gt.done) return '';
+  return `<div class="lockbar"><div><b>🔓 Tabela do Masculino aberta</b><span>${gt.complete ? 'Qualquer correção de placar de grupo ainda pode mudar o ranking e as oitavas.' : 'Faltam jogos de grupo. Só trave quando o ranking estiver certo.'}</span></div><button class="big-btn go sm" data-lock>🔒 Travar a tabela agora</button></div>`;
+}
+async function setRankLock(on){
+  const rows = ENG.ranking(LOCK_CAT).list, now = Date.now(), who = OP || WHO;
+  const nm = x => norm(x || '');
+  await act(async () => {
+    await Promise.all(rows.flatMap(r => TEAMS.filter(t => t.categoria === LOCK_CAT && nm(t.name) === nm(r.team.name)).map(t =>
+      updateDoc(doc(db, 'teams', t.id), on ? { rankFixo:r.pos, rankFixoEm:now, rankFixoPor:who } : { rankFixo:null, rankFixoEm:null, rankFixoPor:null }))));
+  }, on ? 'Tabela do Masculino travada' : 'Tabela do Masculino destravada');
 }
 
 // ---------- TABELAS E GRUPOS ----------
@@ -272,7 +296,7 @@ function vTabelas(){
   let rank = '';
   if(gn.length > 1 && cat === 'Masculino Adulto'){
     const r = ENG.ranking(cat);
-    rank = `<div class="card gcard"><div class="ch"><b>Ranking único</b><span class="mut">${t.complete ? 'definido' : 'parcial'}</span></div>
+    rank = `${lockBar(false)}<div class="card gcard"><div class="ch"><b>Ranking único</b><span class="mut">${ENG.ranking(cat).locked ? '🔒 travado' : t.complete ? 'definido' : 'parcial'}</span></div>
       <div class="lg"><i class="o"></i>Ouro direto (1º–3º)<i class="p"></i>Oitavas (4º–13º)<i class="s"></i>Shield (14º–16º)</div><table class="gt">${head(true)}${r.list.map((x, i) => row(x, i, x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['shd', 'Shield'])).join('')}</table></div>`;
   }
   let tri = '';
@@ -842,6 +866,12 @@ function bind(){
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ui.day = b.dataset.day; render(); });
   v.querySelectorAll('[data-undolast]').forEach(b => b.onclick = () => undoLastToast(b.dataset.undolast));
   v.querySelectorAll('[data-tabcat]').forEach(x => x.onclick = () => { ui.tcat = x.dataset.tabcat; render(); });
+  // travar / destravar o ranking do Masculino (2 toques para confirmar)
+  v.querySelectorAll('[data-lock],[data-unlock]').forEach(b => b.onclick = () => {
+    const on = b.hasAttribute('data-lock');
+    if(b.dataset.armed !== '1'){ b.dataset.armed = '1'; const t0 = b.textContent; b.textContent = on ? 'Toque de novo para travar' : 'Toque de novo para destravar'; b.classList.add('armed'); setTimeout(() => { if(b.isConnected){ b.dataset.armed = ''; b.textContent = t0; b.classList.remove('armed'); } }, 4000); return; }
+    b.disabled = true; setRankLock(on).then(() => render());
+  });
   const cs = v.querySelector('[data-catsel]'); if(cs) cs.onchange = () => { ui.cat = cs.value; render(); };
   v.querySelectorAll('[data-quick]').forEach(x => x.onclick = async () => {
     const m = MATCHES.find(y => y.id === x.dataset.quick); if(!m) return;

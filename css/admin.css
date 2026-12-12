@@ -269,3 +269,13 @@ body.lock{overflow:hidden}
 .edx{padding:0;font-size:15px}
 .edbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px}
 @media(max-width:360px){.edrow{grid-template-columns:52px minmax(0,1fr) auto 40px;gap:5px}.edsup{padding:0 7px}}
+
+/* travar a tabela do Masculino */
+.lockbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;margin:0 0 10px;border:1px solid rgba(232,194,90,.35);background:rgba(232,194,90,.08);border-radius:18px}
+.lockbar>div{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 200px}
+.lockbar b{font:600 14px/1.25 var(--body);color:var(--ink)}
+.lockbar span{font:400 12.5px/1.4 var(--body);color:var(--muted)}
+.lockbar.on{border-color:rgba(70,200,140,.4);background:rgba(70,200,140,.08)}
+.lockbar .big-btn{width:auto;min-height:46px;margin:0;padding:0 18px}
+.lockbar .armed{outline:2px solid var(--gold)}
+@media(max-width:420px){.lockbar .big-btn{width:100%}}

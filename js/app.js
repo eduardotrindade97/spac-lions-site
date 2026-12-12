@@ -625,11 +625,11 @@ function renderGroups(c){
   if(c.slug === 'masculino'){
     const r = ENG.ranking(cat);
     const played = t.done > 0;
-    html += `<div class="sec"><div class="sechead sm"><h2>Ranking único</h2><span class="sub">${t.complete ? 'definido' : 'parcial'}</span></div>`;
+    html += `<div class="sec"><div class="sechead sm"><h2>Ranking único</h2><span class="sub">${r.locked ? '🔒 travado' : t.complete ? 'definido' : 'parcial'}</span></div>`;
     if(!played) html += '<p class="empty">O ranking dos 15 times aparece assim que os primeiros jogos de grupo terminarem. Os 3 primeiros vão direto às quartas do Ouro; do 4º ao 13º jogam as oitavas; 14º e 15º vão ao Shield.</p>';
     else html += `<div class="rank"><table class="tbl"><tr><th>Time</th><th>Pts</th><th>Sld</th><th>PM</th><th style="text-align:left">Destino</th></tr>
       ${r.list.map(x => { const z = x.pos <= 3 ? ['ouro', 'Ouro direto'] : x.pos <= 13 ? ['oit', 'Oitavas'] : ['sh', 'Shield']; return `<tr><td class="n"><div class="lk" data-team="${esc(x.team.categoria + '|' + x.team.name)}"><span class="pos">${x.pos}</span>${crest(x.team)}<span>${esc(x.team.name)}</span></div></td><td class="p">${x.pts}</td><td>${x.saldo > 0 ? '+' : ''}${x.saldo}</td><td>${x.pf}</td><td style="text-align:left"><span class="chipz ${z[0]}">${z[1]}</span></td></tr>`; }).join('')}</table></div>
-      <p class="note">Desempate: vitórias, saldo de pontos (sem limite por jogo), pontos marcados, confronto direto e ordem do sorteio. ${t.complete ? 'Tudo é calculado sozinho.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
+      <p class="note">Desempate: vitórias, saldo de pontos (sem limite por jogo), pontos marcados, confronto direto e ordem do sorteio. ${r.locked ? 'Ranking travado pela organização: não muda mais.' : t.complete ? 'Tudo é calculado sozinho.' : 'O ranking só vale depois dos 15 jogos de grupo.'}</p>`;
     html += '</div>';
   }
 

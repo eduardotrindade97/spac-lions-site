@@ -129,8 +129,16 @@ export function createEngine(teams, matches, opts){
     const t = tables(cat);
     const all = [].concat(...Object.values(t.groups));
     const sorted = settle(all, t.base, t.h2h);
-    const list = sorted.map((r, i) => ({ ...r, pos: i + 1 }));
-    return cache['r' + cat] = { list, complete: t.complete };
+    // ranking travado pela organização: cada time guarda a posição fixa (rankFixo) e nada mais a muda
+    const locked = all.some(r => Number.isInteger(r.team.rankFixo));
+    let order = sorted;
+    if(locked){
+      const live = new Map(sorted.map((r, i) => [r.id, i]));
+      const key = r => Number.isInteger(r.team.rankFixo) ? r.team.rankFixo : 1000 + live.get(r.id);
+      order = sorted.slice().sort((x, y) => key(x) - key(y));
+    }
+    const list = order.map((r, i) => ({ ...r, pos: i + 1, ...(locked ? { tied:false, tb:null, locked:true } : {}) }));
+    return cache['r' + cat] = { list, complete: t.complete || locked, locked };
   }
 
   function result(m){
@@ -193,8 +201,9 @@ export function createEngine(teams, matches, opts){
     const [k, a, b] = ref.slice(1).split(':');
     if(k === 'rank'){
       const t = tables(cat);
-      if(!t.complete) return null;
-      const list = Object.keys(t.groups).length > 1 ? ranking(cat).list : Object.values(t.groups)[0];
+      const multi = Object.keys(t.groups).length > 1;
+      if(!t.complete && !(multi && ranking(cat).locked)) return null;
+      const list = multi ? ranking(cat).list : Object.values(t.groups)[0];
       const r = list && list[parseInt(a, 10) - 1];
       return r ? r.team : null;
     }
