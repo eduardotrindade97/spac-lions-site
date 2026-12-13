@@ -224,6 +224,17 @@ function matchMini(m){
 }
 // Aviso: o cronograma do site tem jogos que o banco ainda não tem (ou o banco guarda jogos de um cronograma antigo).
 // Um toque em "Atualizar o painel" cria os jogos novos e apaga os antigos que ainda não começaram.
+const isStaleDoc = m => !!(SCHED && SCHED.matches && SCHED.matches.length && m && m.key && !SCHED.matches.some(s => s.key === m.key));
+// apaga um jogo que saiu do cronograma oficial junto com os lançamentos dele (e tira os pontos dos pontuadores)
+async function dropStaleMatch(id){
+  const m = RAWM.find(x => x.id === id); if(!m || !isStaleDoc(m)) return false;
+  const evs = EVENTS.filter(e => e.matchId === id), per = {};
+  evs.forEach(e => { if(e.scorerId) per[e.scorerId] = (per[e.scorerId] || 0) + (e.pontos || 0); });
+  for(const [sid, p] of Object.entries(per)){ const sc = SCORERS.find(x => x.id === sid); if(sc) await updateDoc(doc(db, 'scorers', sid), { points:Math.max(0, (sc.points || 0) - p) }); }
+  for(const e of evs) await deleteDoc(doc(db, 'matchEvents', e.id));
+  await deleteDoc(doc(db, 'matches', id));
+  return true;
+}
 function staleBar(){
   if(!SCHED || !SCHED.matches || !SCHED.matches.length || !RAWM.length) return '';
   const byKey = {}; SCHED.matches.forEach(s => { byKey[s.key] = s; });
@@ -236,7 +247,7 @@ function staleBar(){
   return `<div class="warn stale"><b>O cronograma do site mudou</b>
     <span>${novos.length ? `${novos.length} jogo${novos.length > 1 ? 's' : ''} novo${novos.length > 1 ? 's' : ''} ainda não ${novos.length > 1 ? 'estão' : 'está'} no painel` : ''}${novos.length && antigos.length ? ' e ' : ''}${antigos.length ? `${antigos.length} jogo${antigos.length > 1 ? 's' : ''} antigo${antigos.length > 1 ? 's' : ''} ${antigos.length > 1 ? 'seguem' : 'segue'} no painel` : ''}. Antes de lançar placares, atualize.</span>
     <button class="big-btn go" data-syncnow>Atualizar o painel agora</button>
-    ${usados.length ? `<span class="mut">Jogo${usados.length > 1 ? 's' : ''} antigo${usados.length > 1 ? 's' : ''} com lançamentos (abra, toque em Desfazer até zerar e atualize de novo):</span>${usados.map(m => `<button class="big-btn sm" data-open="${m.id}">${nm(m)}</button>`).join('')}` : ''}</div>`;
+    ${usados.length ? `<span class="mut">Jogo${usados.length > 1 ? 's' : ''} antigo${usados.length > 1 ? 's' : ''} com lançamentos (abra e toque em Apagar este jogo):</span>${usados.map(m => `<button class="big-btn sm" data-open="${m.id}">${nm(m)}</button>`).join('')}` : ''}</div>`;
 }
 function vJogos(){
   if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
@@ -499,13 +510,14 @@ function drawOverlay(){
   ov.innerHTML = `<div class="ovbox">
     <div class="ovbar"><button class="back" data-close>← Jogos</button><span>${esc(m.horario || '')} · ${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span></div>
     <div class="ovsub">${timeChip(m)}${esc(CAT_SHORT[m.categoria] || '')} · ${esc(lbl(m))}${m.ultimoPor ? ` · última alteração: ${esc(m.ultimoPor)} às ${hm(m.ultimoEm)}` : ''}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
+    ${isStaleDoc(m) ? `<div class="warn"><b>Jogo do cronograma antigo</b><span>Este jogo não existe mais na tabela oficial. O jogo de verdade é outro: lance o resultado nele e apague este.</span><button class="big-btn danger" data-dropstale>Apagar este jogo</button></div>` : ''}
     ${unresolved.length ? `<div class="warn"><b>Times ainda não definidos.</b> ${unresolved.map(k => `<label>${k === 'A' ? 'Lado A' : 'Lado B'} (${esc(s[k].label)})<select data-setteam="${k}"><option value="">Escolher time…</option>${catTeams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
     <div class="board">
       <div class="bt">${crest(s.A.team)}<b>${esc(s.A.label)}</b></div>
       <div class="bs${m.semPlacar ? ' soon' : ''}">${m.semPlacar ? '<em>placar em breve</em>' : `<span>${m.scoreA ?? 0}</span><i>–</i><span>${m.scoreB ?? 0}</span>`}</div>
       <div class="bt">${crest(s.B.team)}<b>${esc(s.B.label)}</b></div>
     </div>
-    ${conf || main}
+    ${conf || main}${sched && !conf ? (ui.quickFinal === m.id ? `<div class="confirm"><b>Já foi jogado? Lance o resultado</b><div class="row2"><label>${esc(s.A.label)}<input type="number" inputmode="numeric" id="qfA"></label><label>${esc(s.B.label)}<input type="number" inputmode="numeric" id="qfB"></label></div><div class="row2"><button class="big-btn" data-qfno>Voltar</button><button class="big-btn go" data-qfsave>Salvar e encerrar</button></div></div>` : `<button class="big-btn ns" data-qfopen><b>Já foi jogado: lançar o resultado</b><span>Informe o placar final e o jogo fica encerrado</span></button>`) : ''}
     ${lastH && !conf ? `<button class="undobar" data-undolast="${m.id}"><span>↶ Desfazer</span><b>${esc(lastH.x)}</b><i>${hm(lastH.t)}${lastH.by ? ' · ' + esc(lastH.by) : ''}</i></button>` : ''}
     ${grpWarn ? `<div class="warn"><b>Atenção:</b> este jogo é da fase de grupos e já existe jogo do mata-mata desta categoria em andamento ou encerrado. Se a correção mudar a classificação, confira os confrontos do mata-mata.</div>` : ''}
     ${m.semPlacar && !sched && !conf ? `<div class="nops"><b>${done ? 'Placar pendente' : 'Jogo sem placar'}</b><p>${done ? 'Encerrado sem placar. A tabela e as chaves só contam este jogo depois que você informar o placar final.' : 'No site aparece “jogo iniciado · placar em breve”. Quando tiver o placar (mesa de arbitragem ou depois do jogo), informe aqui e ele aparece para todo mundo.'}</p><div class="row2"><label>${esc(s.A.label)}<input type="number" inputmode="numeric" id="nsA" placeholder="0"></label><label>${esc(s.B.label)}<input type="number" inputmode="numeric" id="nsB" placeholder="0"></label></div><button class="big-btn go" data-shownps>${done ? 'Salvar placar final' : 'Mostrar placar no site'}</button><p class="mut">${done ? '' : 'Para marcar ponto a ponto, informe o placar de agora (0 e 0 se estiver começando) e os botões de pontos aparecem.'}</p></div>` : ''}
@@ -589,6 +601,10 @@ function bindOverlay(m, s){
   qa('[data-epick]').forEach(b => b.onclick = () => editSave({ name:b.dataset.epick }, true));
   const epn = q('[data-epickname]'); if(epn) epn.onclick = () => { const v = q('#epkName').value.trim(); if(v) editSave({ name:v }, true); };
   const edl = q('[data-edel]'); if(edl) edl.onclick = async () => { const id = ui.edit; ui.edit = null; const ok = await act(() => undoEvent(id)); renderOverlay(); if(ok) toast('Lançamento apagado', () => undoLastToast(m.id)); };
+  const ds = q('[data-dropstale]'); if(ds) twoTap(ds, async () => { const ok = await act(() => dropStaleMatch(m.id)); if(ok){ ui.open = null; render(); toast('Jogo antigo apagado'); } });
+  const qo = q('[data-qfopen]'); if(qo) qo.onclick = () => { ui.quickFinal = m.id; renderOverlay(); };
+  const qn = q('[data-qfno]'); if(qn) qn.onclick = () => { ui.quickFinal = null; renderOverlay(); };
+  const qs = q('[data-qfsave]'); if(qs) qs.onclick = () => { const x = q('#qfA').value, y = q('#qfB').value; if(x === '' || y === ''){ toast('Informe o placar dos dois times'); return; } const na = parseInt(x) || 0, nb = parseInt(y) || 0; ui.quickFinal = null; act(() => updateDoc(doc(db, 'matches', m.id), { status:'encerrado', scoreA:na, scoreB:nb, semPlacar:false, finishedAt:Date.now(), hist:histPush(m, 'fim', `Lançou o resultado final ${na} × ${nb}`, { m:{ status:'agendado', scoreA:nz(m.scoreA), scoreB:nz(m.scoreB), semPlacar:nz(m.semPlacar), finishedAt:nz(m.finishedAt) } }) }), 'Resultado lançado · dá para desfazer'); };
   const fin = q('[data-finish]'); if(fin) fin.onclick = () => { ui.confirm = 'finish'; renderOverlay(); };
   const no = q('[data-confirm-no]'); if(no) no.onclick = () => { ui.confirm = null; renderOverlay(); };
   const yes = q('[data-confirm-yes]'); if(yes) yes.onclick = async () => { ui.confirm = null; if(m.semPlacar){ await act(() => updateDoc(doc(db, 'matches', m.id), { status:'encerrado', finishedAt:Date.now(), hist:histPush(m, 'fim', 'Encerrou sem placar', { m:{ status:'ao_vivo', finishedAt:nz(m.finishedAt) } }) }), 'Jogo encerrado · placar pendente'); return; }
