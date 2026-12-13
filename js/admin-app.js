@@ -222,6 +222,22 @@ function matchMini(m){
     <div class="mm-tm">${crest(s.A.team)}<span class="${s.A.team ? '' : 'pend'}">${esc(s.A.label)}</span></div><div class="mm-tm">${crest(s.B.team)}<span class="${s.B.team ? '' : 'pend'}">${esc(s.B.label)}</span></div>
     ${lbl(m) ? `<div class="mm-r">${esc(lbl(m))}</div>` : ''}</button>`;
 }
+// Aviso: o cronograma do site tem jogos que o banco ainda não tem (ou o banco guarda jogos de um cronograma antigo).
+// Um toque em "Atualizar o painel" cria os jogos novos e apaga os antigos que ainda não começaram.
+function staleBar(){
+  if(!SCHED || !SCHED.matches || !SCHED.matches.length || !RAWM.length) return '';
+  const byKey = {}; SCHED.matches.forEach(s => { byKey[s.key] = s; });
+  const have = new Set(RAWM.map(m => m.key).filter(Boolean));
+  const novos = SCHED.matches.filter(s => !have.has(s.key));
+  const antigos = RAWM.filter(m => m.key && !byKey[m.key]);
+  if(!novos.length && !antigos.length) return '';
+  const usados = antigos.filter(m => m.status !== 'agendado' || m.startedAt || m.scoreA != null || m.scoreB != null);
+  const nm = m => { const s = sides(m); return esc(`${m.horario || '--:--'} · ${s.A.label} × ${s.B.label}`); };
+  return `<div class="warn stale"><b>O cronograma do site mudou</b>
+    <span>${novos.length ? `${novos.length} jogo${novos.length > 1 ? 's' : ''} novo${novos.length > 1 ? 's' : ''} ainda não ${novos.length > 1 ? 'estão' : 'está'} no painel` : ''}${novos.length && antigos.length ? ' e ' : ''}${antigos.length ? `${antigos.length} jogo${antigos.length > 1 ? 's' : ''} antigo${antigos.length > 1 ? 's' : ''} ${antigos.length > 1 ? 'seguem' : 'segue'} no painel` : ''}. Antes de lançar placares, atualize.</span>
+    <button class="big-btn go" data-syncnow>Atualizar o painel agora</button>
+    ${usados.length ? `<span class="mut">Jogo${usados.length > 1 ? 's' : ''} antigo${usados.length > 1 ? 's' : ''} com lançamentos (abra, toque em Desfazer até zerar e atualize de novo):</span>${usados.map(m => `<button class="big-btn sm" data-open="${m.id}">${nm(m)}</button>`).join('')}` : ''}</div>`;
+}
 function vJogos(){
   if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
   if(!ui.day){ const t = new Date().toISOString().slice(0, 10); ui.day = t === '2026-12-13' ? '2026-12-13' : '2026-12-12'; }
@@ -247,7 +263,7 @@ function vJogos(){
   const doneNew = done.filter(m => !m.semPlacar).sort((x, y) => (y.finishedAt || 0) - (x.finishedAt || 0));
   const lastDone = doneNew.slice(0, 3), olderDone = doneNew.slice(3).sort(byTime);
   const rc = recentChanges().filter(r => ui.field === 'all' || normCampo(r.m.campo) === ui.field);
-  return `<div class="chips">${[['2026-12-12', 'Sábado 12'], ['2026-12-13', 'Domingo 13']].map(([v, l]) => `<button class="chip${ui.day === v ? ' on' : ''}" data-day="${v}">${l}</button>`).join('')}</div>
+  return `${staleBar()}<div class="chips">${[['2026-12-12', 'Sábado 12'], ['2026-12-13', 'Domingo 13']].map(([v, l]) => `<button class="chip${ui.day === v ? ' on' : ''}" data-day="${v}">${l}</button>`).join('')}</div>
     <div class="chips">${[['all', 'Os dois campos'], ['Grand Stand', 'Campo 1 · Main'], ['Campo 2', 'Campo 2 · Lions']].map(([v, l]) => `<button class="chip sm${ui.field === v ? ' on' : ''}" data-field="${v}">${l}</button>`).join('')}</div>
     <select class="sel" data-catsel aria-label="Categoria"><option value="all">Todas as categorias</option>${CATS.map(c => `<option value="${esc(c)}"${ui.cat === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
     ${agendaBar()}
@@ -864,6 +880,7 @@ function bind(){
   const v = $('view');
   v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ui.open = b.dataset.open; ui.side = 'A'; ui.picker = null; ui.confirm = null; render(); });
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ui.day = b.dataset.day; render(); });
+  v.querySelectorAll('[data-syncnow]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Atualizando…'; await act(syncAll); toast(ui.setupMsg || 'Painel atualizado'); render(); });
   v.querySelectorAll('[data-undolast]').forEach(b => b.onclick = () => undoLastToast(b.dataset.undolast));
   v.querySelectorAll('[data-tabcat]').forEach(x => x.onclick = () => { ui.tcat = x.dataset.tabcat; render(); });
   // travar / destravar o ranking do Masculino (2 toques para confirmar)

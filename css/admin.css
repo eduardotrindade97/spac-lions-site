@@ -279,3 +279,5 @@ body.lock{overflow:hidden}
 .lockbar .big-btn{width:auto;min-height:46px;margin:0;padding:0 18px}
 .lockbar .armed{outline:2px solid var(--gold)}
 @media(max-width:420px){.lockbar .big-btn{width:100%}}
+.stale{margin-bottom:16px}.stale>b{font:600 1.5rem/1.1 var(--display);letter-spacing:.04em;color:var(--ink)}
+.stale .big-btn.sm{width:100%;justify-content:center;text-align:left}
