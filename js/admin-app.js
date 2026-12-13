@@ -1,6 +1,6 @@
 // Central do Organizador — painel simples para o dia do torneio.
 // Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Elencos e Ajustes.
-import { createEngine, refLabel, syncSchedule, fieldDelays, GRACE_MIN } from "./engine.js";
+import { createEngine, refLabel, syncSchedule, fieldDelays, GRACE_MIN, reconcileMatches, matchUsed } from "./engine.js";
 import { collection, doc, addDoc as _addDoc, updateDoc as _updateDoc, setDoc as _setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { db, auth, CATS } from "./firebase-init.js";
@@ -80,7 +80,13 @@ function crest(t){
   return src ? `<span class="cr"><img src="${esc(src)}" alt=""></span>` : `<span class="cr">${esc((t.name || '').slice(0, 2).toUpperCase())}</span>`;
 }
 let SEED = null, SCHED = null;
+let REC = { matches:[], dupes:[], orphans:[], adopted:[] };
+// nome normalizado do time de um jogo (pelo cadastro; sem cadastro, pelo nome gravado)
+const nameOfM = (m, s) => { const t = TEAMS.find(x => x.id === m['team' + s + 'Id']); const n = t ? t.name : m['team' + s + 'Name']; return n ? norm(ALIAS[norm(n)] || n) : ''; };
 function rebuild(){
+  // um jogo por vaga do cronograma: repetidos e jogos do cronograma antigo saem da lista e da classificação
+  REC = reconcileMatches(RAWM, SCHED && SCHED.matches, nameOfM);
+  MATCHES = syncSchedule(REC.matches, SCHED && SCHED.matches);
   const gr = (SCHED && SCHED.groups) || {};
   const gof = (cat, name) => { const g = gr[cat]; if(!g) return null; for(const k in g) if(g[k].includes(name)) return k; return null; };
   const teams = TEAMS.map(t => ({ ...t, grupo: gof(t.categoria, t.name) || t.grupo }));   // o cronograma oficial manda no grupo
@@ -173,8 +179,7 @@ setInterval(() => { if(ui.tab === 'jogos' && !ui.open && !$('app').hidden && !do
 function boot(){
   loadStatic().then(() => { rebuild(); render(); });
   const sub = (n, set) => onSnapshot(collection(db, n), snap => { set(snap.docs.map(d => ({ id:d.id, ...d.data() }))); rebuild(); render(); }, err => console.error(n, err));
-  sub('teams', v => TEAMS = v); sub('matches', v => { RAWM = v; MATCHES = syncSchedule(v, SCHED && SCHED.matches); }); sub('announcements', v => ANN = v);
-  loadStatic().then(() => { MATCHES = syncSchedule(RAWM, SCHED && SCHED.matches); render(); });
+  sub('teams', v => TEAMS = v); sub('matches', v => { RAWM = v; }); sub('announcements', v => ANN = v);
   sub('scorers', v => SCORERS = v); sub('sumulas', v => SUMS = v); sub('matchEvents', v => EVENTS = v);
 }
 
@@ -226,9 +231,10 @@ function matchMini(m){
 // Aviso: o cronograma do site tem jogos que o banco ainda não tem (ou o banco guarda jogos de um cronograma antigo).
 // Um toque em "Atualizar o painel" cria os jogos novos e apaga os antigos que ainda não começaram.
 const isStaleDoc = m => !!(SCHED && SCHED.matches && SCHED.matches.length && m && m.key && !SCHED.matches.some(s => s.key === m.key));
+const isDupeDoc = m => !!(m && REC.dupes.some(x => x.id === m.id));
 // apaga um jogo que saiu do cronograma oficial junto com os lançamentos dele (e tira os pontos dos pontuadores)
 async function dropStaleMatch(id){
-  const m = RAWM.find(x => x.id === id); if(!m || !isStaleDoc(m)) return false;
+  const m = RAWM.find(x => x.id === id); if(!m || !(isStaleDoc(m) || isDupeDoc(m))) return false;
   const evs = EVENTS.filter(e => e.matchId === id), per = {};
   evs.forEach(e => { if(e.scorerId) per[e.scorerId] = (per[e.scorerId] || 0) + (e.pontos || 0); });
   for(const [sid, p] of Object.entries(per)){ const sc = SCORERS.find(x => x.id === sid); if(sc) await updateDoc(doc(db, 'scorers', sid), { points:Math.max(0, (sc.points || 0) - p) }); }
@@ -238,20 +244,35 @@ async function dropStaleMatch(id){
 }
 function staleBar(){
   if(!SCHED || !SCHED.matches || !SCHED.matches.length || !RAWM.length) return '';
-  const byKey = {}; SCHED.matches.forEach(s => { byKey[s.key] = s; });
   const have = new Set(RAWM.map(m => m.key).filter(Boolean));
   const novos = SCHED.matches.filter(s => !have.has(s.key));
-  const antigos = RAWM.filter(m => m.key && !byKey[m.key]);
-  if(!novos.length && !antigos.length) return '';
-  const usados = antigos.filter(m => m.status !== 'agendado' || m.startedAt || m.scoreA != null || m.scoreB != null);
+  const antigos = REC.orphans, dupes = REC.dupes, adopted = REC.adopted;
+  if(!novos.length && !antigos.length && !dupes.length && !adopted.length) return '';
   const nm = m => { const s = sides(m); return esc(`${m.horario || '--:--'} · ${s.A.label} × ${s.B.label}`); };
-  return `<div class="warn stale"><b>O cronograma do site mudou</b>
-    <span>${novos.length ? `${novos.length} jogo${novos.length > 1 ? 's' : ''} novo${novos.length > 1 ? 's' : ''} ainda não ${novos.length > 1 ? 'estão' : 'está'} no painel` : ''}${novos.length && antigos.length ? ' e ' : ''}${antigos.length ? `${antigos.length} jogo${antigos.length > 1 ? 's' : ''} antigo${antigos.length > 1 ? 's' : ''} ${antigos.length > 1 ? 'seguem' : 'segue'} no painel` : ''}. Antes de lançar placares, atualize.</span>
-    <button class="big-btn go" data-syncnow>Atualizar o painel agora</button>
-    ${usados.length ? `<span class="mut">Jogo${usados.length > 1 ? 's' : ''} antigo${usados.length > 1 ? 's' : ''} com lançamentos (abra e toque em Apagar este jogo):</span>${usados.map(m => `<button class="big-btn sm" data-open="${m.id}">${nm(m)}</button>`).join('')}` : ''}</div>`;
+  const pl = (n, um, varios) => n > 1 ? `${n} ${varios}` : `${n} ${um}`;
+  const parts = [];
+  if(dupes.length) parts.push(pl(dupes.length, 'jogo repetido', 'jogos repetidos'));
+  if(adopted.length) parts.push(pl(adopted.length, 'jogo lançado no cronograma antigo (mesmo confronto do oficial)', 'jogos lançados no cronograma antigo (mesmo confronto do oficial)'));
+  if(antigos.length) parts.push(pl(antigos.length, 'jogo antigo', 'jogos antigos') + ' fora do cronograma');
+  if(novos.length) parts.push(pl(novos.length, 'jogo novo que ainda não está', 'jogos novos que ainda não estão') + ' no painel');
+  const usadosAnt = antigos.filter(matchUsed);
+  const dupeUsados = dupes.filter(m => matchUsed(m) || EVENTS.some(e => e.matchId === m.id));
+  return `<div class="warn stale"><b>Tem jogo fora do lugar</b>
+    <span>${parts.join(' · ')}. O site já mostra cada jogo uma vez só. Toque em Corrigir para deixar o banco igual. Nenhum jogo com placar é apagado.</span>
+    <button class="big-btn go" data-syncnow>Corrigir e atualizar agora</button>
+    ${adopted.length ? `<span class="mut">Estes já tinham resultado e passam a valer como o jogo oficial:</span>${adopted.map(x => `<span class="mut">• ${nm(x.orig)}</span>`).join('')}` : ''}
+    ${usadosAnt.length ? `<span class="mut">Jogo${usadosAnt.length > 1 ? 's' : ''} antigo${usadosAnt.length > 1 ? 's' : ''} com lançamentos, sem jogo oficial igual (abra e toque em Apagar este jogo):</span>${usadosAnt.map(m => `<button class="big-btn sm" data-open="${m.id}">${nm(m)}</button>`).join('')}` : ''}
+    ${dupeUsados.length ? `<span class="mut">Repetido${dupeUsados.length > 1 ? 's' : ''} com lançamentos (confira qual cópia vale; abra e apague a outra):</span>${dupeUsados.map(m => `<button class="big-btn sm" data-open="${m.id}">${nm(m)}</button>`).join('')}` : ''}</div>`;
+}
+// Corrige o banco: jogo antigo com resultado vira o jogo oficial do mesmo confronto, repetido em branco sai, e o cronograma é sincronizado
+async function fixAll(){
+  const adopted = REC.adopted.slice(), dupes = REC.dupes.slice();
+  for(const a of adopted){ const d = a.doc; await updateDoc(doc(db, 'matches', a.orig.id), { key:d.key, categoria:d.categoria, fase:d.fase, rotulo:d.rotulo, data:d.data, horario:d.horario, campo:d.campo, cond:!!d.cond }); }
+  for(const x of dupes){ if(!matchUsed(x) && !EVENTS.some(e => e.matchId === x.id)) await deleteDoc(doc(db, 'matches', x.id)); }
+  await syncAll();
 }
 function vJogos(){
-  if(!MATCHES.length) return `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
+  if(!MATCHES.length) return staleBar() + `<div class="empty-state"><h2>Ainda não há jogos</h2><p>Vá em <b>Ajustes</b> e toque em “Preparar o torneio”. São dois toques e o cronograma inteiro entra.</p><button class="big-btn go" data-goto="ajustes">Ir para Ajustes</button></div>`;
   if(!ui.day){ const t = new Date().toISOString().slice(0, 10); ui.day = t === '2026-12-13' ? '2026-12-13' : '2026-12-12'; }
   if(ui.field == null) ui.field = OPFIELD || 'all';
   const list = MATCHES.filter(m => m.data === ui.day && (ui.cat === 'all' || m.categoria === ui.cat) && (ui.field === 'all' || normCampo(m.campo) === ui.field)).sort(byTime);
@@ -493,7 +514,7 @@ function recentChanges(){
 function renderOverlay(){ keepInputs(drawOverlay); }
 function drawOverlay(){
   const ov = $('ov');
-  const m = ui.open ? MATCHES.find(x => x.id === ui.open) : null;
+  const m = ui.open ? (MATCHES.find(x => x.id === ui.open) || REC.orphans.concat(REC.dupes).find(x => x.id === ui.open) || null) : null;
   if(!m){ ov.hidden = true; ov.innerHTML = ''; document.body.classList.remove('lock'); return; }
   ov.hidden = false; document.body.classList.add('lock');
   if(ui.picker || ui.edit) $('toast').hidden = true;
@@ -511,7 +532,7 @@ function drawOverlay(){
   ov.innerHTML = `<div class="ovbox">
     <div class="ovbar"><button class="back" data-close>← Jogos</button><span>${esc(m.horario || '')} · ${esc(DAY[m.data] || '')} · ${fieldH(m.campo)}</span></div>
     <div class="ovsub">${timeChip(m)}${esc(CAT_SHORT[m.categoria] || '')} · ${esc(lbl(m))}${m.ultimoPor ? ` · última alteração: ${esc(m.ultimoPor)} às ${hm(m.ultimoEm)}` : ''}${live ? ` · começou às ${hm(m.startedAt)}${delay > 0 ? ` (atraso de ${delay} min)` : ''}` : ''}</div>
-    ${isStaleDoc(m) ? `<div class="warn"><b>Jogo do cronograma antigo</b><span>Este jogo não existe mais na tabela oficial. O jogo de verdade é outro: lance o resultado nele e apague este.</span><button class="big-btn danger" data-dropstale>Apagar este jogo</button></div>` : ''}
+    ${isDupeDoc(m) ? `<div class="warn"><b>Jogo repetido</b><span>Este jogo aparece duas vezes. A outra cópia é a que vale. Apague esta.</span><button class="big-btn danger" data-dropstale>Apagar este jogo</button></div>` : isStaleDoc(m) ? `<div class="warn"><b>Jogo do cronograma antigo</b><span>Este jogo não existe mais na tabela oficial. O jogo de verdade é outro: lance o resultado nele e apague este.</span><button class="big-btn danger" data-dropstale>Apagar este jogo</button></div>` : ''}
     ${unresolved.length ? `<div class="warn"><b>Times ainda não definidos.</b> ${unresolved.map(k => `<label>${k === 'A' ? 'Lado A' : 'Lado B'} (${esc(s[k].label)})<select data-setteam="${k}"><option value="">Escolher time…</option>${catTeams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
     <div class="board">
       <div class="bt">${crest(s.A.team)}<b>${esc(s.A.label)}</b></div>
@@ -854,7 +875,13 @@ async function resetScores(){
   for(const s of sc) await deleteDoc(doc(db, 'scorers', s.id));
   setSetup(`Placares zerados: ${n} jogo(s) voltaram a agendado, ${ev.length} lançamento(s) e ${sc.length} pontuador(es) apagados.`);
 }
+let SYNCING = false;
 async function syncAll(){
+  if(SYNCING){ toast('Já está atualizando, aguarde um instante…'); return; }
+  SYNCING = true;
+  try{ await syncAllRun(); } finally{ SYNCING = false; }
+}
+async function syncAllRun(){
   await loadStatic();
   await importTeams();
   const ok = () => SEED.every(s => TEAMS.some(x => !x.__gone && x.categoria === s.categoria && norm(ALIAS[norm(x.name)] || x.name) === norm(s.name)));
@@ -876,7 +903,7 @@ async function importSched(){
   const byKey = {}; SCHED.matches.forEach(m => { byKey[m.key] = m; });
   const have = new Set(RAWM.map(m => m.key).filter(Boolean));
   for(const m of SCHED.matches){
-    if(have.has(m.key)){
+    if(have.has(m.key) || RAWM.some(x => x.key === m.key)){
       // já existe: atualiza horário e campo se o jogo ainda não começou
       const ex = RAWM.find(x => x.key === m.key);
       if(ex && ex.status === 'agendado' && !ex.startedAt && !ex.horarioEditado && (ex.horario !== m.horario || normCampo(ex.campo) !== m.campo || ex.data !== m.data || ex.rotulo !== m.rotulo || !!ex.cond !== !!m.cond)){
@@ -886,7 +913,7 @@ async function importSched(){
     }
     const isRef = x => x.startsWith('@');
     const tA = isRef(m.a) ? null : find(m.a, m.categoria), tB = isRef(m.b) ? null : find(m.b, m.categoria);
-    await addDoc(collection(db, 'matches'), { key:m.key, categoria:m.categoria, fase:m.fase, rotulo:m.rotulo, data:m.data, horario:m.horario, campo:m.campo,
+    await _setDoc(doc(db, 'matches', 'm_' + m.key), { criadoPor:OP || WHO, ...stamp(), key:m.key, categoria:m.categoria, fase:m.fase, rotulo:m.rotulo, data:m.data, horario:m.horario, campo:m.campo,
       teamAId:tA ? tA.id : null, teamBId:tB ? tB.id : null, refA:isRef(m.a) ? m.a : null, refB:isRef(m.b) ? m.b : null,
       teamAName:isRef(m.a) ? refLabel(m.a, byKey) : null, teamBName:isRef(m.b) ? refLabel(m.b, byKey) : null,
       cond:!!m.cond, status:'agendado', scoreA:null, scoreB:null });
@@ -905,7 +932,7 @@ function bind(){
   const v = $('view');
   v.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { ui.open = b.dataset.open; ui.side = 'A'; ui.picker = null; ui.confirm = null; render(); });
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { ui.day = b.dataset.day; render(); });
-  v.querySelectorAll('[data-syncnow]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Atualizando…'; await act(syncAll); toast(ui.setupMsg || 'Painel atualizado'); render(); });
+  v.querySelectorAll('[data-syncnow]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Corrigindo…'; await act(fixAll); toast(ui.setupMsg || 'Painel atualizado'); render(); });
   v.querySelectorAll('[data-undolast]').forEach(b => b.onclick = () => undoLastToast(b.dataset.undolast));
   v.querySelectorAll('[data-tabcat]').forEach(x => x.onclick = () => { ui.tcat = x.dataset.tabcat; render(); });
   // travar / destravar o ranking do Masculino (2 toques para confirmar)

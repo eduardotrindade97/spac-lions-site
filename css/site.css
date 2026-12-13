@@ -1307,3 +1307,12 @@ body.bnav-hide .totop{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .lp-sub{color:var(--soft);font-weight:500;letter-spacing:.06em;padding-left:8px;border-left:1px solid rgba(255,255,255,.18)}
 @media(max-width:430px){.lp-sub{display:none}.live-pill{padding:0 12px 0 11px}}
 @media(prefers-reduced-motion:reduce){.lp-dot{animation:none}.live-pill{transition:none}}
+
+/* abas da categoria (Grupos, Chaveamento, Cronograma, Regulamento): sempre uma linha só, qualquer número de abas */
+.seg{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.seg button{min-width:0}
+@media(max-width:560px){
+  .seg{display:flex;gap:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-inline:calc(var(--gut) * -1);padding-inline:var(--gut)}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{flex:1 0 auto;margin:0;padding:14px 8px 12px;font-size:.9rem;letter-spacing:.04em;scroll-snap-align:center}
+}

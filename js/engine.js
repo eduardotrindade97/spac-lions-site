@@ -377,3 +377,46 @@ export function fieldDelays(matches, tsOf, campoOf, now){
   });
   return { out, fields };
 }
+
+// ---------- reconciliação do banco com o cronograma oficial ----------
+// Jogo "usado" = já começou, tem placar, histórico ou horário editado à mão.
+export const matchUsed = m => !!m && (m.status !== 'agendado' || !!m.startedAt || m.scoreA != null || m.scoreB != null || !!m.horarioEditado || !!(m.hist && m.hist.length));
+// Garante um jogo por vaga do cronograma:
+//  - dois documentos com a mesma key (sincronizou duas vezes): fica o que tem mais andamento, o outro vira "dupes";
+//  - documento de cronograma antigo (key que não existe mais): sai da lista e da classificação ("orphans");
+//  - se ele já tem lançamentos e o confronto é o mesmo de um jogo oficial ainda não jogado, vira esse jogo ("adopted"),
+//    para o resultado não se perder.
+// nameOf(doc, 'A'|'B') devolve o nome do time normalizado ('' se não houver).
+export function reconcileMatches(dbm, st, nameOf){
+  const out = { matches:dbm.slice(), dupes:[], orphans:[], adopted:[] };
+  if(!st || !st.length) return out;
+  const sKey = {}; st.forEach(s => { sKey[s.key] = s; });
+  const wt = m => (m.status === 'encerrado' ? 3 : m.status === 'ao_vivo' ? 2 : matchUsed(m) ? 1 : 0) * 1000 + ((m.hist && m.hist.length) || 0);
+  const byKey = {}, nokey = [];
+  dbm.forEach(m => { if(!m.key){ nokey.push(m); return; } (byKey[m.key] = byKey[m.key] || []).push(m); });
+  const kept = {};
+  Object.keys(byKey).forEach(k => { const l = byKey[k].slice().sort((a, b) => wt(b) - wt(a)); kept[k] = l[0]; l.slice(1).forEach(x => out.dupes.push(x)); });
+  const claimed = {}, adoptedDocs = [], replaced = new Set();
+  Object.keys(kept).filter(k => !sKey[k]).forEach(k => {
+    const m = kept[k];
+    if(matchUsed(m)){
+      const pm = [nameOf(m, 'A'), nameOf(m, 'B')].filter(Boolean).sort().join('|');
+      if(pm.split('|').length === 2){
+        const hit = st.find(s => s.categoria === m.categoria && !claimed[s.key] && !(kept[s.key] && matchUsed(kept[s.key]))
+          && !String(s.a).startsWith('@') && !String(s.b).startsWith('@')
+          && [nameOf({ teamAName:s.a }, 'A'), nameOf({ teamBName:s.b }, 'B')].filter(Boolean).sort().join('|') === pm);
+        if(hit){
+          claimed[hit.key] = true;
+          adoptedDocs.push({ ...m, key:hit.key, categoria:hit.categoria, fase:hit.fase, rotulo:hit.rotulo, data:hit.data, horario:hit.horario, campo:hit.campo, cond:!!hit.cond, __adoptedFrom:k });
+          out.adopted.push({ orig:m, from:k, to:hit.key, doc:adoptedDocs[adoptedDocs.length - 1] });
+          if(kept[hit.key]){ out.dupes.push(kept[hit.key]); replaced.add(hit.key); }
+          replaced.add(k);
+          return;
+        }
+      }
+    }
+    out.orphans.push(m); replaced.add(k);
+  });
+  out.matches = nokey.concat(Object.keys(kept).filter(k => !replaced.has(k)).map(k => kept[k]), adoptedDocs);
+  return out;
+}

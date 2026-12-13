@@ -2,7 +2,7 @@ import {
   collection, doc, addDoc, updateDoc, onSnapshot, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { db, EVENT_DATE } from "./firebase-init.js";
-import { syncSchedule, createEngine, fieldDelays } from "./engine.js";
+import { syncSchedule, createEngine, fieldDelays, reconcileMatches } from "./engine.js";
 import { REGS } from "./regs.js";
 import { renderKids } from "./kids.js";
 import { renderFaq } from "./faq.js";
@@ -109,9 +109,11 @@ function rebuild(){
     let dbm = MATCHES_DB.map(m => ({ ...m, teamAId:fix(m.teamAId), teamBId:fix(m.teamBId), refA:m.refA || null, refB:m.refB || null }));
     const st = (STATIC && STATIC.matches) || [];
     if(st.length){
-      const sk = new Set(st.map(s => s.key)), have = new Set(dbm.map(m => m.key).filter(Boolean));
-      // jogo antigo que saiu do cronograma oficial e ainda não começou não aparece mais
-      dbm = dbm.filter(m => !m.key || sk.has(m.key) || m.status !== 'agendado' || m.startedAt || m.scoreA != null || m.scoreB != null || m.horarioEditado);
+      // um jogo por vaga do cronograma: documentos repetidos e jogos de cronograma antigo saem da lista e da classificação
+      // (se o jogo antigo já tinha resultado e o confronto é o mesmo de um jogo oficial, ele passa a ser esse jogo)
+      const tName = (m, s) => { const t = TEAMS.find(x => x.id === m['team' + s + 'Id']); const n = t ? t.name : m['team' + s + 'Name']; return n ? nrm(ALIAS[n] || n) : ''; };
+      dbm = reconcileMatches(dbm, st, tName).matches;
+      const have = new Set(dbm.map(m => m.key).filter(Boolean));
       // jogo do cronograma oficial que ainda não foi criado no Firebase aparece mesmo assim
       st.filter(s => !have.has(s.key)).forEach(s => dbm.push({
         id:'static|' + s.key, key:s.key, categoria:s.categoria, fase:s.fase, rotulo:s.rotulo, data:s.data, horario:s.horario, campo:s.campo, cond:!!s.cond,
@@ -754,7 +756,10 @@ function renderChave(c){
   const ordem = ['Ouro', 'Prata', 'Bronze', 'Shield', 'Fase final'];
   const nomes = Object.keys(groups).sort((x, y) => ordem.indexOf(x) - ordem.indexOf(y));
   const jump = nomes.length > 1 ? `<div class="bkjump">${nomes.map(n => `<button data-bkgo="${esc(n)}" class="bkj-${n.toLowerCase().replace(/\s+/g, '')}">${esc(n)}</button>`).join('')}</div>` : '';
-  return `${jump}<p class="bknote">Os confrontos se preenchem sozinhos conforme os resultados. Deslize para os lados para ver as próximas fases.</p>${nomes.map(n => bkTaca1(n, groups[n])).join('')}`;
+  // a dica de deslizar só vale quando alguma taça é desenhada como árvore; triangular e jogo único são lista
+  const temArvore = nomes.some(n => !!bkTree(groups[n]));
+  const nota = temArvore ? 'Os confrontos se preenchem sozinhos conforme os resultados. Deslize para os lados para ver as próximas fases.' : 'Os confrontos se preenchem sozinhos conforme os resultados.';
+  return `${jump}<p class="bknote">${nota}</p>${nomes.map(n => bkTaca1(n, groups[n])).join('')}`;
 }
 function renderCat(slug, tab){
   const c = CATS_UI.find(x => x.slug === slug);
@@ -770,6 +775,9 @@ function renderCat(slug, tab){
   v.innerHTML = `<div class="cathead k-${slug}"><h1 class="big"><i class="kbar"></i>${c.l1}<span>${c.l2}</span></h1>
     <p class="facts2">${teams.length} times<i>·</i>${ms.length} jogos${dias ? `<i>·</i>${dias}` : ''}</p></div>
     <div class="seg">${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-go="#/c/${slug}/${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+  // no celular as abas podem rolar de lado: deixa a aba atual visível
+  const sg = v.querySelector('.seg'), on = sg && sg.querySelector('button.on');
+  if(sg && on && sg.scrollWidth > sg.clientWidth) sg.scrollLeft = Math.max(0, on.offsetLeft - (sg.clientWidth - on.offsetWidth) / 2);
 }
 
 
