@@ -1316,3 +1316,42 @@ body.bnav-hide .totop{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
   .seg::-webkit-scrollbar{display:none}
   .seg button{flex:1 0 auto;margin:0;padding:14px 8px 12px;font-size:.9rem;letter-spacing:.04em;scroll-snap-align:center}
 }
+
+/* ---------- campeões ---------- */
+.champ-banner{display:flex;align-items:center;gap:14px;margin:14px var(--gut) 0;padding:14px 16px;border-radius:16px;border:1px solid rgba(242,195,90,.45);background:linear-gradient(135deg,rgba(242,195,90,.16),rgba(242,195,90,.04));color:var(--ink);text-decoration:none;transition:transform .2s ease,border-color .2s ease}
+.champ-banner[hidden]{display:none}
+.champ-banner:active{transform:scale(.985)}
+.champ-banner .cb-ico{font-size:26px;line-height:1}
+.champ-banner .cb-t{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.champ-banner b{font:600 1.15rem/1.1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+.champ-banner small{font:400 12.5px var(--body);color:var(--soft)}
+.champ-banner .cb-go{font-size:26px;color:var(--gold);line-height:1}
+.champ-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
+.champ-copy{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(242,195,90,.55);background:rgba(242,195,90,.14);color:var(--gold);font:600 13px var(--body);letter-spacing:.04em;cursor:pointer;transition:background .2s ease,transform .2s ease}
+.champ-copy:hover{background:rgba(242,195,90,.22)}.champ-copy:active{transform:scale(.97)}
+.champ-ok{font:500 13px var(--body);color:var(--soft)}
+.champ-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.champ-cat{border:1px solid var(--line);border-left:3px solid var(--k,var(--gold));border-radius:16px;padding:14px 16px 8px;background:rgba(255,255,255,.025)}
+.champ-cat h2{font:600 1.3rem/1.1 var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);margin:0 0 6px}
+.champ-cat h2 i{display:none}
+.champ-cat h2 span{color:var(--soft);font-weight:400}
+.pod{padding:10px 0 6px;border-top:1px solid var(--line)}.pod:first-of-type{border-top:0;padding-top:2px}
+.pod-h{margin:0 0 4px;font:600 12px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}.pod-h:empty{display:none}
+.pod-row{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:1px 8px;padding:6px 0}
+.pod-row .pm{font-size:20px;line-height:1;text-align:center}
+.pod-row small{grid-column:2;font:400 12.5px var(--body);color:var(--soft)}
+.pod-row .crest{width:28px;height:28px;flex:none}
+.pod-row.p1 .crest{width:38px;height:38px}.pod-row.p1 .cw b{font-size:1.15rem}
+.pod-row .cw{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-width:0}
+.pod-row .cw b{font:600 1rem/1.15 var(--body);overflow-wrap:anywhere}
+.pod-row .cw.pend{color:var(--muted);font:400 14px var(--body);font-style:italic}
+.pod-row.pend .pm{opacity:.45}
+.champ-row{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:4px 12px;padding:11px 0;border-top:1px solid var(--line)}
+.champ-row:first-of-type{border-top:0}
+.champ-row .ct{font:600 12px var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.champ-row .cw{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-width:0}
+.champ-row .cw b{font:600 1.08rem/1.15 var(--body);overflow-wrap:anywhere}
+.champ-row .cw.pend{color:var(--muted);font:400 14px var(--body);font-style:italic}
+.champ-row small{grid-column:2;font:400 12.5px var(--body);color:var(--soft)}
+.champ-row .crest{width:34px;height:34px;flex:none}
+@media(max-width:430px){.champ-row{grid-template-columns:92px 1fr}.champ-grid{grid-template-columns:1fr}}

@@ -1025,7 +1025,8 @@ function route(){
   else if(screen === 't'){ screen = 'team'; const tc = CATS_UI.find(x => x.cat === decodeURIComponent(p[1] || '')); active = tc ? tc.slug : ''; }
   else if(screen === 'campo'){ active = ''; }
   else if(screen === 'kids'){ active = 'kids'; }
-  else if(['agenda', 'horarios', 'mapa', 'times', 'artilharia', 'avisos', 'faq'].includes(screen)) active = '';
+  else if(['agenda', 'horarios', 'mapa', 'times', 'artilharia', 'avisos', 'faq', 'campeoes'].includes(screen)) active = '';
+  else if(screen === 'podios'){ screen = 'campeoes'; active = ''; }
   else screen = 'inicio';
   if(screen === 'agenda' && params.get('campo')) filters.agCampo = params.get('campo');
   buildTabs(active);
@@ -1042,6 +1043,7 @@ function route(){
   else if(screen === 'kids') renderKids(document.getElementById('kidsView'), p[1] || 'jogos');
   else if(screen === 'faq') renderFaq(document.getElementById('faqView'), p[1] || '');
   else if(screen === 'team') renderTeam(decodeURIComponent(p[1] || ''), decodeURIComponent(p[2] || ''));
+  else if(screen === 'campeoes') renderCampeoes();
   else if(screen === 'artilharia') renderArtilharia();
   else if(screen === 'times') renderMural();
   else if(screen === 'avisos') renderAvisos();
@@ -1307,7 +1309,93 @@ document.getElementById('crestSubmit').onclick = async ()=>{
 const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 // ---------- boot ----------
-function renderAll(){ rebuild(); route(); renderLive(); }
+// ---------- PÓDIOS ----------
+// Montado só com o que já foi lançado. Final decidida → 1º e 2º; disputa de 3º decidida → 3º; triangular completo → 1º, 2º e 3º
+// pela tabela; série (M17/F15) → campeão e vice; grupo único (M13) completo → 1º, 2º e 3º. O que falta aparece como "a definir".
+const CAMP_ORDEM = ['Ouro', 'Prata', 'Bronze', 'Shield', 'Pódio'];
+const MEDAL = ['🥇', '🥈', '🥉'];
+const posFinal = (f) => (f && f.status === 'encerrado' && f.scoreA != null && f.scoreB != null && f.scoreA !== f.scoreB);
+function computePodiums(){
+  return CATS_UI.map(c => {
+    const ms = MATCHES.filter(m => m.categoria === c.cat);
+    const itens = [];
+    const g3s = ms.filter(m => m.fase === 'terceiro' && /3º/.test(m.rotulo || ''));
+    ms.filter(m => m.fase === 'final').forEach(f => {
+      const t = bkTaca(f), nome = t === 'Fase final' ? 'Pódio' : t;
+      const g3 = g3s.find(m => bkTaca(m) === t);
+      let sub = '';
+      if(posFinal(f)){ const s = ENG.sides(f); sub = `Final: ${s.A.label} ${f.scoreA} × ${f.scoreB} ${s.B.label}`; }
+      const pos = [
+        { team:ENG.resolve(c.cat, '@w:' + f.key) || null, sub },
+        { team:ENG.resolve(c.cat, '@l:' + f.key) || null },
+        { team:g3 ? (ENG.resolve(c.cat, '@w:' + g3.key) || null) : null }
+      ];
+      itens.push({ nome, pos });
+    });
+    ['shield', 'ouro', 'prata'].forEach(fase => {
+      if(!ms.some(m => m.fase === fase)) return;
+      const tr = ENG.triangular(c.cat, fase);
+      if(!tr) return;
+      const pos = [0, 1, 2].map(k => { const r = tr.complete && tr.rows[k]; return r ? { team:r.team, sub:`${r.pts} pts` } : { team:null }; });
+      itens.push({ nome:fase === 'shield' ? 'Shield' : fase === 'ouro' ? 'Ouro' : 'Prata', pos });
+    });
+    if(c.slug === 'm17' || c.slug === 'f15'){
+      const sr = ENG.series(c.cat);
+      if(sr){
+        const w = sr.decided ? sr.winner : null, l = sr.decided ? (sr.winner === sr.A ? sr.B : sr.A) : null;
+        itens.push({ nome:'Pódio', pos:[{ team:w, sub:sr.decided ? `Série ${Math.max(sr.wins.a, sr.wins.b)} × ${Math.min(sr.wins.a, sr.wins.b)}` : '' }, { team:l }] });
+      }
+    } else if(c.slug === 'm13'){
+      const t = ENG.tables(c.cat), g = Object.values(t.groups)[0] || [];
+      if(g.length) itens.push({ nome:'Pódio', pos:[0, 1, 2].map(k => ({ team:t.complete && g[k] ? g[k].team : null, sub:t.complete && g[k] ? `${g[k].pts} pts` : '' })) });
+    }
+    itens.sort((x, y) => CAMP_ORDEM.indexOf(x.nome) - CAMP_ORDEM.indexOf(y.nome));
+    return { c, itens };
+  }).filter(x => x.itens.length);
+}
+function campText(list){
+  const L = ['🏆 *PÓDIOS · SPAC Lions SVNS 2026*', ''];
+  list.forEach(({ c, itens }) => itens.forEach(i => {
+    L.push('*' + `${c.l1} ${c.l2}`.toUpperCase() + (i.nome === 'Pódio' ? '' : ' · ' + i.nome.toUpperCase()) + '*');
+    i.pos.forEach((p, k) => L.push(`${MEDAL[k]} ${p.team ? p.team.name : 'a definir'}`));
+    L.push('');
+  }));
+  L.push('Parabéns a todos os times! Foi um torneio lindo. 🦁🏉');
+  return L.join('\n');
+}
+function renderCampeoes(){
+  const v = document.getElementById('campView'); if(!v) return;
+  const list = computePodiums();
+  const itens = list.flatMap(x => x.itens);
+  const total = itens.length, feitos = itens.filter(i => i.pos.every(p => p.team)).length;
+  const teamLink = (c, t) => `#/t/${encodeURIComponent(c.cat)}/${encodeURIComponent(t.name)}`;
+  v.innerHTML = `<div class="cathead"><h1 class="big"><i class="kbar" style="background:var(--gold)"></i>Pódios</h1>
+    <p class="facts2">${feitos} de ${total} pódios completos<i>·</i>atualiza sozinho com os resultados</p></div>
+    <div class="champ-actions"><button class="champ-copy" id="campCopy" type="button">Copiar pódios para o WhatsApp</button><span class="champ-ok" id="campOk" role="status" aria-live="polite"></span></div>
+    <div class="champ-grid">${list.map(({ c, itens }) => `<section class="champ-cat k-${c.slug}"><h2><i></i>${esc(c.l1)} <span>${esc(c.l2)}</span></h2>
+      ${itens.map(i => `<div class="pod" data-taca="${esc(i.nome)}"><h3 class="pod-h">${i.nome === 'Pódio' ? '' : `<span>${esc(i.nome)}</span>`}</h3>
+        ${i.pos.map((p, k) => `<div class="pod-row p${k + 1}${p.team ? '' : ' pend'}" data-pos="${k + 1}"><span class="pm" aria-label="${k + 1}º lugar">${MEDAL[k]}</span>
+          ${p.team ? `<a class="cw" href="${teamLink(c, p.team)}" data-go="${teamLink(c, p.team)}">${crest(p.team)}<b>${esc(p.team.name)}</b></a>${p.sub ? `<small>${esc(p.sub)}</small>` : ''}` : `<span class="cw pend">a definir</span>`}</div>`).join('')}
+      </div>`).join('')}
+    </section>`).join('')}</div>`;
+  const btn = document.getElementById('campCopy');
+  if(btn) btn.onclick = async () => {
+    const txt = campText(computePodiums()), ok = document.getElementById('campOk');
+    let done = false;
+    try{ await navigator.clipboard.writeText(txt); done = true; }catch(e){
+      try{ const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); done = document.execCommand('copy'); ta.remove(); }catch(e2){}
+    }
+    if(ok){ ok.textContent = done ? 'Copiado! É só colar no WhatsApp.' : 'Não consegui copiar. Segure o texto da lista e copie.'; clearTimeout(window.__co); window.__co = setTimeout(() => { ok.textContent = ''; }, 3500); }
+  };
+}
+// aviso na Início assim que existir ao menos um pódio parcial
+function renderChampBanner(){
+  const el = document.getElementById('champBanner'); if(!el) return;
+  let any = false;
+  try{ any = computePodiums().some(x => x.itens.some(i => i.pos.some(p => p.team))); }catch(e){}
+  el.hidden = !any;
+}
+function renderAll(){ rebuild(); route(); renderLive(); renderChampBanner(); }
 fetch('data/tournament.json?v=' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { STATIC = j; renderAll(); }).catch(() => {});
 fetch('data/seed-teams.json?v=' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { SEED = j; renderAll(); }).catch(() => {});
 onSnapshot(collection(db,'teams'), snap=>{ TEAMS_DB = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
