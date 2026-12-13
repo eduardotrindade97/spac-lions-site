@@ -1,7 +1,7 @@
 // Central do Organizador — painel simples para o dia do torneio.
 // Foco: abrir o jogo, lançar pontos em 2 toques, encerrar. O resto fica em Avisos, Elencos e Ajustes.
 import { createEngine, refLabel, syncSchedule, fieldDelays, GRACE_MIN } from "./engine.js";
-import { collection, doc, addDoc as _addDoc, updateDoc as _updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, doc, addDoc as _addDoc, updateDoc as _updateDoc, setDoc as _setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { db, auth, CATS } from "./firebase-init.js";
 
@@ -117,6 +117,7 @@ try{ const o = JSON.parse(localStorage.getItem(OPK) || 'null'); if(o && o.name){
 const stamp = () => ({ ultimoPor:OP || WHO, ultimoEm:Date.now() });
 const updateDoc = (ref, data) => _updateDoc(ref, { ...data, ...stamp() });
 const addDoc = (ref, data) => _addDoc(ref, { ...data, criadoPor:OP || WHO, ...stamp() });
+const setDoc = (ref, data) => _setDoc(ref, { ...data, ...stamp() }, { merge:true });
 async function doLogin(email, pass){
   $('loginMsg').textContent = 'Entrando…';
   try{ await signInWithEmailAndPassword(auth, email, pass); }
@@ -628,12 +629,20 @@ function bindOverlay(m, s){
 
 // ---------- AVISOS ----------
 const AVISO_PRONTOS = ['Jogos atrasados em 15 minutos.', 'Pausa para o almoço. Retomamos às 13h.', 'Atenção: troca de campo para o próximo jogo.', 'Pedimos aos times que enviem a súmula pelo site.', 'Jogo paralisado por chuva. Aguardem novas informações.'];
+const liveDoc = () => ANN.find(a => a.tipo === 'transmissao');
+const liveOk = u => /^https:\/\/[^\s"'<>]+$/i.test(String(u || '').trim());
 function vAvisos(){
-  return `<label class="fl">Nova mensagem para todos<textarea id="annText" rows="3" placeholder="Escreva o aviso…"></textarea></label>
+  const ld = liveDoc(), lu = ld && ld.ativo !== false ? (ld.url || '') : '';
+  return `<div class="card livecfg"><div class="ch"><b>Link da transmissão</b><em class="chip-s${lu ? ' ok' : ''}">${lu ? 'No ar no site' : 'Sem link'}</em></div>
+    <p class="hint">Cole o link do YouTube. Aparece no cabeçalho do site como botão "Ao vivo".</p>
+    <label class="fl">Link (começa com https://)<input type="url" id="liveUrl" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.youtube.com/watch?v=…" value="${esc(lu)}"></label>
+    <div class="row2"><button class="big-btn go" id="liveSave">Salvar link</button>${lu ? '<button class="big-btn" id="liveOff">Tirar do site</button>' : ''}</div>
+    ${lu ? `<a class="hint" href="${esc(lu)}" target="_blank" rel="noopener noreferrer">Testar o link ↗</a>` : ''}</div>
+    <label class="fl">Nova mensagem para todos<textarea id="annText" rows="3" placeholder="Escreva o aviso…"></textarea></label>
     <div class="chips scroll">${AVISO_PRONTOS.map((t, i) => `<button class="chip sm" data-tpl="${i}">${esc(t.slice(0, 28))}…</button>`).join('')}</div>
     <button class="big-btn go" id="annGo">Publicar aviso</button>
     <h2 class="sh">Publicados</h2>
-    ${ANN.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(a => `<div class="card"><p>${esc(a.text)}</p><div class="cf"><span>${new Date(a.createdAt || 0).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} · no site: LIONS BOARD${a.criadoPor ? ' · feito por ' + esc(a.criadoPor) : ''}</span><button class="lnk danger" data-delann="${a.id}">Remover</button></div></div>`).join('') || '<p class="mut">Nenhum aviso publicado.</p>'}`;
+    ${ANN.filter(a => a.tipo !== 'transmissao').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map(a => `<div class="card"><p>${esc(a.text)}</p><div class="cf"><span>${new Date(a.createdAt || 0).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} · no site: LIONS BOARD${a.criadoPor ? ' · feito por ' + esc(a.criadoPor) : ''}</span><button class="lnk danger" data-delann="${a.id}">Remover</button></div></div>`).join('') || '<p class="mut">Nenhum aviso publicado.</p>'}`;
 }
 
 // ---------- SÚMULAS ----------
@@ -922,6 +931,8 @@ function bind(){
   v.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { ui.cat = b.dataset.cat; render(); });
   v.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { ui.tab = b.dataset.goto; render(); });
   v.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { $('annText').value = AVISO_PRONTOS[+b.dataset.tpl]; $('annText').focus(); });
+  const liveSaveBtn = $('liveSave'); if(liveSaveBtn) liveSaveBtn.onclick = async () => { const u = $('liveUrl').value.trim(); if(!liveOk(u)){ toast('O link precisa começar com https://'); return; } await act(() => setDoc(doc(db, 'announcements', 'transmissao'), { tipo:'transmissao', url:u, ativo:true, text:'', createdAt:Date.now() }), 'Link no ar: o botão "Ao vivo" já aparece no site'); };
+  const liveOffBtn = $('liveOff'); if(liveOffBtn) twoTap(liveOffBtn, () => act(() => setDoc(doc(db, 'announcements', 'transmissao'), { tipo:'transmissao', ativo:false }), 'Link tirado do site'));
   const ag = $('annGo'); if(ag) ag.onclick = async () => { const t = $('annText').value.trim(); if(!t){ toast('Escreva a mensagem primeiro.'); return; } await act(() => addDoc(collection(db, 'announcements'), { text:t, createdAt:Date.now(), autor:'LIONS BOARD' }), 'Aviso publicado'); $('annText').value = ''; };
   v.querySelectorAll('[data-delann]').forEach(b => twoTap(b, () => act(() => deleteDoc(doc(db, 'announcements', b.dataset.delann)), 'Aviso removido')));
   v.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { ui.sumFilter = b.dataset.sf; render(); });

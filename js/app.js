@@ -889,8 +889,23 @@ function renderMural(){
   el.innerHTML = list.map(t => `<div class="mural-card lk" data-team="${esc(t.categoria + '|' + t.name)}">${crest(t)}<div class="mural-name">${esc(t.name)}</div><div class="mural-cat">${esc(catShort(t.categoria))}</div>${String(t.id).startsWith('seed|') ? '' : `<button class="mural-upload" data-upload-crest="${t.id}">${t.logoUrl ? 'trocar escudo' : 'enviar escudo'}</button>`}</div>`).join('') || '<p class="empty">Nenhum time cadastrado ainda.</p>';
   el.querySelectorAll('[data-upload-crest]').forEach(b => b.onclick = () => openCrestSheet(b.dataset.uploadCrest));
 }
+// Link da transmissão: documento 'announcements/transmissao' ({tipo:'transmissao', url, ativo}), editado pelo painel.
+// Só aceita https:// para o botão nunca abrir javascript: ou outro esquema.
+const LIVE_URL_DEFAULT = '';
+const isAviso = a => a && a.tipo !== 'transmissao';
+function liveUrl(){
+  const d = ANNOUNCEMENTS.find(a => a.tipo === 'transmissao');
+  const u = String(d ? (d.ativo === false ? '' : d.url || '') : LIVE_URL_DEFAULT).trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '';
+}
+function renderLive(){
+  const el = document.getElementById('livePill'); if(!el) return;
+  const u = liveUrl();
+  if(u){ if(el.getAttribute('href') !== u) el.setAttribute('href', u); el.hidden = false; }
+  else { el.hidden = true; el.setAttribute('href', '#'); }
+}
 function renderAvisos(){
-  const sorted = ANNOUNCEMENTS.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const sorted = ANNOUNCEMENTS.filter(isAviso).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const item = a => `<div class="ann"><div class="t">${fmtTime(a.createdAt)} · LIONS BOARD</div><div class="x">${esc(a.text)}</div></div>`;
   document.getElementById('annList').innerHTML = sorted.map(item).join('') || '<p class="empty">Nenhum aviso publicado ainda.</p>';
   const top = document.getElementById('annTop');
@@ -1284,7 +1299,7 @@ document.getElementById('crestSubmit').onclick = async ()=>{
 const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 // ---------- boot ----------
-function renderAll(){ rebuild(); route(); }
+function renderAll(){ rebuild(); route(); renderLive(); }
 fetch('data/tournament.json?v=' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { STATIC = j; renderAll(); }).catch(() => {});
 fetch('data/seed-teams.json?v=' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { SEED = j; renderAll(); }).catch(() => {});
 onSnapshot(collection(db,'teams'), snap=>{ TEAMS_DB = snap.docs.map(d=>({id:d.id, ...d.data()})); renderAll(); });
