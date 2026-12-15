@@ -1398,9 +1398,19 @@ function renderCampeoes(){
 // aviso na Início assim que existir ao menos um pódio parcial
 function renderChampBanner(){
   const el = document.getElementById('champBanner'); if(!el) return;
-  let any = false;
-  try{ any = computePodiums().some(x => x.itens.some(i => i.pos.some(p => p.team))); }catch(e){}
-  el.hidden = !any;
+  let list = [];
+  try{ list = computePodiums(); }catch(e){}
+  const itens = list.flatMap(x => x.itens);
+  el.hidden = !itens.some(i => i.pos.some(p => p.team));
+  if(el.hidden) return;
+  const champs = [], seen = new Set();
+  itens.forEach(i => { const t = i.pos[0] && i.pos[0].team; if(t && !seen.has(t.id)){ seen.add(t.id); champs.push(t); } });
+  const total = itens.length, feitos = itens.filter(i => i.pos.every(p => p.team)).length, fim = total > 0 && feitos === total;
+  const eye = el.querySelector('.cc-eye'), h = el.querySelector('.cc-h'), cr = document.getElementById('champCrests'), sub = document.getElementById('champSub');
+  if(eye) eye.textContent = fim ? '🏆 Torneio encerrado' : '🏆 Pódios saindo';
+  if(h) h.textContent = fim ? 'Conheça os campeões' : 'Veja quem já subiu ao pódio';
+  if(cr){ const max = 7, extra = champs.length - max; cr.innerHTML = champs.slice(0, max).map(t => crest(t)).join('') + (extra > 0 ? `<span class="crest more">+${extra}</span>` : ''); cr.hidden = !champs.length; }
+  if(sub) sub.textContent = fim ? `${total} pódios · 1º, 2º e 3º de cada categoria` : `${feitos} de ${total} pódios definidos`;
 }
 function renderAll(){ rebuild(); route(); renderLive(); renderChampBanner(); }
 fetch('data/tournament.json?v=' + Date.now(), { cache:'no-store' }).then(r => r.json()).then(j => { STATIC = j; renderAll(); }).catch(() => {});

@@ -1355,3 +1355,21 @@ body.bnav-hide .totop{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .champ-row small{grid-column:2;font:400 12.5px var(--body);color:var(--soft)}
 .champ-row .crest{width:34px;height:34px;flex:none}
 @media(max-width:430px){.champ-row{grid-template-columns:92px 1fr}.champ-grid{grid-template-columns:1fr}}
+
+/* CTA de campeões na Início */
+.champ-cta{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:14px var(--gut) 0;padding:20px 18px 18px;border-radius:20px;border:1px solid rgba(242,195,90,.5);background:radial-gradient(ellipse 90% 120% at 100% 0%,rgba(242,195,90,.22),transparent 65%),linear-gradient(160deg,rgba(242,195,90,.12),rgba(255,255,255,.02));color:var(--ink);text-decoration:none;overflow:hidden;box-shadow:0 18px 50px -26px rgba(242,195,90,.6);transition:transform .2s ease,border-color .2s ease}
+.champ-cta[hidden]{display:none}
+.champ-cta:active{transform:scale(.985)}
+.champ-cta:hover{border-color:rgba(242,195,90,.8)}
+.champ-cta .cc-eye{font:600 11.5px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.champ-cta .cc-h{font:600 clamp(1.9rem,8vw,2.6rem)/1 var(--display);letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}
+.champ-cta .cc-crests{display:flex;align-items:center;padding:4px 0 2px 2px}
+.champ-cta .cc-crests[hidden]{display:none}
+.champ-cta .cc-crests .crest{width:40px;height:40px;margin-left:-9px;border:2px solid var(--gold);box-shadow:0 6px 16px -6px rgba(0,0,0,.8)}
+.champ-cta .cc-crests .crest:first-child{margin-left:0}
+.champ-cta .cc-crests .crest.more{background:var(--bg2);color:var(--gold);font:600 12px var(--body)}
+.champ-cta .cc-sub{font:400 13px var(--body);color:var(--soft)}
+.champ-cta .cc-btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:4px;padding:0 22px;border-radius:999px;background:var(--gold);color:#1a1405;font:700 14px var(--body);letter-spacing:.03em}
+.champ-cta .cc-btn i{font-style:normal;transition:transform .2s ease}
+.champ-cta:hover .cc-btn i{transform:translateX(3px)}
+@media (min-width:760px){.champ-cta{padding:26px 28px 24px}}
