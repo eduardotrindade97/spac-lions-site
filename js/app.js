@@ -1314,6 +1314,8 @@ const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300
 // pela tabela; série (M17/F15) → campeão e vice; grupo único (M13) completo → 1º, 2º e 3º. O que falta aparece como "a definir".
 const CAMP_ORDEM = ['Ouro', 'Prata', 'Bronze', 'Shield', 'Pódio'];
 const MEDAL = ['🥇', '🥈', '🥉'];
+// Classificação oficial confirmada pela organização, quando difere da tabela calculada pelos placares lançados.
+const PODIO_OFICIAL = { 'Universitário Masculino': { ouro: ['Rugby FGV', 'IBMEC', 'Leprechaus Rugby'] } };
 const posFinal = (f) => (f && f.status === 'encerrado' && f.scoreA != null && f.scoreB != null && f.scoreA !== f.scoreB);
 function computePodiums(){
   return CATS_UI.map(c => {
@@ -1336,7 +1338,12 @@ function computePodiums(){
       if(!ms.some(m => m.fase === fase)) return;
       const tr = ENG.triangular(c.cat, fase);
       if(!tr) return;
-      const pos = [0, 1, 2].map(k => { const r = tr.complete && tr.rows[k]; return r ? { team:r.team, sub:`${r.pts} pts` } : { team:null }; });
+      let pos = [0, 1, 2].map(k => { const r = tr.complete && tr.rows[k]; return r ? { team:r.team, sub:`${r.pts} pts` } : { team:null }; });
+      const fix = (PODIO_OFICIAL[c.cat] || {})[fase];
+      if(fix && tr.complete){
+        const of = fix.map(n => tr.rows.find(r => nrm(r.team.name) === nrm(n)));
+        if(of.every(Boolean)) pos = of.map(r => ({ team:r.team }));
+      }
       itens.push({ nome:fase === 'shield' ? 'Shield' : fase === 'ouro' ? 'Ouro' : 'Prata', pos });
     });
     if(c.slug === 'm17' || c.slug === 'f15'){
